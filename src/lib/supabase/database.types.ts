@@ -7,8 +7,49 @@ export type Json =
   | Json[];
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: '17.1';
+  };
   public: {
     Tables: {
+      marketplace_products: {
+        Row: {
+          display_name: string;
+          image_url: string | null;
+          observed_at: string;
+          sku: string;
+          store_id: string;
+          variant_name: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          display_name: string;
+          image_url?: string | null;
+          observed_at: string;
+          sku: string;
+          store_id: string;
+          variant_name?: string | null;
+        };
+        Update: {
+          display_name?: string;
+          image_url?: string | null;
+          observed_at?: string;
+          sku?: string;
+          store_id?: string;
+          variant_name?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'marketplace_products_store_id_fkey';
+            columns: ['store_id'];
+            isOneToOne: false;
+            referencedRelation: 'marketplace_stores';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       marketplace_stores: {
         Row: {
           display_name: string;
@@ -28,6 +69,28 @@ export type Database = {
           external_shop_id?: string;
           id?: string;
           platform?: Database['public']['Enums']['marketplace_platform'];
+        };
+        Relationships: [];
+      };
+      master_products: {
+        Row: {
+          display_name: string;
+          image_url: string | null;
+          process_in_warehouse: boolean;
+          sku: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          display_name: string;
+          image_url?: string | null;
+          process_in_warehouse?: boolean;
+          sku: string;
+        };
+        Update: {
+          display_name?: string;
+          image_url?: string | null;
+          process_in_warehouse?: boolean;
+          sku?: string;
         };
         Relationships: [];
       };
@@ -78,17 +141,20 @@ export type Database = {
           created_at: string;
           display_name: string | null;
           id: string;
+          role: Database['public']['Enums']['profile_role'];
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           display_name?: string | null;
           id: string;
+          role?: Database['public']['Enums']['profile_role'];
         };
         Update: {
           created_at?: string;
           display_name?: string | null;
           id?: string;
+          role?: Database['public']['Enums']['profile_role'];
         };
         Relationships: [];
       };
@@ -142,6 +208,17 @@ export type Database = {
         Args: { p_claim_id: string; p_event_id: string; p_reason: string };
         Returns: undefined;
       };
+      get_warehouse_orders: {
+        Args: { p_before_id?: string; p_before_ordered_at?: string };
+        Returns: {
+          external_order_id: string;
+          id: string;
+          items: Json;
+          ordered_at: string;
+          source_status: string;
+          store_name: string;
+        }[];
+      };
       rotate_marketplace_tokens: {
         Args: {
           p_authorization_id: string;
@@ -160,6 +237,7 @@ export type Database = {
     };
     Enums: {
       marketplace_platform: 'shopee' | 'tiktok';
+      profile_role: 'warehouse_admin' | 'owner';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -288,6 +366,7 @@ export const Constants = {
   public: {
     Enums: {
       marketplace_platform: ['shopee', 'tiktok'],
+      profile_role: ['warehouse_admin', 'owner'],
     },
   },
 } as const;

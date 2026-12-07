@@ -6,6 +6,12 @@ Supabase Cloud memakai PostgreSQL. Skema aktif, grant, fungsi, dan RLS harus dap
 
 Migrasi awal membuat `public.profiles` dengan UUID yang merujuk ke `auth.users`, nama tampilan opsional, dan waktu pembuatan `timestamptz`. Pengelola menambahkan profil setelah membuat akun Auth. API memberi akun terautentikasi hak baca atas profilnya sendiri. Peran anonim ditolak. Akun Auth tanpa profil belum memiliki akses ke dasbor. Alur penyiapan dan tes akses tersedia di [panduan pengembangan Supabase](../supabase/README.md).
 
+Migrasi `manage_products` memberi profil peran awal `warehouse_admin`. Pengelola database menetapkan `owner` pada UID akun yang sudah diverifikasi di lingkungan terkait. Pengguna aplikasi hanya dapat membaca profilnya sendiri. Pengelola tidak menyimpan UID atau email owner di migrasi maupun seed bersama.
+
+## Produk dan daftar kerja
+
+`marketplace_products` menyimpan SKU per toko berdasarkan detail pesanan yang sudah tersinkron. `master_products` menyimpan satu baris per SKU fisik dan pilihan `process_in_warehouse`. RLS memberi owner hak membaca Produk Marketplace dan mengelola Produk Master. Admin gudang mengakses baris yang memenuhi pengaturan SKU melalui `get_warehouse_orders`. Sinkronisasi seluruh katalog dari API produk marketplace belum menjadi sumber katalog pada tahap ini.
+
 ## Model konseptual
 
 Tahap integrasi menambahkan `marketplace_stores` dan `orders` untuk dasbor. Rincian barang tersimpan sebagai snapshot JSONB pada pesanan. Skema privat `wms_private` memuat antrean event, state otorisasi, dan token terenkripsi. Lihat [konfigurasi dan verifikasi marketplace](MARKETPLACE.md).

@@ -5,7 +5,7 @@ File ini menjadi sumber instruksi bersama bagi kedua developer, Codex, dan Claud
 ## Sebelum mengubah kode
 
 1. Periksa status Git, implementasi terkait, dan perintah di `package.json`. Pertahankan perubahan lokal milik developer lain.
-2. Baca [konteks proyek](docs/PROJECT_CONTEXT.md) dan dokumen yang terkait dengan tugas.
+2. Baca [konteks proyek](docs/PROJECT_CONTEXT.md) dan [backlog tim](docs/BACKLOG.md). Untuk tugas yang ditugaskan, periksa ruang lingkup, dependensi, kriteria selesai, dan dokumen terkait sebelum mulai.
 3. Koordinasikan kepemilikan modul dan file bersama dengan developer lain. Ikuti branch integrasi yang digunakan repository.
 4. Jika dokumen, kode, dan kebutuhan baru berbeda, jelaskan selisihnya di PR. Untuk keputusan bisnis yang terbuka, minta keputusan pemilik proses sebelum mengubah hasil operasional.
 
@@ -20,5 +20,6 @@ File ini menjadi sumber instruksi bersama bagi kedua developer, Codex, dan Claud
 ## Sebelum meminta review
 
 - Jalankan pemeriksaan yang sudah tersedia dan relevan. Tulis hasil dan pemeriksaan yang belum dilakukan. Untuk perubahan UI, sertakan tangkapan layar portrait dan landscape serta viewport yang diperiksa.
+- Jika mengerjakan tugas dari [backlog tim](docs/BACKLOG.md), perbarui tugas tersebut di `docs/BACKLOG.md` sebelum menyerahkan hasil. Centang kriteria yang sudah diverifikasi dan ubah status menjadi **Selesai** setelah seluruh kriteria terpenuhi dan pemeriksaan yang relevan lulus. Jika masih ada pekerjaan atau verifikasi yang tertunda, catat sisanya dan gunakan status yang sesuai.
 - Gunakan [template PR](.github/pull_request_template.md). Minta review developer lain untuk perubahan token, komponen bersama, layout, skema atau RLS, kontrak integrasi, konfigurasi bersama, dan aturan bisnis.
 - Perbarui dokumen yang terdampak dalam PR yang sama. Gunakan [README](README.md) sebagai panduan masuk untuk developer.

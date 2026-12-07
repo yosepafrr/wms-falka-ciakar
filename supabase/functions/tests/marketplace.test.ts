@@ -77,6 +77,7 @@ Deno.test({
       TIKTOK_APP_SECRET: 'fixture-tiktok-secret',
       TIKTOK_AUTHORIZATION_URL:
         'https://services.tiktokshop.com/open/authorize?service_id=fixture',
+      MARKETPLACE_APP_URL: 'http://localhost:5173',
       MARKETPLACE_TOKEN_KEY: btoa('01234567890123456789012345678901'),
       MARKETPLACE_OWNER_SECRET: 'fixture-owner-secret-for-development-only',
     };
@@ -110,7 +111,7 @@ Deno.test({
             : input.url,
       );
       if (url.origin === appUrl.origin) return await originalFetch(input, init);
-      if (url.hostname === 'partner.test-stable.shopeemobile.com') {
+      if (url.hostname === 'openplatform.sandbox.test-stable.shopee.sg') {
         const shopLevel = url.pathname.startsWith('/api/v2/order/');
         const base =
           config.SHOPEE_PARTNER_ID +
@@ -273,9 +274,11 @@ Deno.test({
         code: 'fixture-code',
         shop_id: shopeeShop,
       }).toString();
+      const callback = await marketplaceAuthorization(new Request(endpoint));
+      assert.equal(callback.status, 303);
       assert.equal(
-        (await marketplaceAuthorization(new Request(endpoint))).status,
-        200,
+        callback.headers.get('location'),
+        'http://localhost:5173/marketplace-stores',
       );
       assert.equal(
         (await marketplaceAuthorization(new Request(endpoint))).status,
@@ -355,6 +358,9 @@ Deno.test({
           variant: 'Navy',
           sku: 'SKU-S',
           quantity: 3,
+          productId: null,
+          variantId: null,
+          imageUrl: null,
         },
       ]);
 

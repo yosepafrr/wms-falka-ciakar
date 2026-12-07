@@ -1,5 +1,5 @@
 import { Suspense, useState } from 'react';
-import { LayoutDashboard, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Menu, Package, Store, X } from 'lucide-react';
 import { NavLink, Outlet, useOutletContext } from 'react-router';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,18 +13,35 @@ import { SignOutButton } from '@/features/auth/SignOutButton';
 import { Brand } from './Brand';
 import { LoadingState } from './LoadingState';
 
-function DashboardNavigation({ onNavigate }: { onNavigate?: () => void }) {
+const navigation = [
+  { to: '/', label: 'Dasbor', Icon: LayoutDashboard },
+  { to: '/marketplace-stores', label: 'Toko Marketplace', Icon: Store },
+  { to: '/products', label: 'Kelola Produk', Icon: Package, ownerOnly: true },
+];
+
+function DashboardNavigation({
+  isOwner,
+  onNavigate,
+}: {
+  isOwner: boolean;
+  onNavigate?: () => void;
+}) {
   return (
-    <nav aria-label="Navigasi utama" className="px-4 py-5">
-      <NavLink
-        to="/"
-        end
-        onClick={onNavigate}
-        className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/85 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
-      >
-        <LayoutDashboard aria-hidden className="size-4" />
-        Dasbor
-      </NavLink>
+    <nav aria-label="Navigasi utama" className="space-y-1 px-4 py-5">
+      {navigation
+        .filter((link) => !link.ownerOnly || isOwner)
+        .map(({ to, label, Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end
+            onClick={onNavigate}
+            className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/85 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
+          >
+            <Icon aria-hidden className="size-4 shrink-0" />
+            {label}
+          </NavLink>
+        ))}
     </nav>
   );
 }
@@ -32,6 +49,7 @@ function DashboardNavigation({ onNavigate }: { onNavigate?: () => void }) {
 export function DashboardLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const profile = useOutletContext<Profile>();
+  const isOwner = profile.role === 'owner';
 
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
@@ -46,7 +64,7 @@ export function DashboardLayout() {
           <div className="border-b border-sidebar-border p-5">
             <Brand inverted />
           </div>
-          <DashboardNavigation />
+          <DashboardNavigation isOwner={isOwner} />
         </div>
       </aside>
       <div className="min-w-0">
@@ -83,13 +101,16 @@ export function DashboardLayout() {
                     <X aria-hidden />
                   </Button>
                 </div>
-                <DashboardNavigation onNavigate={() => setMenuOpen(false)} />
+                <DashboardNavigation
+                  isOwner={isOwner}
+                  onNavigate={() => setMenuOpen(false)}
+                />
               </SheetContent>
             </Sheet>
             <span className="truncate font-semibold">Falka Ciakar</span>
           </div>
           <span className="hidden truncate text-sm font-medium text-muted-foreground lg:block">
-            {profile.display_name ?? 'Admin gudang'}
+            {profile.display_name ?? (isOwner ? 'Pemilik' : 'Admin gudang')}
           </span>
           <SignOutButton />
         </header>
@@ -99,7 +120,7 @@ export function DashboardLayout() {
           className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-8 lg:px-10 lg:py-10"
         >
           <Suspense fallback={<LoadingState />}>
-            <Outlet />
+            <Outlet context={profile} />
           </Suspense>
         </main>
       </div>

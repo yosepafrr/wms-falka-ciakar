@@ -4,6 +4,8 @@ import {
   externalId,
   fetchPayload,
   label,
+  optionalExternalId,
+  optionalImageUrl,
   optionalLabel,
   type Provider,
   SyncError,
@@ -34,7 +36,7 @@ async function shopeeUrl(path: string, accessToken?: string, shopId?: string) {
     .parse(Deno.env.get('SHOPEE_ENVIRONMENT') ?? 'test');
   const host =
     environment === 'test'
-      ? 'https://partner.test-stable.shopeemobile.com'
+      ? 'https://openplatform.sandbox.test-stable.shopee.sg'
       : 'https://partner.shopeemobile.com';
   const id = partnerId();
   const time = String(Math.floor(Date.now() / 1000));
@@ -99,11 +101,17 @@ const orderResult = resultSchema.extend({
         update_time: timestamp,
         item_list: z.array(
           z.object({
+            item_id: optionalExternalId,
+            model_id: optionalExternalId,
             item_name: label,
             model_name: optionalLabel,
             model_sku: optionalLabel,
             item_sku: optionalLabel,
             model_quantity_purchased: z.number().int().positive(),
+            image_info: z
+              .object({ image_url: optionalImageUrl })
+              .nullish()
+              .catch(null),
           }),
         ),
       }),
@@ -166,6 +174,9 @@ export const shopee: Provider = {
         variant: item.model_name,
         sku: item.model_sku ?? item.item_sku,
         quantity: item.model_quantity_purchased,
+        productId: item.item_id,
+        variantId: item.model_id,
+        imageUrl: item.image_info?.image_url ?? null,
       })),
     };
   },

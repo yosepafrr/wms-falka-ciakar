@@ -100,7 +100,14 @@ export function marketplaceWebhook(platform: Platform) {
         p_delivery_key: event.deliveryKey,
         p_updated_at: event.updatedAt ?? null,
       });
-      if (queued !== true) return new Response(null, { status: 503 });
+      if (queued !== true) {
+        if (platform === 'shopee') {
+          console.warn('Shopee webhook shop is not linked.', {
+            shopId: event.shopId,
+          });
+        }
+        return new Response(null, { status: 503 });
+      }
 
       const runtime = (
         globalThis as typeof globalThis & {

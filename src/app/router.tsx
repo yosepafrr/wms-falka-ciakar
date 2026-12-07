@@ -23,6 +23,22 @@ export const router = createBrowserRouter([
                     .DashboardPage,
                 })),
               },
+              {
+                path: 'marketplace-stores',
+                Component: lazy(async () => ({
+                  default: (
+                    await import('@/features/marketplace-stores/MarketplaceStoresPage')
+                  ).MarketplaceStoresPage,
+                })),
+              },
+              {
+                path: 'products',
+                Component: lazy(async () => ({
+                  default: (
+                    await import('@/features/products/ProductManagementPage')
+                  ).ProductManagementPage,
+                })),
+              },
             ],
           },
         ],

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { PackageOpen } from 'lucide-react';
+import { ImageIcon, PackageOpen } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -18,6 +18,10 @@ const itemsSchema = z.array(
     variant: z.string().nullable(),
     sku: z.string().nullable(),
     quantity: z.number().int().positive(),
+    imageUrl: z
+      .url({ protocol: /^https$/, hostname: z.regexes.domain })
+      .nullish()
+      .catch(null),
   }),
 );
 const cursorSchema = z.object({
@@ -26,7 +30,54 @@ const cursorSchema = z.object({
 });
 type OrderCursor = z.infer<typeof cursorSchema>;
 
-async function getOrders(cursor: OrderCursor | null, signal: AbortSignal) {
+function OrderItemThumbnail({ imageUrl }: { imageUrl?: string | null }) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted text-muted-foreground">
+      {imageUrl && !failed ? (
+        <img
+          alt=""
+          src={imageUrl}
+          width={56}
+          height={56}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="size-full object-cover"
+        />
+      ) : (
+        <ImageIcon aria-hidden className="size-5" />
+      )}
+    </div>
+  );
+}
+
+async function getOrders(
+  cursor: OrderCursor | null,
+  forProcessing: boolean,
+  signal: AbortSignal,
+) {
+  if (forProcessing) {
+    const { data, error } = await getSupabaseClient()
+      .rpc(
+        'get_warehouse_orders',
+        cursor
+          ? {
+              p_before_ordered_at: cursor.ordered_at,
+              p_before_id: cursor.id,
+            }
+          : {},
+      )
+      .abortSignal(signal);
+    if (error) throw new Error('Could not read warehouse orders.');
+    return data.map((order) => ({
+      ...order,
+      items: itemsSchema.parse(order.items),
+      marketplace_stores: { display_name: order.store_name },
+    }));
+  }
   let request = getSupabaseClient()
     .from('orders')
     .select(
@@ -51,11 +102,12 @@ async function getOrders(cursor: OrderCursor | null, signal: AbortSignal) {
 }
 
 export function RecentOrders() {
+  const [forProcessing, setForProcessing] = useState(false);
   const [cursors, setCursors] = useState<(OrderCursor | null)[]>([null]);
   const cursor = cursors.at(-1) ?? null;
   const ordersQuery = useQuery({
-    queryKey: ['marketplace-orders', cursor],
-    queryFn: ({ signal }) => getOrders(cursor, signal),
+    queryKey: ['marketplace-orders', forProcessing, cursor],
+    queryFn: ({ signal }) => getOrders(cursor, forProcessing, signal),
     refetchInterval: 15_000,
   });
   const current = ordersQuery.data?.slice(0, pageSize) ?? [];
@@ -71,10 +123,30 @@ export function RecentOrders() {
       aria-labelledby="orders-heading"
       className="overflow-hidden rounded-2xl border bg-card"
     >
-      <div className="border-b px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
         <h2 id="orders-heading" className="text-base font-semibold">
           Pesanan masuk
         </h2>
+        <div
+          role="group"
+          aria-label="Tampilan pesanan"
+          className="flex flex-wrap gap-2"
+        >
+          {[false, true].map((value) => (
+            <Button
+              key={String(value)}
+              type="button"
+              variant={forProcessing === value ? 'default' : 'outline'}
+              aria-pressed={forProcessing === value}
+              onClick={() => {
+                setForProcessing(value);
+                setCursors([null]);
+              }}
+            >
+              {value ? 'SKU diproses' : 'Semua pesanan'}
+            </Button>
+          ))}
+        </div>
       </div>
       {ordersQuery.isPending && (
         <p role="status" className="p-5 text-sm text-muted-foreground">
@@ -101,7 +173,9 @@ export function RecentOrders() {
             <PackageOpen aria-hidden className="size-6" />
           </div>
           <p className="text-sm text-muted-foreground">
-            Belum ada data pesanan.
+            {forProcessing
+              ? 'Belum ada pesanan dengan SKU yang aktif untuk diproses.'
+              : 'Belum ada data pesanan.'}
           </p>
         </div>
       )}
@@ -136,20 +210,31 @@ export function RecentOrders() {
                     {order.items.map((item, index) => (
                       <li
                         key={index}
-                        className="flex items-start justify-between gap-4 px-4 py-3 text-sm"
+                        className="flex items-start gap-3 px-3 py-3 text-sm sm:px-4"
                       >
-                        <div className="min-w-0">
-                          <p className="font-medium break-words">
+                        <OrderItemThumbnail
+                          key={item.imageUrl}
+                          imageUrl={item.imageUrl}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium wrap-anywhere">
                             {item.product}
                           </p>
-                          {(item.variant || item.sku) && (
-                            <p className="mt-1 text-muted-foreground break-words">
-                              {[
-                                item.variant,
-                                item.sku ? `SKU ${item.sku}` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
+                          {item.variant && (
+                            <p className="mt-1 text-muted-foreground wrap-anywhere">
+                              {item.variant}
+                            </p>
+                          )}
+                          {item.sku ? (
+                            <p className="mt-1 text-muted-foreground wrap-anywhere">
+                              SKU{' '}
+                              <strong className="font-semibold text-foreground">
+                                {item.sku}
+                              </strong>
+                            </p>
+                          ) : (
+                            <p className="mt-1 text-muted-foreground">
+                              SKU belum tersedia
                             </p>
                           )}
                         </div>

@@ -1,0 +1,143 @@
+# Backlog WMS Falka Ciakar
+
+Gunakan ID tugas saat membagi pekerjaan dan membuka PR. Kerjakan tugas yang ditugaskan. Gunakan kriteria selesai untuk verifikasi, lalu catat status, tautan PR, dan hasil pemeriksaan. Urutan ID mengikuti daftar awal tim. Dependensi menentukan pekerjaan yang perlu diselesaikan lebih dulu.
+
+Sebelum menyerahkan hasil, developer atau AI agent yang mengerjakan tugas wajib memperbarui entri tugasnya di file ini. Centang kriteria yang sudah diverifikasi dan ubah status pada tabel menjadi **Selesai** setelah seluruh kriteria terpenuhi dan pemeriksaan yang relevan lulus. Jika tugas baru selesai sebagian, gunakan status **Dalam pengerjaan** atau **Menunggu keputusan** sesuai kondisi dan catat pekerjaan atau verifikasi yang tersisa di bawah tugas.
+
+Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), dan [keputusan tim](DECISIONS.md) sebelum mengerjakan tugas. Bahas keputusan yang masih terbuka dengan pemilik proses sebelum mengubah data atau hasil kerja gudang. Ikuti [AGENTS.md](../AGENTS.md) untuk batas perubahan dan verifikasi.
+
+| ID                                                            | Tugas                                    | Status             | Dependensi utama                     |
+| ------------------------------------------------------------- | ---------------------------------------- | ------------------ | ------------------------------------ |
+| [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Direncanakan       | Sinkron dengan WMS-002               |
+| [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Direncanakan       | Supabase Auth dan profil WMS         |
+| [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Direncanakan       | Produk Master dan SKU                |
+| [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Direncanakan       | Status pesanan dan WMS-013           |
+| [WMS-005](#wms-005--daftar-pesanan-batal)                     | Daftar pesanan batal                     | Direncanakan       | Pemetaan status marketplace          |
+| [WMS-006](#wms-006--penanda-harus-dikirim-hari-ini)           | Penanda harus dikirim hari ini           | Direncanakan       | Batas kirim dari marketplace         |
+| [WMS-007](#wms-007--daftar-produksi-dari-pemeriksaan-stok)    | Daftar produksi dari pemeriksaan stok    | Direncanakan       | WMS-002, WMS-003, dan keputusan stok |
+| [WMS-008](#wms-008--cetak-resi-dan-status-cetak)              | Cetak resi dan status cetak              | Direncanakan       | Data pengiriman dan izin API label   |
+| [WMS-009](#wms-009--koreksi-produk-pesanan-oleh-owner)        | Koreksi produk pesanan oleh owner        | Menunggu keputusan | WMS-002 dan aturan koreksi           |
+| [WMS-010](#wms-010--pesan-pembeli-di-detail-pesanan)          | Pesan pembeli di detail pesanan          | Direncanakan       | Field dan izin API per platform      |
+| [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Direncanakan       | Daftar pesanan dan pagination        |
+| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Direncanakan       | Pesanan di Supabase dan aturan akses |
+
+Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
+
+### WMS-001 — Masuk dan daftar dengan email dan Google
+
+Saat ini aplikasi mendukung login email untuk akun yang sudah dibuat. Tambahkan pendaftaran dan login melalui email serta Google dengan Supabase Auth. Kerjakan bersama WMS-002 agar pengguna baru langsung mendapat akses Guest yang sesuai.
+
+- [ ] Pengguna dapat mendaftar dan masuk dengan email serta memakai alur verifikasi email yang ditetapkan.
+- [ ] Pengguna dapat masuk dengan Google. Login Google pertama membuat profil WMS dengan role `guest`.
+- [ ] Akun baru melalui kedua metode mendapat role `guest`. Akun lama tetap bisa masuk dengan role yang sudah dimilikinya.
+- [ ] Uji redirect lokal dan Development dari pengaturan di [panduan deployment](DEPLOYMENT.md), termasuk login gagal atau dibatalkan.
+
+### WMS-002 — Role dan hak akses
+
+Baseline saat ini memiliki `owner` dan `warehouse_admin`. Perluas model role dan terapkan pembatasan di navigasi, rute, API, Edge Functions, dan RLS sesuai fitur yang dilindungi. Tetapkan akun super admin awal melalui mekanisme administrasi di lingkungan yang dituju.
+
+| Role         | Akses yang diminta                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Super Admin  | Semua fitur dan halaman, termasuk halaman khusus untuk mengubah role pengguna, misalnya dari Guest menjadi Owner.                        |
+| Owner        | Semua fitur operasional, termasuk Kelola Produk dan koreksi produk pesanan. Halaman dan aksi khusus Super Admin dibatasi ke Super Admin. |
+| Admin Gudang | Daftar Pesanan dan Daftar Produksi.                                                                                                      |
+| Guest        | Halaman sambutan saja. Contoh copy yang diusulkan, “Halo! Selamat Datang, sayang sekali kamu guest, gabisa ngapa-ngapain wkwk :p”.       |
+
+- [ ] Pengguna baru menjadi Guest dan tidak memperoleh akses ke data operasional atau endpoint bisnis.
+- [ ] Super Admin dapat melihat pengguna dan mengubah role melalui halaman khusus. Pengguna lain tidak dapat menjalankan aksi itu secara langsung melalui API.
+- [ ] Verifikasi akses tiap role lewat menu, URL langsung, dan backend. Owner dan Admin Gudang yang sudah ada mempertahankan role yang ditetapkan saat migrasi.
+- [ ] Tentukan akun Super Admin awal dan aturan perubahan terhadap Super Admin terakhir sebelum fitur perubahan role dirilis.
+
+Pengembangan setelah role awal stabil. Super Admin dapat membuat role baru dan mengatur izin tiap role. Buat tugas turunan setelah daftar izin per fitur dan batas perubahan role bawaan disepakati.
+
+### WMS-003 — BOM produk dan rincian di daftar pesanan
+
+Buat BOM (_Bill of Materials_) untuk SKU paket di Produk Master. Satu SKU paket merujuk ke komponen fisik dan kuantitas per paket. Tampilkan komponen dan checkbox ketersediaan pada baris produk di pesanan. Gunakan [ADR-008 dan ADR-009](DECISIONS.md) untuk identitas SKU dan ruang lingkup barang gudang.
+
+- [ ] Owner dapat mendefinisikan komponen untuk paket 2-in-1 dan 3-in-1. Kebutuhan komponen mengikuti kuantitas paket dalam pesanan.
+- [ ] Produk dan varian berbeda dalam satu pesanan tetap punya baris dan checkbox masing-masing.
+- [ ] Daftar menampilkan thumbnail, nama produk, jumlah, varian, SKU, status, layanan pengiriman, kurir, resi jika tersedia, serta tombol **Cetak Label**. Pencetakan aktual dikerjakan di WMS-008.
+- [ ] Uji keterbacaan, urutan fokus, dan kontrol sentuh di tablet portrait dan landscape sesuai [sistem desain](DESIGN_SYSTEM.md).
+
+Rancangan awal menggunakan dua contoh pesanan berikut. Informasi pada kolom status, pengiriman, dan tindakan dapat dibagikan antarbaris bila berasal dari pengiriman yang sama.
+
+| No. pesanan      | Produk, varian, dan SKU                                                                                                                                              | Status        | Pengiriman                                              | Komponen                   | Tindakan    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------- | -------------------------- | ----------- |
+| `2612053SH1WR8V` | **[IMG] 2 IN 1 Rompi dan Celana Formal** ×1. Slimfit Berbahan Premium Elegan, Pakaian Kantor Outfit Wisuda, Pakaian Sidang Skripsi. Moka, M. `rc-p` / `rc-p-moka-m`. | Perlu Dikirim | Reguler (Cashless) · SPX Standard · `SPXID06474447198C` | Rompi ☐ · Celana ☐         | Cetak Label |
+| `261205537MG1T4` | **[IMG] Jas Setelan Pria Slimfit** ×1. Paket 3 In 1 Rompi Blazer dan Celana Formal Model Kekinian. Hitam, XXL. `3in1-p` / `3in1-p-htm-xxl`.                          | Perlu Dikirim | Hemat Kargo · SPX Hemat · `SPXID06149197195C`           | Jas ☐ · Rompi ☐ · Celana ☐ | Cetak Label |
+| `261205537MG1T4` | **[IMG] Jas Setelan Pria Slimfit** ×1. Paket 3 In 1 Rompi Blazer dan Celana Formal Model Kekinian. Coklat, L. `3in1-p` / `3in1-p-cmh-l`.                             | —             | —                                                       | Jas ☐ · Rompi ☐ · Celana ☐ | —           |
+
+Penambahan kolom **Nama toko** masih opsional. Konfirmasi apakah dua SKU di contoh mewakili SKU induk dan SKU varian, serta apakah checkbox berlaku per komponen, per unit, atau perlu jumlah tersedia untuk pesanan lebih dari satu paket.
+
+### WMS-004 — Notifikasi pesanan masuk dan pembatalan
+
+Sampaikan notifikasi ketika pesanan baru tersimpan dan ketika pesanan berpindah ke status batal. Gunakan perubahan yang sudah diproses backend agar notifikasi mengikuti data pesanan di WMS.
+
+- [ ] Pengguna yang berhak dapat membedakan notifikasi **Pesanan masuk** dan **Pesanan dibatalkan**.
+- [ ] Klik notifikasi membuka pesanan atau daftar yang sesuai.
+- [ ] Webhook berulang dan refresh halaman tidak membuat notifikasi duplikat untuk peristiwa yang sama.
+
+Konfirmasi role penerima dan apakah notifikasi cukup di dalam aplikasi atau juga perlu muncul ketika PWA ditutup.
+
+### WMS-005 — Daftar pesanan batal
+
+- [ ] Pengguna yang bisa mengakses daftar pesanan dapat melihat pesanan batal dan membuka detailnya.
+- [ ] Pemetaan status Shopee dan TikTok Shop mengikuti [BR-03](BUSINESS_RULES.md). Status asli marketplace tetap tersedia untuk penelusuran.
+- [ ] Pesanan batal tetap tersimpan. Dampaknya ke daftar kerja dan produksi mengikuti keputusan aturan pembatalan.
+
+### WMS-006 — Penanda harus dikirim hari ini
+
+- [ ] Tampilkan penanda **Harus dikirim hari ini** untuk pesanan dengan tenggat yang relevan menurut waktu Asia/Jakarta.
+- [ ] Jika memakai aksen merah, sertakan label teks agar penanda tetap bisa dikenali melalui tampilan nonwarna.
+- [ ] Tenggat yang belum tersedia tidak ditampilkan sebagai kewajiban kirim hari ini. Verifikasi perilaku menjelang dan setelah tengah malam WIB.
+
+Konfirmasi field tenggat per marketplace dan perlakuan untuk pesanan terlambat, batal, atau sudah dikirim.
+
+### WMS-007 — Daftar produksi dari pemeriksaan stok
+
+Pada pagi hari Admin Gudang memeriksa ketersediaan fisik. Komponen yang siap dicentang di pesanan. Komponen yang terbukti tidak siap masuk daftar produksi dengan SKU dan kuantitas yang diperlukan.
+
+- [ ] Admin dapat membedakan pemeriksaan yang belum selesai dari komponen yang sudah diperiksa dan perlu diproduksi.
+- [ ] Daftar produksi menunjukkan komponen yang tidak siap beserta SKU, jumlah, dan pesanan sumber. Komponen yang siap dikecualikan.
+- [ ] Verifikasi paket dengan komponen siap dan tidak siap dalam satu pesanan, perubahan hasil pemeriksaan, dan pesanan batal.
+
+Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, penggabungan SKU lintas pesanan, periode pemeriksaan, dan perlakuan pembatalan dengan [BR-01, BR-02, BR-04, dan BR-05](BUSINESS_RULES.md).
+
+### WMS-008 — Cetak resi dan status cetak
+
+- [ ] Pengguna yang berhak dapat membuka dokumen label Shopee atau TikTok Shop untuk dicetak.
+- [ ] Tampilkan status **Sudah dicetak** atau **Belum dicetak**, dan sediakan alur cetak ulang.
+- [ ] Aksi dan status merujuk pada pengiriman yang benar ketika satu pesanan punya lebih dari satu paket.
+- [ ] Dokumen yang belum tersedia atau gagal diambil menampilkan pesan yang dapat ditindaklanjuti.
+
+Konfirmasi kapan status berubah, misalnya melalui konfirmasi operator, serta format dan ukuran label yang dipakai gudang.
+
+### WMS-009 — Koreksi produk pesanan oleh owner
+
+- [ ] Owner dan Super Admin dapat mengoreksi produk dalam pesanan sesuai ruang lingkup yang disetujui.
+- [ ] Admin Gudang dan Guest tidak dapat mengubah produk pesanan lewat UI ataupun backend.
+- [ ] Uji dampak koreksi terhadap SKU, komponen BOM, checkbox stok, dan daftar produksi.
+
+Konfirmasi field yang boleh dikoreksi, apakah koreksi hanya berlaku di WMS, dan bagaimana mempertahankannya ketika webhook menyinkronkan ulang pesanan. Tetapkan kebutuhan riwayat perubahan sebelum implementasi.
+
+### WMS-010 — Pesan pembeli di detail pesanan
+
+- [ ] Pesan yang tersedia dari marketplace dapat dibaca di baris atau detail pesanan yang bersangkutan.
+- [ ] Pesanan tanpa pesan tetap bisa dibaca dengan normal. Hak akses mengikuti akses ke pesanan.
+- [ ] Verifikasi contoh pesan dari tiap platform dan tangani keadaan ketika field tersebut tidak tersedia untuk toko atau izin tertentu.
+
+### WMS-011 — Pengurutan daftar pesanan
+
+- [ ] Pengguna dapat memilih urutan daftar pesanan dan melihat pilihan yang sedang aktif.
+- [ ] Pengurutan berlaku pada seluruh hasil dan konsisten saat berpindah halaman.
+- [ ] Verifikasi gabungan pengurutan dengan filter SKU diproses dan daftar batal.
+
+Konfirmasi urutan bawaan dan pilihan yang diperlukan, misalnya waktu pesanan terbaru atau tenggat kirim terdekat.
+
+### WMS-013 — Pembaruan data realtime
+
+Perbarui data yang sedang dibuka melalui React ketika sinkronisasi backend menghasilkan pesanan baru atau perubahan pada pesanan yang ada. Gunakan mekanisme realtime Supabase dan pembaruan cache TanStack Query setelah pola akses dan kebutuhan event diperiksa.
+
+- [ ] Pesanan baru, perubahan status, dan pembatalan tampil pada halaman yang terbuka tanpa muat ulang manual.
+- [ ] Selaraskan data setelah koneksi pulih, pertahankan filter atau posisi yang relevan, dan cegah duplikat ketika event datang berulang atau berbarengan dengan fetch awal.
+- [ ] Hak akses tetap berlaku saat menerima pembaruan. Data bisnis tetap di luar cache service worker sesuai [arsitektur](ARCHITECTURE.md).

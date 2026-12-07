@@ -20,7 +20,7 @@ export function RequireProfile() {
       ? async ({ signal }) => {
           const { data, error } = await getSupabaseClient()
             .from('profiles')
-            .select('id, display_name, created_at')
+            .select('*')
             .eq('id', userId)
             .abortSignal(signal)
             .maybeSingle();

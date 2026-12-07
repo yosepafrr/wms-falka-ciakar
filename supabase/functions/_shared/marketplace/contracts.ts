@@ -18,6 +18,19 @@ export const externalId = z
   .union([z.string(), z.number().int().nonnegative()])
   .transform(String)
   .pipe(z.string().regex(/^[a-zA-Z0-9_-]{1,96}$/));
+export const optionalExternalId = externalId
+  .nullish()
+  .catch(null)
+  .transform((value) => value ?? null);
+export const optionalImageUrl = z
+  .url({ protocol: /^https$/, hostname: z.regexes.domain })
+  .transform((value) => {
+    const url = new URL(value);
+    return url.username || url.password ? null : url.href;
+  })
+  .nullish()
+  .catch(null)
+  .transform((value) => value ?? null);
 export const timestamp = z
   .number()
   .int()
@@ -54,6 +67,9 @@ export type Order = {
     variant: string | null;
     sku: string | null;
     quantity: number;
+    productId: string | null;
+    variantId: string | null;
+    imageUrl: string | null;
   }[];
 };
 

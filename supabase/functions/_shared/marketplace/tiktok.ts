@@ -3,6 +3,8 @@ import {
   externalId,
   fetchPayload,
   label,
+  optionalExternalId,
+  optionalImageUrl,
   optionalLabel,
   type Provider,
   SyncError,
@@ -90,9 +92,12 @@ const orderResult = resultSchema.extend({
         update_time: timestamp,
         line_items: z.array(
           z.object({
+            product_id: optionalExternalId,
+            sku_id: optionalExternalId,
             product_name: label,
             sku_name: optionalLabel,
             seller_sku: optionalLabel,
+            sku_image: optionalImageUrl,
           }),
         ),
       }),
@@ -170,6 +175,9 @@ export const tiktok: Provider = {
         variant: item.sku_name,
         sku: item.seller_sku,
         quantity: 1,
+        productId: item.product_id,
+        variantId: item.sku_id,
+        imageUrl: item.sku_image,
       })),
     };
   },
