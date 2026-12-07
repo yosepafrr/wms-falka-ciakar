@@ -13,7 +13,7 @@ File ini menjadi sumber instruksi bersama bagi kedua developer, Codex, dan Claud
 
 - Tulis dokumentasi, label, instruksi, dan pesan UI dalam bahasa Indonesia. Gunakan bahasa Inggris pada identifier kode, API internal, dan database. Pertahankan nama dan nilai eksternal sesuai kontrak penyedia.
 - Prioritaskan alur admin di tablet portrait dan landscape. Gunakan token semantik navy dan krem serta komponen bersama. Cek sentuh, keyboard, kontras, dan keadaan layar sesuai [sistem desain](docs/DESIGN_SYSTEM.md).
-- Gunakan React, Vite, TypeScript, Tailwind CSS, shadcn/ui, dan pnpm. Frontend PWA di Cloudflare Pages. Auth, PostgreSQL, Edge Functions, dan Cron di Supabase Cloud. Docker opsional untuk lingkungan Supabase lokal. Ikuti [arsitektur](docs/ARCHITECTURE.md) dan [standar kode](docs/CODING_STANDARDS.md).
+- Gunakan React, Vite, TypeScript, Tailwind CSS, shadcn/ui, dan pnpm. Frontend PWA di Cloudflare Workers Static Assets. Auth, PostgreSQL, Edge Functions, dan Cron di Supabase Cloud. Docker opsional untuk lingkungan Supabase lokal. Ikuti [arsitektur](docs/ARCHITECTURE.md) dan [standar kode](docs/CODING_STANDARDS.md).
 - Tempatkan webhook, pertukaran token marketplace, dan kredensial istimewa di backend. Data yang diakses browser mengikuti kebijakan RLS. Perubahan skema masuk lewat migrasi yang ditinjau bersama. Lihat [panduan database](docs/DATABASE.md).
 - Jangan menetapkan alokasi stok per order atau agregat, definisi batch, atau pemetaan status marketplace dari asumsi. Catat pertanyaan di [aturan bisnis](docs/BUSINESS_RULES.md) dan keputusan yang disepakati di [log keputusan](docs/DECISIONS.md).
 

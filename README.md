@@ -14,7 +14,7 @@ WMS Falka Ciakar membantu admin gudang melihat pesanan marketplace, memeriksa ke
 | Alur kerja gudang dan pertanyaan terbuka | [Aturan bisnis](docs/BUSINESS_RULES.md) |
 | Migrasi, akses, dan model data | [Database](docs/DATABASE.md) |
 | Penyiapan Auth, akun uji, dan migrasi lokal | [Pengembangan Supabase](supabase/README.md) |
-| Instalasi PWA, preview, dan hosting | [PWA dan Cloudflare Pages](docs/DEPLOYMENT.md) |
+| Instalasi PWA, preview, dan hosting | [PWA dan Cloudflare Workers](docs/DEPLOYMENT.md) |
 | Otorisasi toko dan webhook pesanan | [Penerimaan pesanan marketplace](docs/MARKETPLACE.md) |
 | Keputusan tim dan usulan | [Log keputusan](docs/DECISIONS.md) |
 | Pengajuan perubahan | [Template pull request](.github/pull_request_template.md) |
@@ -38,7 +38,7 @@ WMS Falka Ciakar membantu admin gudang melihat pesanan marketplace, memeriksa ke
 | Pemakaian | Lokasi | Nama awal yang perlu dicocokkan dengan kode |
 | --- | --- | --- |
 | Frontend lokal | `.env.local` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
-| Frontend preview atau production | Variabel build Cloudflare Pages | Variabel publik yang sama dengan nilai sesuai lingkungan |
+| Frontend preview atau production | Variabel build Cloudflare Workers | Variabel publik yang sama dengan nilai sesuai lingkungan |
 | Edge Functions lokal | File privat yang diteruskan ke CLI dengan `--env-file` | Nama kredensial sesuai fungsi |
 | Edge Functions di cloud | Secrets proyek Supabase | Contoh `SHOPEE_PARTNER_KEY`, `TIKTOK_APP_SECRET` |
 
@@ -46,7 +46,7 @@ Nilai `VITE_*` masuk ke hasil build yang dapat dibaca browser. Simpan kunci isti
 
 ## Build dan deployment
 
-- Untuk aplikasi Vite dengan konfigurasi standar, gunakan `pnpm build` dan arahkan Cloudflare Pages ke `dist`. Cocokkan perintah dan output dengan `package.json` serta konfigurasi Vite. Uji login, refresh URL rute internal, dan pemasangan PWA pada preview HTTPS. [Konfigurasi build Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/)
+- Untuk aplikasi Vite dengan konfigurasi standar, gunakan `pnpm build` dan sajikan `dist` melalui Workers Static Assets. Cocokkan perintah dan output dengan `package.json` serta konfigurasi Vite. Uji login, refresh URL rute internal, dan pemasangan PWA pada preview HTTPS. [Konfigurasi build Cloudflare Workers](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 - Tinjau migrasi, Edge Functions, Auth, dan Cron pada lingkungan pengembangan sebelum deployment production. Tentukan urutan rilis yang menjaga kompatibilitas frontend dengan skema dan fungsi.
 
 ## Status dokumen

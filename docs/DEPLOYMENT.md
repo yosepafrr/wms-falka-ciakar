@@ -1,4 +1,4 @@
-# PWA dan Cloudflare Pages
+# PWA dan Cloudflare Workers
 
 ## Menguji build secara lokal
 
@@ -8,26 +8,27 @@
 4. Setelah service worker aktif, putuskan koneksi. Tab yang masih terbuka menampilkan status koneksi. Navigasi saat offline menampilkan halaman **Koneksi terputus**. Sambungkan kembali dan pilih **Coba lagi**.
 5. Saat build baru tersedia, buka kembali tab atau aplikasi. Pilih **Muat ulang aplikasi** pada pemberitahuan pembaruan ketika pekerjaan sudah tersimpan.
 
-Untuk menguji aturan Cloudflare Pages termasuk header layanan, jalankan `corepack pnpm dlx wrangler@4.171.0 pages dev` setelah build. Wrangler membaca direktori `dist` dari `wrangler.jsonc`. [Dokumentasi preview lokal Cloudflare Pages](https://developers.cloudflare.com/pages/functions/local-development/)
+Untuk menguji rute dan header Cloudflare, jalankan `corepack pnpm dlx wrangler@4.171.1 dev` setelah build. Untuk memeriksa konfigurasi deployment secara lokal, jalankan `corepack pnpm dlx wrangler@4.171.1 deploy --dry-run`. [Panduan aset statis Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/)
 
-## Menyiapkan proyek di Cloudflare Pages
+## Menyiapkan proyek di Cloudflare Workers
 
-Gunakan pengaturan berikut setelah deployment disetujui.
+Hubungkan repository GitHub di **Workers & Pages → Create application → From Git repository**. Gunakan pengaturan berikut setelah deployment disetujui.
 
-| Pengaturan            | Nilai                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Nama proyek Pages     | `wms-falka-ciakar` dari `wrangler.jsonc`, sesuaikan jika tim sudah memiliki nama proyek.                      |
-| Cabang production     | `main`                                                                                                        |
-| Cabang preview        | `develop` dan cabang fitur yang dipilih tim                                                                   |
-| Direktori root        | Akar repositori                                                                                               |
-| Perintah build        | `pnpm install --frozen-lockfile && pnpm build`                                                                |
-| Direktori hasil build | `dist`                                                                                                        |
-| Variabel build        | `NODE_VERSION=22.23.4`, `PNPM_VERSION=11.28.0`, `SKIP_DEPENDENCY_INSTALL=true`                                |
-| Variabel Vite         | `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` sesuai lingkungan. Preview memakai Cloud Development. |
+| Pengaturan        | Nilai                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| Nama Worker       | `wms-falka-ciakar`, sesuai `wrangler.jsonc`                                                                   |
+| Cabang production | `main`                                                                                                        |
+| Cabang preview    | Aktifkan **Enable Preview builds** untuk cabang yang diuji                                                    |
+| Direktori root    | Akar repositori                                                                                               |
+| Perintah build    | `pnpm run build`                                                                                              |
+| Perintah deploy   | `npx wrangler deploy`                                                                                         |
+| Perintah preview  | `npx wrangler preview`                                                                                        |
+| Direktori aset    | `dist`, dibaca Wrangler dari `wrangler.jsonc`                                                                 |
+| Variabel Vite     | `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` sesuai lingkungan. Preview memakai Cloud Development. |
 
-`SKIP_DEPENDENCY_INSTALL` menyerahkan instalasi kepada perintah build, sehingga versi terkunci dalam `pnpm-lock.yaml` dipakai secara eksplisit. Isi variabel Preview dan Production pada lingkungan masing-masing. Gunakan hanya URL Supabase dan publishable key pada variabel `VITE_*`. [Pengaturan build Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Versi runtime Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-image/)
+Workers Builds menginstal dependensi pnpm dari lockfile sebelum menjalankan perintah build. Masukkan URL dan publishable key Supabase di **Settings → Build → Build variables and secrets** atau pada formulir build awal. Untuk pengujian pertama gunakan proyek Supabase Development. Verifikasi nilai yang digunakan setiap build sebelum menghubungkan aplikasi ke Supabase production. [Pengaturan Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
-Cloudflare Pages melayani rute React melalui fallback SPA bawaannya ketika hasil build tidak memiliki `404.html` di akar. `_headers` meminta validasi ulang untuk `sw.js` dan manifest. Berkas Vite dengan nama berhash di `/assets/` dapat disimpan lebih lama di cache HTTP. [Perilaku fallback SPA](https://developers.cloudflare.com/pages/configuration/serving-pages/) · [Header Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/)
+Workers Static Assets menyajikan `index.html` saat browser membuka rute React seperti `/login` langsung. `_headers` meminta validasi ulang untuk `sw.js` dan manifest. Berkas Vite dengan nama berhash di `/assets/` dapat disimpan lebih lama di cache HTTP. Setelah deployment, uji login dan muat ulang rute internal dari URL HTTPS. [Perilaku fallback SPA](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/) · [Header aset statis Workers](https://developers.cloudflare.com/workers/static-assets/headers/)
 
 ## Batas cache service worker
 

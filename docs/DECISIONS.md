@@ -13,6 +13,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 | ADR-007 | Terbuka | Alokasi stok, batch, pemetaan status marketplace, sumber data stok, dan tindak lanjut produksi. | Ikuti pertanyaan dan contoh di [aturan bisnis](BUSINESS_RULES.md). Pemilik proses mengonfirmasi sebelum hasil dipakai dalam operasional. |
 | ADR-008 | Ditetapkan | SKU seller konsisten untuk varian fisik yang sama di semua toko Shopee dan TikTok Shop. | SKU dapat menjadi identitas barang lintas toko. Baris tanpa SKU tetap tampil di pesanan dan tidak digabung berdasarkan nama produk. |
 | ADR-009 | Ditetapkan | Owner mengelola Produk Master dan mengaktifkan SKU untuk diproses gudang. | Filter diterapkan per baris pesanan. Produk yang belum terdaftar atau nonaktif tetap bisa diperiksa pada tampilan Semua pesanan. |
+| ADR-010 | Ditetapkan | Hosting frontend memakai Cloudflare Workers Static Assets dengan integrasi GitHub karena dashboard akun membuka alur Workers Builds. | Menggantikan bagian hosting Cloudflare Pages di ADR-004. Supabase tetap menangani autentikasi, database, dan integrasi backend. |
 
 ## Format entri baru
 
