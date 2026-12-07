@@ -1,0 +1,2 @@
+-- Tambahkan data contoh lokal di sini setelah skema yang membutuhkannya tersedia.
+-- Akun uji dibuat melalui Supabase Auth di Studio. Skenario RLS memiliki data uji sendiri.

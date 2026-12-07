@@ -1,0 +1,24 @@
+# Panduan kerja WMS Falka Ciakar
+
+File ini menjadi sumber instruksi bersama bagi kedua developer, Codex, dan Claude Code. Claude Code memuatnya melalui [CLAUDE.md](CLAUDE.md). Masukkan preferensi yang berlaku untuk tim ke repository agar tersedia di setiap sesi.
+
+## Sebelum mengubah kode
+
+1. Periksa status Git, implementasi terkait, dan perintah di `package.json`. Pertahankan perubahan lokal milik developer lain.
+2. Baca [konteks proyek](docs/PROJECT_CONTEXT.md) dan dokumen yang terkait dengan tugas.
+3. Koordinasikan kepemilikan modul dan file bersama dengan developer lain. Ikuti branch integrasi yang digunakan repository.
+4. Jika dokumen, kode, dan kebutuhan baru berbeda, jelaskan selisihnya di PR. Untuk keputusan bisnis yang terbuka, minta keputusan pemilik proses sebelum mengubah hasil operasional.
+
+## Standar yang berlaku
+
+- Tulis dokumentasi, label, instruksi, dan pesan UI dalam bahasa Indonesia. Gunakan bahasa Inggris pada identifier kode, API internal, dan database. Pertahankan nama dan nilai eksternal sesuai kontrak penyedia.
+- Prioritaskan alur admin di tablet portrait dan landscape. Gunakan token semantik navy dan krem serta komponen bersama. Cek sentuh, keyboard, kontras, dan keadaan layar sesuai [sistem desain](docs/DESIGN_SYSTEM.md).
+- Gunakan React, Vite, TypeScript, Tailwind CSS, shadcn/ui, dan pnpm. Frontend PWA di Cloudflare Pages. Auth, PostgreSQL, Edge Functions, dan Cron di Supabase Cloud. Docker opsional untuk lingkungan Supabase lokal. Ikuti [arsitektur](docs/ARCHITECTURE.md) dan [standar kode](docs/CODING_STANDARDS.md).
+- Tempatkan webhook, pertukaran token marketplace, dan kredensial istimewa di backend. Data yang diakses browser mengikuti kebijakan RLS. Perubahan skema masuk lewat migrasi yang ditinjau bersama. Lihat [panduan database](docs/DATABASE.md).
+- Jangan menetapkan alokasi stok per order atau agregat, definisi batch, atau pemetaan status marketplace dari asumsi. Catat pertanyaan di [aturan bisnis](docs/BUSINESS_RULES.md) dan keputusan yang disepakati di [log keputusan](docs/DECISIONS.md).
+
+## Sebelum meminta review
+
+- Jalankan pemeriksaan yang sudah tersedia dan relevan. Tulis hasil dan pemeriksaan yang belum dilakukan. Untuk perubahan UI, sertakan tangkapan layar portrait dan landscape serta viewport yang diperiksa.
+- Gunakan [template PR](.github/pull_request_template.md). Minta review developer lain untuk perubahan token, komponen bersama, layout, skema atau RLS, kontrak integrasi, konfigurasi bersama, dan aturan bisnis.
+- Perbarui dokumen yang terdampak dalam PR yang sama. Gunakan [README](README.md) sebagai panduan masuk untuk developer.

@@ -1,0 +1,25 @@
+# Aturan bisnis
+
+## Alur yang sedang dirancang
+
+1. Sistem memperoleh pesanan serta baris produk dari toko marketplace yang terhubung.
+2. Admin melihat pesanan yang relevan dan memeriksa produk serta kuantitas. Sumber dan waktu sinkronisasi perlu terlihat ketika membantu pemeriksaan.
+3. Admin menggunakan informasi ketersediaan untuk menentukan tindak lanjut gudang. Perhitungan kebutuhan dan pembuatan pekerjaan produksi menunggu persetujuan pemilik proses.
+
+## Pemisahan informasi
+
+- Pertahankan identitas pesanan per sumber dan toko. Simpan status asli marketplace untuk penelusuran. Terapkan label atau status kerja internal setelah aturan pemetaan disepakati.
+- Peristiwa impor yang sama harus aman diproses kembali. Catat kegagalan atau data yang belum terpetakan agar bisa ditinjau. Perlakukan ketiadaan data stok sebagai kondisi yang perlu diperiksa. Nilai nol hanya dipakai bila sumbernya menyatakan nol.
+- Untuk perubahan yang memengaruhi stok atau tindak lanjut gudang, catat aturan, contoh input dan output, serta penanganan perubahan pesanan sebelum merilis fitur.
+
+## Keputusan bisnis terbuka
+
+| ID | Topik | Pertanyaan untuk pemilik proses | Contoh untuk validasi |
+| --- | --- | --- | --- |
+| BR-01 | Alokasi stok | Tampilkan kebutuhan total per SKU atau alokasikan stok ke setiap order? Jika per order, apa prioritas, kapan stok direservasi, dan kapan dilepas? | Dua order membutuhkan 3 dan 4 unit SKU sama, sementara stok 5. Tentukan apakah hasilnya hanya kekurangan total 2 atau ada pembagian eksplisit per order. |
+| BR-02 | Batch gudang | Apa isi satu batch, siapa yang membukanya, dan kapan ditutup atau dibuka ulang? Bagaimana pesanan terlambat, perubahan kuantitas, dan pembatalan diproses? | Pesanan masuk setelah batas waktu dan pembatalan diterima setelah daftar kerja disiapkan. Tentukan masuk batch mana dan apa yang diperbarui. |
+| BR-03 | Status marketplace | Status Shopee dan TikTok Shop mana yang masuk daftar kerja? Bagaimana mapping per penyedia, transisi, dan penanganan status asing, pembatalan, atau retur? | Provider mengirim nilai baru atau pembatalan setelah order terlihat. Tentukan label, dampak pada rekap, dan tindak lanjut. |
+| BR-04 | Produk dan ketersediaan | Apa sumber stok, satuan, identitas SKU lintas toko, cara menangani SKU belum terpetakan, dan batas data dianggap usang? | Dua toko memakai kode SKU berbeda untuk barang sama, dan satu baris belum memiliki pemetaan. Tentukan penanganan di pemeriksaan dan rekap. |
+| BR-05 | Tindak lanjut produksi | Apakah rekap hanya membantu keputusan atau membuat tugas produksi? Siapa menyetujui, mengoreksi, dan menutup tindak lanjut? | Stok berubah sesudah rekap ditinjau. Tentukan apakah rekap dihitung ulang dan bagaimana perubahan dikomunikasikan. |
+
+Untuk menutup keputusan, catat persetujuan pemilik proses dan contoh hasil di [DECISIONS.md](DECISIONS.md). Perbarui dokumen ini dan kaitkan PR implementasi. Selama aturan terbuka, gunakan contoh data uji untuk membahas alternatif. Tunda pengaruhnya terhadap catatan operasional sampai aturan diputuskan.

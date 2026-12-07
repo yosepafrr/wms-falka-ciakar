@@ -1,0 +1,293 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      marketplace_stores: {
+        Row: {
+          display_name: string;
+          external_shop_id: string;
+          id: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+        };
+        ComputedFields: never;
+        Insert: {
+          display_name: string;
+          external_shop_id: string;
+          id?: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+        };
+        Update: {
+          display_name?: string;
+          external_shop_id?: string;
+          id?: string;
+          platform?: Database['public']['Enums']['marketplace_platform'];
+        };
+        Relationships: [];
+      };
+      orders: {
+        Row: {
+          external_order_id: string;
+          id: string;
+          items: NonNullable<Json>;
+          ordered_at: string;
+          source_status: string;
+          source_updated_at: string;
+          store_id: string;
+          synced_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          external_order_id: string;
+          id?: string;
+          items: NonNullable<Json>;
+          ordered_at: string;
+          source_status: string;
+          source_updated_at: string;
+          store_id: string;
+          synced_at?: string;
+        };
+        Update: {
+          external_order_id?: string;
+          id?: string;
+          items?: NonNullable<Json>;
+          ordered_at?: string;
+          source_status?: string;
+          source_updated_at?: string;
+          store_id?: string;
+          synced_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'orders_store_id_fkey';
+            columns: ['store_id'];
+            isOneToOne: false;
+            referencedRelation: 'marketplace_stores';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          display_name: string | null;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          display_name?: string | null;
+          id: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string | null;
+          id?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      claim_marketplace_event: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      complete_marketplace_event: {
+        Args: {
+          p_claim_id: string;
+          p_event_id: string;
+          p_items: Json;
+          p_ordered_at: string;
+          p_source_status: string;
+          p_source_updated_at: string;
+        };
+        Returns: boolean;
+      };
+      connect_marketplace_stores: {
+        Args: {
+          p_encrypted_tokens: string;
+          p_external_account_id: string;
+          p_platform: Database['public']['Enums']['marketplace_platform'];
+          p_shops: Json;
+        };
+        Returns: undefined;
+      };
+      consume_marketplace_authorization: {
+        Args: {
+          p_platform: Database['public']['Enums']['marketplace_platform'];
+          p_state_hash: string;
+        };
+        Returns: boolean;
+      };
+      enqueue_marketplace_event: {
+        Args: {
+          p_delivery_key: string;
+          p_order_id: string;
+          p_platform: Database['public']['Enums']['marketplace_platform'];
+          p_shop_id: string;
+          p_updated_at: string;
+        };
+        Returns: boolean;
+      };
+      fail_marketplace_event: {
+        Args: { p_claim_id: string; p_event_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      rotate_marketplace_tokens: {
+        Args: {
+          p_authorization_id: string;
+          p_previous: string;
+          p_replacement: string;
+        };
+        Returns: boolean;
+      };
+      start_marketplace_authorization: {
+        Args: {
+          p_platform: Database['public']['Enums']['marketplace_platform'];
+          p_state_hash: string;
+        };
+        Returns: undefined;
+      };
+    };
+    Enums: {
+      marketplace_platform: 'shopee' | 'tiktok';
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  'public'
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema['CompositeTypes']
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      marketplace_platform: ['shopee', 'tiktok'],
+    },
+  },
+} as const;

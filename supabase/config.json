@@ -1,0 +1,33 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "wms-falka-ciakar",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public"]
+  },
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    "seed": {
+      "enabled": true,
+      "sql_paths": ["./seed.sql"]
+    }
+  },
+  "studio": { "enabled": true, "port": 54323 },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://localhost:5173",
+    "additional_redirect_urls": ["http://127.0.0.1:5173"],
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "email": { "enabled": true }
+  },
+  "edge_runtime": { "enabled": true, "policy": "per_worker" },
+  "functions": {
+    "shopee-webhook": { "verify_jwt": false },
+    "tiktok-webhook": { "verify_jwt": false },
+    "marketplace-authorization": { "verify_jwt": false },
+    "marketplace-worker": { "verify_jwt": false }
+  }
+}

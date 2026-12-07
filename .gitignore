@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+.env
+.env.*
+!.env.example
+*.local
+
+supabase/.branches/
+supabase/.temp/
+.wrangler/
+
+.DS_Store
+Thumbs.db
