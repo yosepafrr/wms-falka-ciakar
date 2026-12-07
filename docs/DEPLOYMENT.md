@@ -34,14 +34,16 @@ Workers Static Assets menyajikan `index.html` saat browser membuka rute React se
 
 Gunakan proyek Pages Direct Upload untuk melayani `wms.finesheet.id` sambil memakai DNS Biznet. Dari folder di luar repositori, masuk dengan `npx --yes wrangler@4.171.1 login`, lalu buat proyek dengan `npx --yes wrangler@4.171.1 pages project create wms-falka-ciakar-pages --production-branch main`. Bila proyek itu sudah ada, gunakan proyek yang sama. [Panduan Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
 
-Buka **Settings → Secrets and variables → Actions** pada repositori GitHub. Buat pengaturan berikut sebelum mengirim workflow ke `main`.
+Buka **Settings → Secrets and variables → Actions → Secrets** pada repositori GitHub. Simpan keempat nilai berikut dengan **New repository secret** sebelum mengirim workflow ke `main`.
 
 | Nama                            | Jenis di GitHub | Nilai                                                                                        |
 | ------------------------------- | --------------- | -------------------------------------------------------------------------------------------- |
-| `CLOUDFLARE_ACCOUNT_ID`         | Variable        | Account ID tempat proyek Pages dibuat.                                                       |
+| `CLOUDFLARE_ACCOUNT_ID`         | Secret          | Account ID tempat proyek Pages dibuat.                                                       |
 | `CLOUDFLARE_API_TOKEN`          | Secret          | Token dengan izin **Account → Cloudflare Pages → Edit**, dibatasi ke akun Cloudflare proyek. |
-| `VITE_SUPABASE_URL`             | Variable        | URL dasar HTTPS proyek Supabase. Gunakan Development untuk pengujian awal.                   |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable        | Publishable key `sb_publishable_` dari proyek yang sama.                                     |
+| `VITE_SUPABASE_URL`             | Secret          | URL dasar HTTPS proyek Supabase. Gunakan Development untuk pengujian awal.                   |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Secret          | Publishable key `sb_publishable_` dari proyek yang sama.                                     |
+
+Kedua nilai `VITE_*` tetap masuk ke aset frontend yang dapat dibaca browser. Simpan hanya URL proyek dan publishable key di kedua kolom itu.
 
 [Workflow Pages](../.github/workflows/deploy-pages.yml) berjalan saat ada push ke `main` dan dapat dijalankan manual dari tab **Actions** pada branch tersebut. Workflow memasang dependensi dari lockfile, menjalankan lint dan build yang mencakup pengecekan TypeScript, lalu mengunggah `dist` ke Pages. Wrangler dijalankan dari direktori sementara agar konfigurasi Worker di akar repositori tidak dipakai untuk Pages. [Panduan Cloudflare Pages dengan GitHub Actions](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)
 
