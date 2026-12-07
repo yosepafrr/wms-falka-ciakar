@@ -30,6 +30,23 @@ Workers Builds menginstal dependensi pnpm dari lockfile sebelum menjalankan peri
 
 Workers Static Assets menyajikan `index.html` saat browser membuka rute React seperti `/login` langsung. `_headers` meminta validasi ulang untuk `sw.js` dan manifest. Berkas Vite dengan nama berhash di `/assets/` dapat disimpan lebih lama di cache HTTP. Setelah deployment, uji login dan muat ulang rute internal dari URL HTTPS. [Perilaku fallback SPA](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/) · [Header aset statis Workers](https://developers.cloudflare.com/workers/static-assets/headers/)
 
+## Menyiapkan Pages lewat GitHub Actions
+
+Gunakan proyek Pages Direct Upload untuk melayani `wms.finesheet.id` sambil memakai DNS Biznet. Dari folder di luar repositori, masuk dengan `npx --yes wrangler@4.171.1 login`, lalu buat proyek dengan `npx --yes wrangler@4.171.1 pages project create wms-falka-ciakar-pages --production-branch main`. Bila proyek itu sudah ada, gunakan proyek yang sama. [Panduan Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+
+Buka **Settings → Secrets and variables → Actions** pada repositori GitHub. Buat pengaturan berikut sebelum mengirim workflow ke `main`.
+
+| Nama                            | Jenis di GitHub | Nilai                                                                                        |
+| ------------------------------- | --------------- | -------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID`         | Variable        | Account ID tempat proyek Pages dibuat.                                                       |
+| `CLOUDFLARE_API_TOKEN`          | Secret          | Token dengan izin **Account → Cloudflare Pages → Edit**, dibatasi ke akun Cloudflare proyek. |
+| `VITE_SUPABASE_URL`             | Variable        | URL dasar HTTPS proyek Supabase. Gunakan Development untuk pengujian awal.                   |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable        | Publishable key `sb_publishable_` dari proyek yang sama.                                     |
+
+[Workflow Pages](../.github/workflows/deploy-pages.yml) berjalan saat ada push ke `main` dan dapat dijalankan manual dari tab **Actions** pada branch tersebut. Workflow memasang dependensi dari lockfile, menjalankan lint dan build yang mencakup pengecekan TypeScript, lalu mengunggah `dist` ke Pages. Wrangler dijalankan dari direktori sementara agar konfigurasi Worker di akar repositori tidak dipakai untuk Pages. [Panduan Cloudflare Pages dengan GitHub Actions](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)
+
+Setelah deployment pertama berhasil, tambahkan `wms.finesheet.id` di **Custom domains** pada proyek Pages. Buat CNAME bernama `wms` di Biznet dengan target `.pages.dev` yang ditampilkan Cloudflare. Tunggu status **Active**, lalu uji login dari URL baru. [Panduan subdomain Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/#add-a-custom-subdomain)
+
 ## Batas cache service worker
 
 Precache mencakup JavaScript dan CSS build, ikon tab, manifest, dan halaman offline statis. Navigasi mengambil halaman dari jaringan. Workbox menampilkan halaman offline saat permintaan navigasi gagal karena jaringan. Permintaan API, respons autentikasi, profil, dan data pesanan berjalan melalui jaringan dan berada di luar Cache Storage service worker.
