@@ -6,6 +6,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { z } from 'zod';
 import { Brand } from '@/app/Brand';
 import { LoadingState } from '@/app/LoadingState';
+import { ThemeToggle } from '@/app/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -143,7 +144,10 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     <main className="grid min-h-svh place-items-center px-4 py-8">
       <div className="w-full max-w-md">
         <div className="rounded-2xl border bg-card p-6 sm:p-8">
-          <Brand />
+          <div className="flex items-center justify-between gap-3">
+            <Brand />
+            <ThemeToggle />
+          </div>
           <h1 className="mt-6 text-2xl font-semibold tracking-tight">
             {submitted
               ? 'Periksa email Anda'

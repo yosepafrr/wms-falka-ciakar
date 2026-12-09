@@ -8,6 +8,7 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
 import { LoadingState } from './LoadingState';
 import { StatusPage } from './StatusPage';
+import { useTheme } from './ThemeProvider';
 import { router } from './router';
 
 const queryClient = new QueryClient({
@@ -15,6 +16,8 @@ const queryClient = new QueryClient({
 });
 
 export function App() {
+  const { theme } = useTheme();
+
   if (!isSupabaseConfigured) {
     return (
       <StatusPage
@@ -37,6 +40,7 @@ export function App() {
         </Suspense>
       </AuthProvider>
       <Toaster
+        theme={theme}
         position="top-right"
         closeButton
         richColors

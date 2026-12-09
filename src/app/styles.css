@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -9,12 +11,15 @@
   --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
   --color-destructive: var(--destructive);
@@ -37,12 +42,15 @@
   --primary-hover: #243d5d;
   --secondary: #eae1d1;
   --secondary-foreground: #24344a;
+  --muted: #f0e8db;
   --muted-foreground: #526074;
   --accent: #e5eaf0;
   --accent-foreground: #203a58;
   --border: #d8d0c2;
   --input: #7d7569;
   --ring: #304f78;
+  --success: #e5f1e9;
+  --success-foreground: #24543b;
   --danger: #f9e5e4;
   --danger-foreground: #842c32;
   --destructive: var(--danger-foreground);
@@ -55,6 +63,37 @@
   --sidebar-ring: var(--primary-foreground);
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #111827;
+  --foreground: #f4efe6;
+  --card: #1a2639;
+  --primary: #a6c4f7;
+  --primary-foreground: #13243b;
+  --primary-hover: #c3d7fc;
+  --secondary: #2b3b53;
+  --secondary-foreground: #e7edf9;
+  --muted: #263349;
+  --muted-foreground: #b7c4d9;
+  --accent: #2d405d;
+  --accent-foreground: #edf3ff;
+  --border: #3d4b63;
+  --input: #8493ab;
+  --ring: #a8c7fb;
+  --success: #213b35;
+  --success-foreground: #aff0cf;
+  --danger: #42252e;
+  --danger-foreground: #ffbbc0;
+  --destructive: #f5a6aa;
+  --destructive-foreground: #431d25;
+  --sidebar: #101928;
+  --sidebar-foreground: #f4efe6;
+  --sidebar-accent: #284061;
+  --sidebar-accent-foreground: #edf3ff;
+  --sidebar-border: #405775;
+  --sidebar-ring: #bdd3fa;
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -64,8 +103,91 @@
     @apply bg-background font-sans text-foreground;
   }
 
+  :where(
+      button,
+      [role='button'],
+      input[type='button'],
+      input[type='reset'],
+      input[type='submit']
+    ):not(:disabled):not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
   :where(a, button):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+[data-collapsed='true'] .sidebar-label {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-collapsed] .sidebar-label {
+    transition: opacity 140ms ease-out 120ms;
+  }
+
+  [data-collapsed='true'] .sidebar-label {
+    transition: opacity 90ms ease-out;
+  }
+
+  select {
+    transition:
+      border-color 150ms ease-out,
+      box-shadow 150ms ease-out;
+  }
+
+  .dashboard-page {
+    animation: dashboard-page-in 180ms ease-out;
+  }
+
+  [data-slot='sheet-overlay'][data-state='open'] {
+    animation: sheet-overlay-in 200ms ease-out both;
+  }
+
+  [data-slot='sheet-overlay'][data-state='closed'] {
+    animation: sheet-overlay-out 180ms ease-in both;
+  }
+
+  [data-slot='sheet-content'][data-state='open'] {
+    animation: sheet-in 220ms ease-out both;
+  }
+
+  [data-slot='sheet-content'][data-state='closed'] {
+    animation: sheet-out 180ms ease-in both;
+  }
+}
+
+@keyframes dashboard-page-in {
+  from {
+    opacity: 0.85;
+    translate: 0 4px;
+  }
+}
+
+@keyframes sheet-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    translate: var(--sheet-x, 0) var(--sheet-y, 0);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    translate: var(--sheet-x, 0) var(--sheet-y, 0);
   }
 }

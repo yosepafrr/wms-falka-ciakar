@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 export function Brand({ inverted = false }: { inverted?: boolean }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       <span
         className={cn(
           'grid size-10 shrink-0 place-items-center rounded-lg',
@@ -14,7 +14,9 @@ export function Brand({ inverted = false }: { inverted?: boolean }) {
       >
         <Warehouse aria-hidden className="size-5" />
       </span>
-      <span className="font-semibold tracking-tight">Falka Ciakar</span>
+      <span className="sidebar-label min-w-0 overflow-hidden font-semibold tracking-tight whitespace-nowrap">
+        Falka Ciakar
+      </span>
     </div>
   );
 }

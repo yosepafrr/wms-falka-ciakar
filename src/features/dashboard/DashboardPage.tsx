@@ -16,13 +16,15 @@ const marketplaces = [
     platform: 'shopee',
     name: 'Shopee',
     icon: ShoppingBag,
-    iconClass: 'bg-orange-50 text-orange-700',
+    iconClass:
+      'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
   },
   {
     platform: 'tiktok',
     name: 'TikTok Shop',
     icon: Store,
-    iconClass: 'bg-slate-100 text-slate-700',
+    iconClass:
+      'bg-slate-100 text-slate-700 dark:bg-accent dark:text-accent-foreground',
   },
 ];
 

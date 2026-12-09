@@ -34,18 +34,20 @@ function SheetContent({
         className={cn(
           'fixed z-50 flex flex-col gap-4 bg-background shadow-lg',
           side === 'right' &&
-            'inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm',
+            'inset-y-0 right-0 h-full w-3/4 border-l [--sheet-x:1.5rem] sm:max-w-sm',
           side === 'left' &&
-            'inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm',
-          side === 'top' && 'inset-x-0 top-0 h-auto border-b',
-          side === 'bottom' && 'inset-x-0 bottom-0 h-auto border-t',
+            'inset-y-0 left-0 h-full w-3/4 border-r [--sheet-x:-1.5rem] sm:max-w-sm',
+          side === 'top' &&
+            'inset-x-0 top-0 h-auto border-b [--sheet-y:-1.5rem]',
+          side === 'bottom' &&
+            'inset-x-0 bottom-0 h-auto border-t [--sheet-y:1.5rem]',
           className,
         )}
         {...props}
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+          <SheetPrimitive.Close className="absolute top-4 right-4 grid size-11 place-items-center rounded-md opacity-70 ring-offset-background transition-opacity duration-150 hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none motion-reduce:transition-none data-[state=open]:bg-secondary">
             <XIcon aria-hidden className="size-4" />
             <span className="sr-only">Tutup panel</span>
           </SheetPrimitive.Close>
