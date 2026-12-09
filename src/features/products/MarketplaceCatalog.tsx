@@ -1,0 +1,495 @@
+import { useId, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, RefreshCw, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { getSupabaseClient } from '@/lib/supabase/client';
+import type { Database } from '@/lib/supabase/database.types';
+import {
+  catalogDate,
+  catalogNumber,
+  parseCatalogVariants,
+  useCatalogSync,
+  type CatalogVariant,
+} from './catalog';
+import { ProductPhoto } from './ProductPhoto';
+
+type CatalogRow =
+  Database['public']['Functions']['list_marketplace_catalog']['Returns'][number];
+type AddToMaster = (
+  productId: string,
+  name: string,
+  variant: CatalogVariant,
+) => void;
+const pageSize = 20;
+const storesPerPage = 5;
+
+export function CatalogVariantRows({
+  variants,
+  onAdd,
+}: {
+  variants: CatalogVariant[];
+  onAdd?: (variant: CatalogVariant) => void;
+}) {
+  if (!variants.length)
+    return (
+      <p className="p-4 text-sm text-muted-foreground">
+        Belum ada data varian.
+      </p>
+    );
+
+  return (
+    <ul className="divide-y rounded-xl border bg-muted">
+      {variants.map((variant) => (
+        <li
+          key={variant.id}
+          className="flex flex-wrap items-center gap-3 p-3 sm:px-4"
+        >
+          <ProductPhoto key={variant.imageUrl} url={variant.imageUrl} />
+          <div className="min-w-32 flex-1 space-y-1 text-sm wrap-anywhere">
+            <p className="font-medium">{variant.name ?? 'Varian standar'}</p>
+            <p className="text-muted-foreground">
+              {variant.sku ? (
+                <>
+                  SKU <strong className="text-foreground">{variant.sku}</strong>
+                </>
+              ) : (
+                'SKU belum diisi'
+              )}
+            </p>
+          </div>
+          {variant.price && (
+            <p className="text-sm whitespace-nowrap tabular-nums">
+              {variant.currency ? `${variant.currency} ` : ''}
+              {catalogNumber.format(Number(variant.price))}
+            </p>
+          )}
+          {variant.stock !== null && (
+            <p className="text-sm text-muted-foreground">
+              Stok marketplace {catalogNumber.format(variant.stock)}
+            </p>
+          )}
+          {variant.sku && onAdd && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onAdd(variant)}
+            >
+              Tambah ke master
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CatalogVariants({
+  storeId,
+  product,
+  onAdd,
+}: {
+  storeId: string;
+  product: CatalogRow;
+  onAdd: AddToMaster;
+}) {
+  const variants = useQuery({
+    queryKey: ['catalog', storeId, 'variants', product.id],
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .from('marketplace_catalog_products')
+        .select('variants')
+        .eq('id', product.id)
+        .eq('store_id', storeId)
+        .abortSignal(signal)
+        .single();
+      if (error) throw error;
+      return parseCatalogVariants(data.variants);
+    },
+  });
+  if (variants.isPending)
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Memuat varian…
+      </p>
+    );
+  if (variants.isError)
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => void variants.refetch()}
+      >
+        Gagal memuat varian. Coba lagi
+      </Button>
+    );
+  return (
+    <CatalogVariantRows
+      variants={variants.data}
+      onAdd={(variant) => onAdd(product.id, product.display_name, variant)}
+    />
+  );
+}
+
+function CatalogRowItem({
+  storeId,
+  product,
+  checked,
+  selectionFull,
+  onCheck,
+  onAdd,
+}: {
+  storeId: string;
+  product: CatalogRow;
+  checked: boolean;
+  selectionFull: boolean;
+  onCheck(): void;
+  onAdd: AddToMaster;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const [params] = useSearchParams();
+  const detailScope = params.get('store') === 'all' ? '?store=all' : '';
+  return (
+    <li className="p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-x-3">
+        <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
+          <input
+            aria-label={`Pilih ${product.display_name}`}
+            type="checkbox"
+            className="size-5 accent-primary"
+            checked={checked}
+            disabled={selectionFull && !checked}
+            onChange={onCheck}
+          />
+        </label>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="group flex min-h-14 min-w-24 flex-1 items-center gap-3 rounded-md py-1 text-left focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => setOpen((previous) => !previous)}
+        >
+          <ChevronDown
+            aria-hidden
+            className="size-4 shrink-0 -rotate-90 text-muted-foreground transition-transform duration-150 group-aria-expanded:rotate-0 motion-reduce:transition-none"
+          />
+          <ProductPhoto key={product.image_url} url={product.image_url} />
+          <span className="min-w-0 space-y-1 wrap-anywhere">
+            <span className="block font-semibold">{product.display_name}</span>
+            <span className="block text-sm text-muted-foreground">
+              {catalogNumber.format(product.variant_count)} varian
+              {product.source_status ? ` · ${product.source_status}` : ''}
+            </span>
+          </span>
+        </button>
+        <Button asChild variant="outline">
+          <Link
+            to={`/products/marketplace/${product.id}${detailScope}`}
+            aria-label={`Detail ${product.display_name}`}
+          >
+            Detail
+          </Link>
+        </Button>
+      </div>
+      <div id={panelId} hidden={!open} className="mt-3">
+        {open && (
+          <CatalogVariants storeId={storeId} product={product} onAdd={onAdd} />
+        )}
+      </div>
+    </li>
+  );
+}
+
+function StoreCatalog({
+  storeId,
+  search,
+  onAdd,
+}: {
+  storeId: string;
+  search: string;
+  onAdd: AddToMaster;
+}) {
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<string[]>([]);
+  const { status, sync } = useCatalogSync(storeId, () => setSelected([]));
+  const products = useQuery({
+    queryKey: ['catalog', storeId, search, page],
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .rpc('list_marketplace_catalog', {
+          p_store_id: storeId,
+          p_search: search,
+          p_offset: page * pageSize,
+        })
+        .abortSignal(signal);
+      if (error) throw error;
+      return data;
+    },
+  });
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={sync.isPending}
+          onClick={() => sync.mutate(undefined)}
+        >
+          <RefreshCw aria-hidden /> Sinkronkan semua produk toko
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={sync.isPending || !selected.length}
+          onClick={() => sync.mutate(selected)}
+        >
+          Sinkronkan pilihan
+          {selected.length ? ` (${catalogNumber.format(selected.length)})` : ''}
+        </Button>
+      </div>
+      {status.isError && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Status sinkronisasi gagal dimuat.
+        </p>
+      )}
+      {status.data && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {status.data.pending > 0 &&
+            `${catalogNumber.format(status.data.pending)} pekerjaan menunggu atau sedang diproses. `}
+          {status.data.failed > 0 &&
+            `${catalogNumber.format(status.data.failed)} pekerjaan gagal. `}
+          {status.data.last_synced_at
+            ? `Produk terakhir diperbarui ${catalogDate.format(new Date(status.data.last_synced_at))} WIB.`
+            : 'Belum ada produk yang tersinkron.'}
+        </p>
+      )}
+      {products.isPending && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Memuat katalog…
+        </p>
+      )}
+      {products.isError && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void products.refetch()}
+        >
+          Katalog gagal dimuat. Coba lagi
+        </Button>
+      )}
+      {products.isSuccess && !products.data.length && (
+        <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+          {search
+            ? 'Tidak ada produk yang cocok.'
+            : 'Katalog toko masih kosong.'}
+        </p>
+      )}
+      {products.data && products.data.length > 0 && (
+        <ul className="divide-y rounded-2xl border bg-card">
+          {products.data.slice(0, pageSize).map((product) => (
+            <CatalogRowItem
+              key={product.id}
+              storeId={storeId}
+              product={product}
+              checked={selected.includes(product.id)}
+              selectionFull={selected.length >= 50}
+              onCheck={() =>
+                setSelected((previous) =>
+                  previous.includes(product.id)
+                    ? previous.filter((id) => id !== product.id)
+                    : previous.length < 50
+                      ? [...previous, product.id]
+                      : previous,
+                )
+              }
+              onAdd={onAdd}
+            />
+          ))}
+        </ul>
+      )}
+      {(page > 0 || (products.data?.length ?? 0) > pageSize) && (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={page === 0}
+            onClick={() => setPage(page - 1)}
+          >
+            Sebelumnya
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={(products.data?.length ?? 0) <= pageSize}
+            onClick={() => setPage(page + 1)}
+          >
+            Berikutnya
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MarketplaceCatalog({ onAdd }: { onAdd: AddToMaster }) {
+  const [params, setParams] = useSearchParams();
+  const selection = params.get('store');
+  const allStores = selection === 'all';
+  const [input, setInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [storePage, setStorePage] = useState(0);
+  const stores = useQuery({
+    queryKey: ['catalog-stores'],
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .from('marketplace_stores')
+        .select('id, display_name, platform')
+        .order('platform')
+        .order('display_name')
+        .order('id')
+        .abortSignal(signal);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const store =
+    stores.data?.find(({ id }) => selection === id) ?? stores.data?.[0];
+  if (stores.isPending)
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        Memuat toko…
+      </p>
+    );
+  if (stores.isError)
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => void stores.refetch()}
+      >
+        Daftar toko gagal dimuat. Coba lagi
+      </Button>
+    );
+  if (!store)
+    return (
+      <Button asChild variant="outline">
+        <Link to="/marketplace-stores">Hubungkan toko marketplace</Link>
+      </Button>
+    );
+
+  const totalStorePages = Math.ceil(stores.data.length / storesPerPage);
+  const currentStorePage = Math.min(storePage, totalStorePages - 1);
+  const firstStore = currentStorePage * storesPerPage;
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="catalog-store">Toko marketplace</Label>
+        <Select
+          id="catalog-store"
+          className="w-full sm:w-72"
+          value={allStores ? 'all' : store.id}
+          onValueChange={(value) => {
+            setStorePage(0);
+            setParams({ store: value }, { replace: true });
+          }}
+          options={[
+            { value: 'all', label: 'Semua toko' },
+            ...stores.data.map((item) => ({
+              value: item.id,
+              label: `${item.platform === 'shopee' ? 'Shopee' : 'TikTok Shop'} · ${item.display_name}`,
+            })),
+          ]}
+        />
+      </div>
+      <form
+        role="search"
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSearch(input.trim());
+          setStorePage(0);
+        }}
+      >
+        <div className="min-w-36 flex-1 space-y-2">
+          <Label htmlFor="catalog-search">Nama produk atau SKU varian</Label>
+          <Input
+            id="catalog-search"
+            type="search"
+            value={input}
+            maxLength={120}
+            onChange={(event) => setInput(event.target.value)}
+          />
+        </div>
+        <Button type="submit" variant="outline">
+          <Search aria-hidden /> Cari
+        </Button>
+      </form>
+      {allStores ? (
+        <div className="space-y-6">
+          {stores.data
+            .slice(firstStore, firstStore + storesPerPage)
+            .map((item) => (
+              <section
+                key={item.id}
+                aria-labelledby={`catalog-store-${item.id}`}
+                className="space-y-3 border-t pt-4"
+              >
+                <h2
+                  id={`catalog-store-${item.id}`}
+                  className="font-semibold wrap-anywhere"
+                >
+                  {item.platform === 'shopee' ? 'Shopee' : 'TikTok Shop'} ·{' '}
+                  {item.display_name}
+                </h2>
+                <StoreCatalog
+                  key={search}
+                  storeId={item.id}
+                  search={search}
+                  onAdd={onAdd}
+                />
+              </section>
+            ))}
+          {totalStorePages > 1 && (
+            <nav
+              aria-label="Halaman toko marketplace"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <Button
+                type="button"
+                variant="outline"
+                disabled={currentStorePage === 0}
+                onClick={() => setStorePage(currentStorePage - 1)}
+              >
+                Toko sebelumnya
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={currentStorePage + 1 >= totalStorePages}
+                onClick={() => setStorePage(currentStorePage + 1)}
+              >
+                Toko berikutnya
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Halaman {catalogNumber.format(currentStorePage + 1)} dari{' '}
+                {catalogNumber.format(totalStorePages)}
+              </span>
+            </nav>
+          )}
+        </div>
+      ) : (
+        <StoreCatalog
+          key={`${store.id}:${search}`}
+          storeId={store.id}
+          search={search}
+          onAdd={onAdd}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,15 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ShoppingBag, Store } from 'lucide-react';
-import { useOutletContext } from 'react-router';
+import { ShoppingBag, Store } from 'lucide-react';
+import { Link, Navigate, useOutletContext } from 'react-router';
+import { OperationalDate } from '@/app/OperationalDate';
+import { Button } from '@/components/ui/button';
 import type { Profile } from '@/features/auth/RequireProfile';
 import { hasManagementAccess } from '@/features/auth/roles';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { RecentOrders } from './RecentOrders';
-
-const operationalDate = new Intl.DateTimeFormat('id-ID', {
-  dateStyle: 'full',
-  timeZone: 'Asia/Jakarta',
-});
 
 const marketplaces = [
   {
@@ -43,60 +39,55 @@ export function DashboardPage() {
     },
   });
 
+  if (!showConnections) return <Navigate replace to="/orders" />;
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {showConnections ? 'Dasbor gudang' : 'Daftar Pesanan'}
+            Dasbor gudang
           </h1>
-          {showConnections && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              Pantau pesanan dan koneksi toko marketplace.
-            </p>
-          )}
+          <p className="mt-2 text-sm text-muted-foreground">
+            Pantau koneksi toko marketplace.
+          </p>
         </div>
-        <p className="inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm text-muted-foreground">
-          <CalendarDays aria-hidden className="size-4" />
-          {operationalDate.format(new Date())}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <OperationalDate />
+          <Button asChild>
+            <Link to="/orders">Buka Daftar Pesanan</Link>
+          </Button>
+        </div>
       </div>
 
-      <RecentOrders />
-
-      {showConnections && (
-        <section aria-labelledby="marketplaces-heading">
-          <h2
-            id="marketplaces-heading"
-            className="mb-3 text-base font-semibold"
-          >
-            Koneksi marketplace
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {marketplaces.map(({ platform, name, icon: Icon, iconClass }) => (
-              <li
-                key={name}
-                className="flex items-center gap-3 rounded-xl border bg-card p-4"
+      <section aria-labelledby="marketplaces-heading">
+        <h2 id="marketplaces-heading" className="mb-3 text-base font-semibold">
+          Koneksi marketplace
+        </h2>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {marketplaces.map(({ platform, name, icon: Icon, iconClass }) => (
+            <li
+              key={name}
+              className="flex items-center gap-3 rounded-xl border bg-card p-4"
+            >
+              <span
+                className={`grid size-10 shrink-0 place-items-center rounded-lg ${iconClass}`}
               >
-                <span
-                  className={`grid size-10 shrink-0 place-items-center rounded-lg ${iconClass}`}
-                >
-                  <Icon aria-hidden className="size-5" />
-                </span>
-                <div>
-                  <p className="text-sm font-medium">{name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {stores.isPending && 'Memuat toko…'}
-                    {stores.isError && 'Toko gagal dimuat'}
-                    {stores.isSuccess &&
-                      `${new Intl.NumberFormat('id-ID').format(stores.data.filter((shop) => shop.platform === platform).length)} toko terdaftar`}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                <Icon aria-hidden className="size-5" />
+              </span>
+              <div>
+                <p className="text-sm font-medium">{name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {stores.isPending && 'Memuat toko…'}
+                  {stores.isError && 'Toko gagal dimuat'}
+                  {stores.isSuccess &&
+                    `${new Intl.NumberFormat('id-ID').format(stores.data.filter((shop) => shop.platform === platform).length)} toko terdaftar`}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

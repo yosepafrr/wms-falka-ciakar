@@ -7,6 +7,7 @@ import {
 } from 'react';
 import {
   ChevronLeft,
+  ClipboardList,
   LayoutDashboard,
   Menu,
   Package,
@@ -36,6 +37,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 const navigation = [
   { to: '/', label: 'Dasbor', Icon: LayoutDashboard },
+  { to: '/orders', label: 'Daftar Pesanan', Icon: ClipboardList },
   { to: '/marketplace-stores', label: 'Toko Marketplace', Icon: Store },
   { to: '/products', label: 'Kelola Produk', Icon: Package },
   { to: '/users', label: 'Kelola Pengguna', Icon: Users },
@@ -79,29 +81,25 @@ function DashboardNavigation({
     <nav aria-label="Navigasi utama" className="space-y-1 px-2.5 py-5">
       {navigation
         .filter(({ to }) => {
-          if (to === '/') return true;
+          if (to === '/orders') return true;
           if (to === '/users') return role === 'super_admin';
           return hasManagementAccess(role);
         })
-        .map(({ to, label, Icon }) => {
-          const name =
-            to === '/' && role === 'warehouse_admin' ? 'Daftar Pesanan' : label;
-          return (
-            <NavLink
-              key={to}
-              to={to}
-              end
-              onClick={onNavigate}
-              title={collapsed ? name : undefined}
-              className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg py-2.5 pr-2 pl-4 text-sm font-medium text-sidebar-foreground/85 outline-none transition-colors duration-150 hover:bg-sidebar-accent active:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-reduce:transition-none aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
-            >
-              <Icon aria-hidden className="size-5 shrink-0" />
-              <span className="sidebar-label min-w-0 overflow-hidden whitespace-nowrap">
-                {name}
-              </span>
-            </NavLink>
-          );
-        })}
+        .map(({ to, label, Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end
+            onClick={onNavigate}
+            title={collapsed ? label : undefined}
+            className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg py-2.5 pr-2 pl-4 text-sm font-medium text-sidebar-foreground/85 outline-none transition-colors duration-150 hover:bg-sidebar-accent active:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-reduce:transition-none aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
+          >
+            <Icon aria-hidden className="size-5 shrink-0" />
+            <span className="sidebar-label min-w-0 overflow-hidden whitespace-nowrap">
+              {label}
+            </span>
+          </NavLink>
+        ))}
     </nav>
   );
 }

@@ -58,6 +58,23 @@ Gunakan `ring-inverse` jika fokus bersentuhan dengan permukaan navy, atau beri o
 
 Tombol matahari atau bulan tersedia di kepala dasbor, halaman masuk dan daftar, serta halaman status. Tema awal mengikuti pengaturan perangkat sampai pengguna memilih tema secara manual. Pilihan manual disimpan di browser. Tombol yang dapat digunakan menampilkan kursor pointer saat diarahkan dengan mouse.
 
+## Gaya komponen interaktif
+
+Saat membuat atau mengubah komponen interaktif, gunakan komponen bersama dan token semantik agar tampilannya konsisten di mode terang dan gelap. Cek keadaan normal, hover, fokus keyboard, aktif atau terpilih, dan nonaktif. Tambahkan keadaan memuat, kosong, atau gagal bila pemilihan bergantung pada data.
+
+### Dropdown dan menu
+
+- Gunakan kontrol berlabel dengan batas yang terlihat, sudut membulat, dan ikon panah untuk dropdown. Tampilkan nilai aktif pada kontrol. Untuk panel pilihan kustom, gunakan permukaan tema, bayangan ringan, dan penanda centang atau teks pada opsi terpilih.
+- Gunakan `select` native bergaya sesuai tema untuk pilihan sederhana. Gunakan `Select`, `DropdownMenu`, atau combobox bersama sesuai fungsi jika perlu mengatur panel pilihan, menampilkan aksi, atau menyediakan pencarian. Pertahankan dukungan tombol panah, Enter, dan Escape sesuai jenis kontrol.
+- Gunakan `components/ui/select.tsx` untuk dropdown toko marketplace, pilihan pencarian Produk Master, dan pilihan role pengguna. Komponen ini memakai Radix Select untuk penempatan panel, navigasi keyboard, dan pengembalian fokus.
+- Pastikan kontrol dan opsi punya area sentuh yang nyaman. Jika daftar panjang, batasi tinggi panel dan sediakan gulir di dalamnya. Periksa agar panel tetap terlihat di dekat tepi layar, saat halaman digulir, dan ketika keyboard layar terbuka.
+
+### Dialog dan drawer modal
+
+- Gunakan overlay bersama dengan peredupan dan blur latar yang ringan, misalnya `bg-black/40 backdrop-blur-sm`. Blur diterapkan pada overlay di belakang panel. Gunakan peredupan sebagai fallback jika blur tidak didukung atau menurunkan kelancaran di perangkat sasaran.
+- Gunakan permukaan tema untuk panel modal dan pastikan judul, isi, serta aksi utama tetap kontras. Beri fokus awal pada elemen yang sesuai, tahan fokus di dalam modal, dan kembalikan fokus ke pemicu setelah modal ditutup. Sediakan aksi tutup yang bisa dipakai lewat sentuhan dan keyboard.
+- Periksa modal dan dropdown di tablet portrait dan landscape dalam kedua mode warna. Gunakan transisi singkat sesuai [panduan animasi](#animasi-dan-transisi) dan hormati preferensi pengguna untuk mengurangi gerakan.
+
 ## Animasi dan transisi
 
 Berikan transisi halus pada setiap komponen frontend yang memiliki interaksi atau perubahan keadaan. Komponen statis tetap diam agar tampilan daftar pesanan mudah dipindai.

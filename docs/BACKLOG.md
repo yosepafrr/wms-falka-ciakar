@@ -6,20 +6,21 @@ Sebelum menyerahkan hasil, developer atau AI agent yang mengerjakan tugas wajib 
 
 Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), dan [keputusan tim](DECISIONS.md) sebelum mengerjakan tugas. Bahas keputusan yang masih terbuka dengan pemilik proses sebelum mengubah data atau hasil kerja gudang. Ikuti [AGENTS.md](../AGENTS.md) untuk batas perubahan dan verifikasi.
 
-| ID                                                            | Tugas                                    | Status             | Dependensi utama                     |
-| ------------------------------------------------------------- | ---------------------------------------- | ------------------ | ------------------------------------ |
-| [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Dalam pengerjaan   | Sinkron dengan WMS-002               |
-| [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Dalam pengerjaan   | Supabase Auth dan profil WMS         |
-| [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Direncanakan       | Produk Master dan SKU                |
-| [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Direncanakan       | Status pesanan dan WMS-013           |
-| [WMS-005](#wms-005--daftar-pesanan-batal)                     | Daftar pesanan batal                     | Direncanakan       | Pemetaan status marketplace          |
-| [WMS-006](#wms-006--penanda-harus-dikirim-hari-ini)           | Penanda harus dikirim hari ini           | Direncanakan       | Batas kirim dari marketplace         |
-| [WMS-007](#wms-007--daftar-produksi-dari-pemeriksaan-stok)    | Daftar produksi dari pemeriksaan stok    | Direncanakan       | WMS-002, WMS-003, dan keputusan stok |
-| [WMS-008](#wms-008--cetak-resi-dan-status-cetak)              | Cetak resi dan status cetak              | Direncanakan       | Data pengiriman dan izin API label   |
-| [WMS-009](#wms-009--koreksi-produk-pesanan-oleh-owner)        | Koreksi produk pesanan oleh owner        | Menunggu keputusan | WMS-002 dan aturan koreksi           |
-| [WMS-010](#wms-010--pesan-pembeli-di-detail-pesanan)          | Pesan pembeli di detail pesanan          | Direncanakan       | Field dan izin API per platform      |
-| [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Direncanakan       | Daftar pesanan dan pagination        |
-| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Direncanakan       | Pesanan di Supabase dan aturan akses |
+| ID                                                            | Tugas                                    | Status                                                           | Dependensi utama                     |
+| ------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- | ------------------------------------ |
+| [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Selesai                                                          | Sinkron dengan WMS-002               |
+| [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Dalam pengerjaan (finishing di akhir ketika fitur sudah lengkap) | Supabase Auth dan profil WMS         |
+| [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Direncanakan                                                     | Produk Master dan SKU                |
+| [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Direncanakan                                                     | Status pesanan dan WMS-013           |
+| [WMS-005](#wms-005--daftar-pesanan-batal)                     | Daftar pesanan batal                     | Direncanakan                                                     | Pemetaan status marketplace          |
+| [WMS-006](#wms-006--penanda-harus-dikirim-hari-ini)           | Penanda harus dikirim hari ini           | Direncanakan                                                     | Batas kirim dari marketplace         |
+| [WMS-007](#wms-007--daftar-produksi-dari-pemeriksaan-stok)    | Daftar produksi dari pemeriksaan stok    | Direncanakan                                                     | WMS-002, WMS-003, dan keputusan stok |
+| [WMS-008](#wms-008--cetak-resi-dan-status-cetak)              | Cetak resi dan status cetak              | Direncanakan                                                     | Data pengiriman dan izin API label   |
+| [WMS-009](#wms-009--koreksi-produk-pesanan-oleh-owner)        | Koreksi produk pesanan oleh owner        | Menunggu keputusan                                               | WMS-002 dan aturan koreksi           |
+| [WMS-010](#wms-010--pesan-pembeli-di-detail-pesanan)          | Pesan pembeli di detail pesanan          | Direncanakan                                                     | Field dan izin API per platform      |
+| [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Direncanakan                                                     | Daftar pesanan dan pagination        |
+| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Direncanakan                                                     | Pesanan di Supabase dan aturan akses |
+| [WMS-014](#wms-014--sinkronisasi-katalog-marketplace)         | Sinkronisasi katalog marketplace         | Dalam pengerjaan                                                 | Otorisasi toko dan Supabase Cron     |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -50,6 +51,7 @@ Migrasi WMS-002 menambahkan `guest` dan `super_admin` serta menerapkan batas aks
 - [x] Pengguna baru menjadi Guest dan tidak memperoleh akses ke data operasional atau endpoint bisnis.
 - [x] Super Admin dapat melihat pengguna dan mengubah role melalui halaman khusus. Pengguna lain tidak dapat menjalankan aksi itu secara langsung melalui API.
 - [x] Verifikasi akses tiap role untuk halaman yang tersedia lewat menu, URL langsung, dan backend. Role pengguna yang sudah ada dipertahankan saat migrasi.
+- [x] Pindahkan daftar ke halaman `/orders` dan jadikan halaman awal Admin Gudang. Navigasi Owner, Super Admin, dan Admin Gudang serta akses Guest dan pengguna anonim diuji di browser. Rincian, filter SKU, dan navigasi halaman pesanan lulus dengan API tiruan.
 - [x] Tetapkan akun Super Admin awal di Supabase Development. RPC WMS mencegah Super Admin mengubah role akun sendiri.
 - [x] Tampilkan status Email, Kata sandi, dan Google di Kelola Pengguna. Kombinasi metode masuk dan pembatasan Super Admin lulus pada fixture PostgreSQL lokal. Tampilan lulus uji tablet 768 × 1024 dan 1024 × 768 dengan respons API tiruan.
 - [ ] Uji masuk dengan akun Super Admin melalui browser yang terhubung ke Supabase Development.
@@ -150,3 +152,12 @@ Perbarui data yang sedang dibuka melalui React ketika sinkronisasi backend mengh
 - [ ] Pesanan baru, perubahan status, dan pembatalan tampil pada halaman yang terbuka tanpa muat ulang manual.
 - [ ] Selaraskan data setelah koneksi pulih, pertahankan filter atau posisi yang relevan, dan cegah duplikat ketika event datang berulang atau berbarengan dengan fetch awal.
 - [ ] Hak akses tetap berlaku saat menerima pembaruan. Data bisnis tetap di luar cache service worker sesuai [arsitektur](ARCHITECTURE.md).
+
+### WMS-014 — Sinkronisasi katalog marketplace
+
+- [x] Antrekan pengambilan halaman katalog dan rincian produk setelah otorisasi toko baru. Simpan produk berdasarkan toko dan ID listing, beserta SKU varian di bawah produk. Fixture PostgreSQL dan tes adapter lulus.
+- [x] Daftarkan jadwal pembaruan pukul 23.59 WIB (`59 16 * * *` untuk Cron UTC). Registrasi jadwal diperiksa dengan fixture Cron lokal.
+- [x] Verifikasi pemisahan katalog per toko, baris yang dapat diperluas untuk SKU varian, halaman detail, dan sinkronisasi satu produk, pilihan produk, serta seluruh toko di browser. Lulus di 768 × 1024 dan 1024 × 768 dengan API tiruan, termasuk expand dengan keyboard.
+- [x] Tambahkan opsi Semua toko dengan pencarian bersama dan kelompok katalog per toko. Perpindahan halaman toko, kembali dari detail, dan sinkronisasi yang dibatasi pada toko terkait lulus uji tablet dengan API tiruan.
+- [x] Gunakan dropdown bersama untuk pemilihan toko dan filter Produk Master. Panel pilihan, penanda aktif, dan pengembalian fokus lulus uji tablet pada mode terang dan gelap.
+- [ ] Verifikasi izin dan bentuk respons kedua marketplace pada toko Development, lalu verifikasi worker dan jadwal harian di [panduan marketplace](MARKETPLACE.md#sinkronisasi-katalog-produk).

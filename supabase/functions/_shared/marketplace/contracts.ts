@@ -89,6 +89,41 @@ export type Provider = {
   getOrder(request: SnapshotRequest): Promise<Order>;
 };
 
+export type CatalogRequest = Omit<SnapshotRequest, 'orderId'>;
+
+export type CatalogVariant = {
+  id: string;
+  name: string | null;
+  sku: string | null;
+  imageUrl: string | null;
+  price: string | null;
+  currency: string | null;
+  stock: number | null;
+};
+
+export type CatalogProduct = {
+  display_name: string;
+  description: string | null;
+  category: string | null;
+  source_status: string | null;
+  images: string[];
+  variants: CatalogVariant[];
+};
+
+export type CatalogProvider = {
+  listProducts(
+    request: CatalogRequest,
+    cursor: string | null,
+  ): Promise<{ ids: string[]; nextCursor: string | null }>;
+  getProduct(request: CatalogRequest, id: string): Promise<CatalogProduct>;
+};
+
+export const catalogPrice = z
+  .union([z.number().nonnegative(), z.string().regex(/^\d+(?:\.\d+)?$/)])
+  .transform(String)
+  .nullish()
+  .catch(null);
+
 export class SyncError extends Error {
   constructor(
     readonly reason:

@@ -14,6 +14,31 @@ export type Database = {
   };
   public: {
     Tables: {
+      marketplace_catalog_products: {
+        Row: {
+          id: string;
+          store_id: string;
+          external_product_id: string;
+          display_name: string;
+          description: string | null;
+          category: string | null;
+          source_status: string | null;
+          images: string[];
+          variants: Json;
+          synced_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'marketplace_catalog_products_store_id_fkey';
+            columns: ['store_id'];
+            isOneToOne: false;
+            referencedRelation: 'marketplace_stores';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       marketplace_products: {
         Row: {
           display_name: string;
@@ -163,6 +188,29 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      catalog_sync_status: {
+        Args: { p_store_id: string };
+        Returns: {
+          pending: number;
+          failed: number;
+          last_synced_at: string | null;
+        }[];
+      };
+      list_marketplace_catalog: {
+        Args: { p_store_id: string; p_search?: string; p_offset?: number };
+        Returns: {
+          id: string;
+          display_name: string;
+          source_status: string | null;
+          image_url: string | null;
+          variant_count: number;
+          synced_at: string;
+        }[];
+      };
+      request_catalog_sync: {
+        Args: { p_store_id: string; p_product_ids?: string[] };
+        Returns: number;
+      };
       claim_marketplace_event: {
         Args: Record<PropertyKey, never>;
         Returns: Json;

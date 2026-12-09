@@ -26,6 +26,13 @@ export const router = createBrowserRouter([
                 })),
               },
               {
+                path: 'orders',
+                Component: lazy(async () => ({
+                  default: (await import('@/features/orders/OrdersPage'))
+                    .OrdersPage,
+                })),
+              },
+              {
                 element: <RequireManagement />,
                 children: [
                   {
@@ -42,6 +49,14 @@ export const router = createBrowserRouter([
                       default: (
                         await import('@/features/products/ProductManagementPage')
                       ).ProductManagementPage,
+                    })),
+                  },
+                  {
+                    path: 'products/marketplace/:productId',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/products/CatalogProductPage')
+                      ).CatalogProductPage,
                     })),
                   },
                 ],

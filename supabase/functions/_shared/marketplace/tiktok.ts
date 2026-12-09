@@ -1,5 +1,7 @@
 import { z } from 'npm:zod@4.6.7';
 import {
+  catalogPrice,
+  type CatalogProvider,
   externalId,
   fetchPayload,
   label,
@@ -13,7 +15,11 @@ import {
 } from './contracts.ts';
 import { requiredEnv, signHex } from './security.ts';
 
-async function tiktokUrl(path: string, params: Record<string, string> = {}) {
+async function tiktokUrl(
+  path: string,
+  params: Record<string, string> = {},
+  body = '',
+) {
   const secret = requiredEnv('TIKTOK_APP_SECRET');
   const url = new URL(path, 'https://open-api.tiktokglobalshop.com');
   const query = new URLSearchParams({
@@ -23,7 +29,7 @@ async function tiktokUrl(path: string, params: Record<string, string> = {}) {
   });
   query.sort();
   const signed =
-    path + Array.from(query, ([key, value]) => key + value).join('');
+    path + Array.from(query, ([key, value]) => key + value).join('') + body;
   query.set('sign', await signHex(secret, secret + signed + secret));
   url.search = query.toString();
   return url;
@@ -52,8 +58,9 @@ async function exchangeTokens(
     app_secret: requiredEnv('TIKTOK_APP_SECRET'),
   }).toString();
   const payload = await fetchPayload(url);
-  if (validated(resultSchema, payload).code !== 0)
+  if (validated(resultSchema, payload).code !== 0) {
     throw new SyncError('provider_rejected');
+  }
   const data = validated(tokenResult, payload).data;
   if (
     !['seller.order.info', 'seller.authorization.info'].every((scope) =>
@@ -105,7 +112,61 @@ const orderResult = resultSchema.extend({
   }),
 });
 
-export const tiktok: Provider = {
+const productResult = z.object({
+  id: externalId,
+  title: label,
+  status: optionalLabel,
+  description: z.string().max(100_000).nullish().catch(null),
+  category_chains: z
+    .array(z.object({ local_name: optionalLabel, id: optionalExternalId }))
+    .nullish(),
+  main_images: z
+    .array(z.object({ urls: z.array(optionalImageUrl).default([]) }))
+    .nullish(),
+  skus: z.array(
+    z.object({
+      id: externalId,
+      seller_sku: optionalLabel,
+      sales_attributes: z
+        .array(
+          z.object({
+            value_name: optionalLabel,
+            sku_img: z
+              .object({ urls: z.array(optionalImageUrl).default([]) })
+              .nullish(),
+          }),
+        )
+        .nullish(),
+      price: z
+        .object({
+          sale_price: catalogPrice,
+          tax_exclusive_price: catalogPrice,
+          currency: optionalLabel,
+        })
+        .nullish(),
+      inventory: z
+        .array(z.object({ quantity: z.number().int().nonnegative() }))
+        .nullish(),
+    }),
+  ),
+});
+
+async function catalogResponse(url: URL, accessToken: string, body?: string) {
+  const response = await fetchPayload(url, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      'x-tts-access-token': accessToken,
+      ...(body ? { 'content-type': 'application/json' } : {}),
+    },
+    body,
+  });
+  if (validated(resultSchema, response).code !== 0) {
+    throw new SyncError('provider_rejected');
+  }
+  return validated(z.object({ data: z.unknown() }), response).data;
+}
+
+export const tiktok: Provider & CatalogProvider = {
   authorizationUrl(state) {
     const url = new URL(requiredEnv('TIKTOK_AUTHORIZATION_URL'));
     if (
@@ -130,8 +191,9 @@ export const tiktok: Provider = {
     const payload = await fetchPayload(url, {
       headers: { 'x-tts-access-token': connection.tokens.accessToken },
     });
-    if (validated(resultSchema, payload).code !== 0)
+    if (validated(resultSchema, payload).code !== 0) {
       throw new SyncError('provider_rejected');
+    }
     return {
       ...connection,
       shops: validated(shopResult, payload).data.shops.map((shop) => ({
@@ -146,9 +208,77 @@ export const tiktok: Provider = {
       refresh_token: tokens.refreshToken,
       grant_type: 'refresh_token',
     });
-    if (result.accountId !== accountId)
+    if (result.accountId !== accountId) {
       throw new SyncError('invalid_provider_response');
+    }
     return result.tokens;
+  },
+  async listProducts({ shopCipher, accessToken }, cursor) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const body = JSON.stringify({ status: 'ALL' });
+    const url = await tiktokUrl(
+      '/product/202309/products/search',
+      {
+        shop_cipher: shopCipher,
+        page_size: '100',
+        ...(cursor ? { page_token: cursor } : {}),
+      },
+      body,
+    );
+    const page = validated(
+      z.object({
+        products: z.array(z.object({ id: externalId })).default([]),
+        next_page_token: z.string().max(2048).nullish(),
+      }),
+      await catalogResponse(url, accessToken, body),
+    );
+    return {
+      ids: page.products.map(({ id }) => id),
+      nextCursor: page.next_page_token || null,
+    };
+  },
+  async getProduct({ shopCipher, accessToken }, id) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const url = await tiktokUrl(
+      '/product/202309/products/' + encodeURIComponent(id),
+      { shop_cipher: shopCipher },
+    );
+    const product = validated(
+      productResult,
+      await catalogResponse(url, accessToken),
+    );
+    if (product.id !== id) throw new SyncError('invalid_provider_response');
+    const categories = product.category_chains
+      ?.map((entry) => entry.local_name ?? entry.id)
+      .filter(Boolean);
+    return {
+      display_name: product.title,
+      description: product.description || null,
+      source_status: product.status,
+      category: categories?.join(' / ') || null,
+      images: (product.main_images ?? []).flatMap((image) => {
+        const url = image.urls.find(Boolean);
+        return url ? [url] : [];
+      }),
+      variants: product.skus.map((sku) => ({
+        id: sku.id,
+        name:
+          sku.sales_attributes
+            ?.map((attribute) => attribute.value_name)
+            .filter(Boolean)
+            .join(' / ') || null,
+        sku: sku.seller_sku,
+        imageUrl:
+          sku.sales_attributes
+            ?.flatMap((attribute) => attribute.sku_img?.urls ?? [])
+            .find(Boolean) ?? null,
+        price: sku.price?.sale_price ?? sku.price?.tax_exclusive_price ?? null,
+        currency: sku.price?.currency ?? null,
+        stock: sku.inventory?.length
+          ? sku.inventory.reduce((sum, item) => sum + item.quantity, 0)
+          : null,
+      })),
+    };
   },
   async getOrder({ shopCipher, orderId, accessToken }) {
     if (!shopCipher) throw new SyncError('invalid_provider_response');
@@ -159,8 +289,9 @@ export const tiktok: Provider = {
     const payload = await fetchPayload(url, {
       headers: { 'x-tts-access-token': accessToken },
     });
-    if (validated(resultSchema, payload).code !== 0)
+    if (validated(resultSchema, payload).code !== 0) {
       throw new SyncError('provider_rejected');
+    }
     const order = validated(orderResult, payload).data.orders.find(
       (entry) => entry.id === orderId,
     );

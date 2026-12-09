@@ -138,6 +138,10 @@
       box-shadow 150ms ease-out;
   }
 
+  [data-slot='select-content'][data-state='open'] {
+    animation: select-in 150ms ease-out;
+  }
+
   .dashboard-page {
     animation: dashboard-page-in 180ms ease-out;
   }
@@ -163,6 +167,13 @@
   from {
     opacity: 0.85;
     translate: 0 4px;
+  }
+}
+
+@keyframes select-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
   }
 }
 

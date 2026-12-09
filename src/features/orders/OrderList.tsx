@@ -101,7 +101,7 @@ async function getOrders(
   }));
 }
 
-export function RecentOrders() {
+export function OrderList() {
   const [forProcessing, setForProcessing] = useState(false);
   const [cursors, setCursors] = useState<(OrderCursor | null)[]>([null]);
   const cursor = cursors.at(-1) ?? null;

@@ -5,6 +5,7 @@ import { useOutletContext } from 'react-router';
 import { toast } from 'sonner';
 import { LoadingState } from '@/app/LoadingState';
 import { Button } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 import type { Profile } from '@/features/auth/RequireProfile';
 import { roleLabels, type ProfileRole } from '@/features/auth/roles';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -15,6 +16,10 @@ type WmsUser =
   Database['public']['Functions']['list_wms_users']['Returns'][number];
 const pageSize = 50;
 const usersQueryKey = ['wms-users'] as const;
+const roleOptions = (Object.keys(roleLabels) as ProfileRole[]).map((value) => ({
+  value,
+  label: roleLabels[value],
+}));
 
 function UserAuthMethods({ user }: { user: WmsUser }) {
   const methods = [
@@ -109,21 +114,14 @@ function UserRoleRow({
               saveRole.mutate(role);
           }}
         >
-          <select
+          <Select<ProfileRole>
             aria-label={`Role untuk ${userLabel}`}
             value={role}
             disabled={saveRole.isPending}
-            onChange={(event) =>
-              setDraft(event.currentTarget.value as ProfileRole)
-            }
-            className="min-h-11 rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {Object.entries(roleLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+            onValueChange={setDraft}
+            className="w-40"
+            options={roleOptions}
+          />
           <Button
             type="submit"
             disabled={role === user.role || saveRole.isPending}

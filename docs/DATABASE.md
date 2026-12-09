@@ -12,7 +12,11 @@ Kelola Pengguna menampilkan tiga indikator dari `list_wms_users`. Email berarti 
 
 ## Produk dan daftar kerja
 
-`marketplace_products` menyimpan SKU per toko berdasarkan detail pesanan yang sudah tersinkron. `master_products` menyimpan satu baris per SKU fisik dan pilihan `process_in_warehouse`. RLS memberi Owner dan Super Admin hak membaca Produk Marketplace dan mengelola Produk Master. Admin Gudang dapat membaca pesanan dan metadata toko yang dipakai untuk label pesanan. RPC `get_warehouse_orders` menerapkan filter SKU yang diproses. Guest hanya bisa membaca profilnya sendiri. Sinkronisasi seluruh katalog dari API produk marketplace belum menjadi sumber katalog pada tahap ini.
+`marketplace_catalog_products` adalah sumber tab Produk Marketplace. Kunci toko dan ID produk marketplace menentukan satu listing. Gambar dan snapshot varian tersimpan bersama produk agar satu pembaruan mengganti detailnya dalam satu transaksi. Varian tetap tampil jika SKU seller kosong. `marketplace_products` masih menyimpan snapshot SKU yang berasal dari detail pesanan.
+
+`master_products` menyimpan satu baris per SKU fisik dan pilihan `process_in_warehouse`. RLS memberi Owner dan Super Admin hak membaca Produk Marketplace dan mengelola Produk Master. Admin Gudang dapat membaca pesanan dan metadata toko yang dipakai untuk label pesanan. RPC `get_warehouse_orders` menerapkan filter SKU yang diproses. Guest hanya bisa membaca profilnya sendiri. Stok katalog marketplace adalah informasi listing dan tidak dipakai untuk keputusan stok gudang.
+
+`wms_private.catalog_sync_jobs` menyimpan antrean berdasarkan toko dan target produk. Target kosong memindai listing secara bertahap dan menambahkan pekerjaan detail. Permintaan yang masih aktif memakai satu pekerjaan per target. Worker katalog dan pesanan berbagi penguncian saat mengambil pekerjaan untuk menghindari rotasi token bersamaan.
 
 ## Model konseptual
 

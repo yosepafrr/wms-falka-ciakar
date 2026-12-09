@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImageIcon, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Tables } from '@/lib/supabase/database.types';
+import { MarketplaceCatalog } from './MarketplaceCatalog';
+import { imageSchema, ProductPhoto } from './ProductPhoto';
 
 type Tab = 'marketplace' | 'master';
 type SearchField = 'display_name' | 'sku';
 type MasterProduct = Tables<'master_products'>;
 const pageSize = 20;
-const imageSchema = z.url({ protocol: /^https$/, hostname: z.regexes.domain });
 const productSchema = z.object({
   sku: z
     .string()
@@ -39,29 +41,6 @@ const emptyProduct: ProductForm = {
   image_url: '',
   process_in_warehouse: false,
 };
-
-function ProductPhoto({ url }: { url: string | null }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted text-muted-foreground">
-      {url && !failed && imageSchema.safeParse(url).success ? (
-        <img
-          alt=""
-          src={url}
-          width={56}
-          height={56}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="size-full object-cover"
-        />
-      ) : (
-        <ImageIcon aria-hidden className="size-5" />
-      )}
-    </div>
-  );
-}
 
 function MasterEditor({
   draft,
@@ -208,24 +187,6 @@ export function ProductManagementPage() {
   const [draft, setDraft] = useState<Draft>();
   const first = page * pageSize;
   const pattern = `%${search.text.replace(/[\\%_]/g, '\\$&')}%`;
-  const marketplace = useQuery({
-    queryKey: ['marketplace-products', search, page],
-    enabled: tab === 'marketplace',
-    async queryFn({ signal }) {
-      const { data, error } = await getSupabaseClient()
-        .from('marketplace_products')
-        .select(
-          'sku, store_id, display_name, variant_name, image_url, marketplace_stores(display_name, platform)',
-        )
-        .ilike(search.field, pattern)
-        .order('sku')
-        .order('store_id')
-        .range(first, first + pageSize)
-        .abortSignal(signal);
-      if (error) throw error;
-      return data;
-    },
-  });
   const master = useQuery({
     queryKey: ['master-products', search, page],
     enabled: tab === 'master',
@@ -241,7 +202,7 @@ export function ProductManagementPage() {
       return data;
     },
   });
-  const current = tab === 'marketplace' ? marketplace : master;
+  const current = master;
   const count = current.data?.length ?? 0;
 
   function edit(product: MasterProduct) {
@@ -276,56 +237,9 @@ export function ProductManagementPage() {
       </nav>
       <p className="text-sm text-muted-foreground">
         {tab === 'marketplace'
-          ? 'Produk dari pesanan Shopee dan TikTok Shop yang sudah tersinkron.'
+          ? 'Katalog Shopee dan TikTok Shop per toko.'
           : 'Aktifkan SKU yang boleh masuk daftar kerja gudang.'}
       </p>
-      <form
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSearch({ field, text: input.trim() });
-          setPage(0);
-        }}
-        className="flex flex-wrap items-end gap-2"
-      >
-        <div className="space-y-2">
-          <Label htmlFor="product-search-field">Cari berdasarkan</Label>
-          <select
-            id="product-search-field"
-            value={field}
-            onChange={(event) =>
-              setField(event.target.value === 'sku' ? 'sku' : 'display_name')
-            }
-            className="h-11 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <option value="sku">SKU</option>
-            <option value="display_name">Nama produk</option>
-          </select>
-        </div>
-        <div className="min-w-32 flex-1 space-y-2">
-          <Label htmlFor="product-search">Kata kunci</Label>
-          <Input
-            id="product-search"
-            type="search"
-            value={input}
-            maxLength={120}
-            onChange={(event) => setInput(event.target.value)}
-          />
-        </div>
-        <Button type="submit" variant="outline">
-          <Search aria-hidden />
-          Cari
-        </Button>
-        {tab === 'master' && (
-          <Button
-            type="button"
-            onClick={() => setDraft({ key: 'create', product: emptyProduct })}
-          >
-            <Plus aria-hidden />
-            Tambah produk
-          </Button>
-        )}
-      </form>
       {draft && (
         <MasterEditor
           key={draft.key}
@@ -333,97 +247,128 @@ export function ProductManagementPage() {
           onClose={() => setDraft(undefined)}
         />
       )}
-      {current.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat produk…
-        </p>
-      )}
-      {current.isError && (
-        <div role="alert" className="space-y-3 rounded-xl border bg-card p-5">
-          <p className="text-sm text-danger-foreground">Produk gagal dimuat.</p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void current.refetch()}
+      {tab === 'marketplace' ? (
+        <MarketplaceCatalog
+          onAdd={(id, name, variant) => {
+            if (!variant.sku) return;
+            setDraft({
+              key: `listing:${id}:${variant.id}`,
+              product: {
+                ...emptyProduct,
+                sku: variant.sku,
+                display_name: [name, variant.name]
+                  .filter(Boolean)
+                  .join(' · ')
+                  .slice(0, 500),
+                image_url: variant.imageUrl ?? '',
+              },
+            });
+          }}
+        />
+      ) : (
+        <>
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSearch({ field, text: input.trim() });
+              setPage(0);
+            }}
+            className="flex flex-wrap items-end gap-2"
           >
-            Coba lagi
-          </Button>
-        </div>
-      )}
-      {current.isSuccess && count === 0 && (
-        <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-          {search.text ? 'Tidak ada produk yang cocok.' : 'Belum ada produk.'}
-        </p>
-      )}
-      {count > 0 && (
-        <ul className="divide-y rounded-2xl border bg-card">
-          {tab === 'marketplace' &&
-            marketplace.data?.slice(0, pageSize).map((item) => (
-              <li
-                key={item.store_id + ':' + item.sku}
-                className="flex flex-wrap items-center gap-3 p-4"
+            <div className="space-y-2">
+              <Label htmlFor="product-search-field">Cari berdasarkan</Label>
+              <Select<SearchField>
+                id="product-search-field"
+                value={field}
+                onValueChange={setField}
+                className="w-40"
+                options={[
+                  { value: 'sku', label: 'SKU' },
+                  { value: 'display_name', label: 'Nama produk' },
+                ]}
+              />
+            </div>
+            <div className="min-w-32 flex-1 space-y-2">
+              <Label htmlFor="product-search">Kata kunci</Label>
+              <Input
+                id="product-search"
+                type="search"
+                value={input}
+                maxLength={120}
+                onChange={(event) => setInput(event.target.value)}
+              />
+            </div>
+            <Button type="submit" variant="outline">
+              <Search aria-hidden />
+              Cari
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setDraft({ key: 'create', product: emptyProduct })}
+            >
+              <Plus aria-hidden />
+              Tambah produk
+            </Button>
+          </form>
+          {current.isPending && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Memuat produk…
+            </p>
+          )}
+          {current.isError && (
+            <div
+              role="alert"
+              className="space-y-3 rounded-xl border bg-card p-5"
+            >
+              <p className="text-sm text-danger-foreground">
+                Produk gagal dimuat.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void current.refetch()}
               >
-                <ProductPhoto key={item.image_url} url={item.image_url} />
-                <div className="min-w-36 flex-1 space-y-1 wrap-anywhere">
-                  <p className="font-semibold">{item.display_name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {[
-                      item.variant_name,
-                      item.sku,
-                      item.marketplace_stores.display_name,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    setDraft({
-                      key: `listing:${item.store_id}:${item.sku}`,
-                      product: {
-                        ...emptyProduct,
-                        sku: item.sku,
-                        display_name: [item.display_name, item.variant_name]
-                          .filter(Boolean)
-                          .join(' · ')
-                          .slice(0, 500),
-                        image_url: item.image_url ?? '',
-                      },
-                    })
-                  }
+                Coba lagi
+              </Button>
+            </div>
+          )}
+          {current.isSuccess && count === 0 && (
+            <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
+              {search.text
+                ? 'Tidak ada produk yang cocok.'
+                : 'Belum ada produk.'}
+            </p>
+          )}
+          {count > 0 && (
+            <ul className="divide-y rounded-2xl border bg-card">
+              {master.data?.slice(0, pageSize).map((item) => (
+                <li
+                  key={item.sku}
+                  className="flex flex-wrap items-center gap-3 p-4"
                 >
-                  Tambah ke master
-                </Button>
-              </li>
-            ))}
-          {tab === 'master' &&
-            master.data?.slice(0, pageSize).map((item) => (
-              <li
-                key={item.sku}
-                className="flex flex-wrap items-center gap-3 p-4"
-              >
-                <ProductPhoto key={item.image_url} url={item.image_url} />
-                <div className="min-w-36 flex-1 space-y-1 wrap-anywhere">
-                  <p className="font-semibold">{item.display_name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    SKU {item.sku}
-                  </p>
-                </div>
-                <span className="rounded-full bg-accent px-3 py-1 text-sm text-accent-foreground">
-                  {item.process_in_warehouse ? 'Diproses gudang' : 'Nonaktif'}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => edit(item)}
-                >
-                  Ubah
-                </Button>
-              </li>
-            ))}
-        </ul>
+                  <ProductPhoto key={item.image_url} url={item.image_url} />
+                  <div className="min-w-36 flex-1 space-y-1 wrap-anywhere">
+                    <p className="font-semibold">{item.display_name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      SKU {item.sku}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-accent px-3 py-1 text-sm text-accent-foreground">
+                    {item.process_in_warehouse ? 'Diproses gudang' : 'Nonaktif'}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => edit(item)}
+                  >
+                    Ubah
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
       {(page > 0 || count > pageSize) && (
         <div className="flex flex-wrap gap-2">
