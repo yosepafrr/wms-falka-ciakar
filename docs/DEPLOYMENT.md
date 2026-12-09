@@ -32,7 +32,7 @@ Workers Static Assets menyajikan `index.html` saat browser membuka rute React se
 
 ## Menyiapkan Pages lewat GitHub Actions
 
-Gunakan proyek Pages Direct Upload untuk melayani `wms.finesheet.id` sambil memakai DNS Biznet. Dari folder di luar repositori, masuk dengan `npx --yes wrangler@4.171.1 login`, lalu buat proyek dengan `npx --yes wrangler@4.171.1 pages project create wms-falka-ciakar-pages --production-branch main`. Bila proyek itu sudah ada, gunakan proyek yang sama. [Panduan Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
+Gunakan proyek Pages Direct Upload `wms-falka-ciakar` yang melayani `wms-falka-ciakar-pages.pages.dev`. Untuk memeriksa nama yang dipakai pada argumen `--project-name`, jalankan `npx --yes wrangler@4.171.1 pages project list` dan lihat kolom **Project Name**. [Panduan Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
 
 Buka **Settings → Secrets and variables → Actions → Secrets** pada repositori GitHub. Simpan keempat nilai berikut dengan **New repository secret** sebelum mengirim workflow ke `main`.
 

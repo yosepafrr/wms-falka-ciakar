@@ -59,4 +59,4 @@ jobs:
             echo '::error::Atur CLOUDFLARE_ACCOUNT_ID dan CLOUDFLARE_API_TOKEN di pengaturan GitHub Actions.'
             exit 1
           fi
-          npx --yes wrangler@4.171.1 pages deploy "$GITHUB_WORKSPACE/dist" --project-name=wms-falka-ciakar-pages --branch=main
+          npx --yes wrangler@4.171.1 pages deploy "$GITHUB_WORKSPACE/dist" --project-name=wms-falka-ciakar --branch=main
