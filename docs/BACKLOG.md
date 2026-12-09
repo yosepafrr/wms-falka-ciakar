@@ -8,7 +8,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 
 | ID                                                            | Tugas                                    | Status             | Dependensi utama                     |
 | ------------------------------------------------------------- | ---------------------------------------- | ------------------ | ------------------------------------ |
-| [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Direncanakan       | Sinkron dengan WMS-002               |
+| [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Dalam pengerjaan   | Sinkron dengan WMS-002               |
 | [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Dalam pengerjaan   | Supabase Auth dan profil WMS         |
 | [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Direncanakan       | Produk Master dan SKU                |
 | [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Direncanakan       | Status pesanan dan WMS-013           |
@@ -25,12 +25,16 @@ Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di
 
 ### WMS-001 — Masuk dan daftar dengan email dan Google
 
-Saat ini aplikasi mendukung login email untuk akun yang sudah dibuat. Tambahkan pendaftaran dan login melalui email serta Google dengan Supabase Auth. Kerjakan bersama WMS-002 agar pengguna baru langsung mendapat akses Guest yang sesuai.
+Pendaftaran email, rute konfirmasi, serta masuk dan pendaftaran melalui Google sudah diimplementasikan. Pengujian dengan akun sungguhan di Supabase Development masih menunggu [pengaturan Auth dan SMTP](../supabase/README.md#mengaktifkan-pendaftaran-melalui-email) serta [konfigurasi OAuth Google](../supabase/README.md#mengaktifkan-masuk-dan-daftar-melalui-google).
+
+Lint, pemeriksaan tipe, dan build lulus. Uji browser dengan respons Supabase tiruan pada viewport 768 × 1024 dan 1024 × 768 mencakup validasi formulir, pendaftaran email aktif dan nonaktif, tautan konfirmasi berhasil dan kedaluwarsa, serta login email sebagai Guest. Uji Google mencakup pertukaran kode PKCE, persetujuan dibatalkan, kode ditolak, akun baru Guest, dan akun lama Owner.
+
+Logo resmi Google pada tombol Masuk dan Daftar telah diperiksa di kedua orientasi tablet.
 
 - [ ] Pengguna dapat mendaftar dan masuk dengan email serta memakai alur verifikasi email yang ditetapkan.
 - [ ] Pengguna dapat masuk dengan Google. Login Google pertama membuat profil WMS dengan role `guest`.
 - [ ] Akun baru melalui kedua metode mendapat role `guest`. Akun lama tetap bisa masuk dengan role yang sudah dimilikinya.
-- [ ] Uji redirect lokal dan Development dari pengaturan di [panduan deployment](DEPLOYMENT.md), termasuk login gagal atau dibatalkan.
+- [ ] Uji redirect lokal dan Development setelah menyiapkan [Auth email](../supabase/README.md#mengaktifkan-pendaftaran-melalui-email) dan [OAuth Google](../supabase/README.md#mengaktifkan-masuk-dan-daftar-melalui-google), termasuk login gagal atau dibatalkan.
 
 ### WMS-002 — Role dan hak akses
 
@@ -47,7 +51,9 @@ Migrasi WMS-002 menambahkan `guest` dan `super_admin` serta menerapkan batas aks
 - [x] Super Admin dapat melihat pengguna dan mengubah role melalui halaman khusus. Pengguna lain tidak dapat menjalankan aksi itu secara langsung melalui API.
 - [x] Verifikasi akses tiap role untuk halaman yang tersedia lewat menu, URL langsung, dan backend. Role pengguna yang sudah ada dipertahankan saat migrasi.
 - [x] Tetapkan akun Super Admin awal di Supabase Development. RPC WMS mencegah Super Admin mengubah role akun sendiri.
+- [x] Tampilkan status Email, Kata sandi, dan Google di Kelola Pengguna. Kombinasi metode masuk dan pembatasan Super Admin lulus pada fixture PostgreSQL lokal. Tampilan lulus uji tablet 768 × 1024 dan 1024 × 768 dengan respons API tiruan.
 - [ ] Uji masuk dengan akun Super Admin melalui browser yang terhubung ke Supabase Development.
+- [ ] Terapkan migrasi status metode masuk di Development dan verifikasi indikator dengan akun yang mendaftar melalui email dan Google.
 
 Verifikasi lokal mencakup fixture PostgreSQL, Edge Function, dan browser dengan respons Supabase tiruan. Dua migrasi role serta Edge Function `marketplace-authorization` sudah diterapkan di Development. Tes perubahan role di Development lulus dan fixture dibatalkan pada akhir transaksi. Admin Gudang menggunakan Daftar Pesanan. Akses ke Daftar Produksi akan diterapkan saat WMS-007 tersedia.
 

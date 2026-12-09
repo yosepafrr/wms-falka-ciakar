@@ -53,6 +53,14 @@ Target WCAG 2.2 AA adalah 4,5:1 untuk teks biasa, 3:1 untuk teks besar, dan 3:1 
 
 Gunakan `ring-inverse` jika fokus bersentuhan dengan permukaan navy, atau beri offset terang untuk `ring` pada tombol yang berada di permukaan terang. Sertakan label pada setiap status, misalnya “Sinkronisasi tertunda”, dan ikon bila membantu. Nama serta warna status operasional mengikuti pemetaan yang disepakati tim.
 
+## Animasi dan transisi
+
+Berikan transisi halus pada setiap komponen frontend yang memiliki interaksi atau perubahan keadaan. Komponen statis tetap diam agar tampilan daftar pesanan mudah dipindai.
+
+- Gunakan transisi CSS atau utilitas Tailwind yang sudah tersedia. Terapkan perubahan warna atau opacity sekitar 120–180 ms pada tombol, pilihan, dan kontrol interaktif. Berikan umpan balik saat ditekan agar interaksi juga terasa responsif di layar sentuh.
+- Untuk dialog, drawer, menu, dan notifikasi, gunakan fade atau pergeseran pendek sekitar 180–240 ms saat tampil dan ditutup. Utamakan `opacity` dan `transform` untuk gerakan agar tata letak tetap stabil. Hindari `transition-all`, animasi dekoratif berulang, dan animasi muncul ulang pada setiap baris saat data diperbarui.
+- Hormati `prefers-reduced-motion` dengan meniadakan atau mempersingkat gerakan non-esensial. Indikator fokus, status, dan umpan balik tetap terlihat. Pastikan animasi tidak menunda aksi, perpindahan fokus, atau pembacaan informasi.
+
 ## Komponen bersama
 
 | Lapisan | Komponen awal dan tanggung jawab |

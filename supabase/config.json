@@ -18,10 +18,17 @@
   "auth": {
     "enabled": true,
     "site_url": "http://localhost:5173",
-    "additional_redirect_urls": ["http://127.0.0.1:5173"],
-    "enable_signup": false,
+    "additional_redirect_urls": [
+      "http://127.0.0.1:5173",
+      "http://localhost:5173/auth/confirm-email",
+      "http://127.0.0.1:5173/auth/confirm-email",
+      "http://localhost:5173/auth/google",
+      "http://127.0.0.1:5173/auth/google"
+    ],
+    "enable_signup": true,
     "enable_anonymous_sign_ins": false,
-    "email": { "enabled": true }
+    "minimum_password_length": 8,
+    "email": { "enabled": true, "enable_confirmations": true }
   },
   "edge_runtime": { "enabled": true, "policy": "per_worker" },
   "functions": {

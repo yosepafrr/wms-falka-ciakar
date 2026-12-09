@@ -28,7 +28,7 @@ const client =
   publishableKey &&
   /^sb_publishable_[\w-]+$/.test(publishableKey)
     ? createClient<Database>(projectUrl, publishableKey, {
-        auth: { detectSessionInUrl: false },
+        auth: { flowType: 'pkce', detectSessionInUrl: false },
       })
     : null;
 

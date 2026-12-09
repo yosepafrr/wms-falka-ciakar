@@ -10,6 +10,8 @@
 
 Supabase Auth mengelola sesi pengguna melalui SDK di browser. Konfigurasi Vite hanya memuat URL dan publishable key. Simpan kunci rahasia dan kredensial administrasi di luar frontend dan Git.
 
+Untuk menguji pendaftaran, pilih **Daftar akun** di halaman masuk. Buka email konfirmasi melalui layanan penampung email lokal yang URL-nya dicetak oleh `supabase status`. Klik tautannya, lalu masuk menggunakan email dan kata sandi tadi. Pastikan WMS menampilkan halaman sambutan Guest. Jika stack sudah berjalan saat konfigurasi Auth berubah, mulai ulang stack lokal terlebih dahulu.
+
 ## Migrasi, seed, dan pemeriksaan akses
 
 - Buat file migrasi dengan `corepack pnpm exec supabase migration new nama_perubahan`. Simpan semua perubahan skema melalui file dalam `supabase/migrations/`.
@@ -29,7 +31,28 @@ Supabase Auth mengelola sesi pengguna melalui SDK di browser. Konfigurasi Vite h
 
 Gunakan proyek Supabase yang dikhususkan untuk pengembangan. Setelah perubahan cloud disetujui, pengelola dapat menautkan proyek development dengan `corepack pnpm exec supabase link --project-ref <ref-development>` dan menerapkan migrasi dengan `corepack pnpm exec supabase db push --remote`. Periksa tujuan yang dicetak CLI sebelum mengonfirmasi.
 
-Di pengaturan Auth proyek development, nonaktifkan pendaftaran publik dan login anonim, lalu buat akun uji melalui Dashboard Supabase seperti langkah lokal. Isi `.env.local` dengan URL HTTPS dan publishable key proyek development. Untuk menghasilkan tipe dari skema tersebut, gunakan `corepack pnpm exec supabase gen types --schema public --remote=<ref-development>`. Jalankan reset dan tes fixture SQL pada stack lokal.
+Isi `.env.local` dengan URL HTTPS dan publishable key proyek development. Untuk menghasilkan tipe dari skema tersebut, gunakan `corepack pnpm exec supabase gen types --schema public --remote=<ref-development>`. Jalankan reset dan tes fixture SQL pada stack lokal.
+
+### Mengaktifkan pendaftaran melalui email
+
+Terapkan pengaturan berikut pada masing-masing proyek cloud setelah pengaturan lingkungan tersebut disetujui.
+
+1. Di Supabase Authentication, aktifkan **Allow new users to sign up**, provider **Email**, dan **Confirm email**. Tetapkan panjang minimum kata sandi 8 karakter atau lebih dan pertahankan login anonim nonaktif.
+2. Di **URL Configuration**, tetapkan **Site URL** ke alamat utama frontend untuk lingkungan tersebut. Tambahkan URL lengkap dengan path `/auth/confirm-email` ke **Redirect URLs**. Untuk Development yang diakses dari Vite, tambahkan `http://localhost:5173/auth/confirm-email` atau `http://127.0.0.1:5173/auth/confirm-email` sesuai alamat yang digunakan. Untuk Production, gunakan URL HTTPS frontend Production dengan path yang sama.
+3. Gunakan template konfirmasi pendaftaran dengan tautan `{{ .ConfirmationURL }}`. Konfigurasikan SMTP khusus agar Supabase dapat mengirim email ke pengguna di luar anggota tim proyek. [Template email](https://supabase.com/docs/guides/auth/auth-email-templates) · [SMTP Supabase](https://supabase.com/docs/guides/auth/auth-smtp)
+4. Uji pendaftaran, konfirmasi email, login, dan tampilan Guest pada Development. Super Admin dapat menetapkan role operasional melalui **Kelola Pengguna** sesuai kebutuhan.
+
+### Mengaktifkan masuk dan daftar melalui Google
+
+Siapkan Development lebih dulu. Gunakan kredensial OAuth terpisah untuk Production agar pengaturan dan akses uji tidak memengaruhi pengguna aktif.
+
+1. Di Google Cloud Console, siapkan layar persetujuan dan buat **OAuth Client ID** bertipe **Web application**. Jika aplikasi OAuth berstatus **Testing**, tambahkan akun yang akan menguji ke daftar **Test users** jika diperlukan.
+2. Di Google Cloud, tambahkan alamat dasar frontend sebagai **Authorized JavaScript origins** dan salin URL callback dari provider **Google** di Supabase ke **Authorized redirect URIs**. Untuk proyek cloud, bentuk callback-nya `https://<project-ref>.supabase.co/auth/v1/callback`. [Panduan Supabase untuk Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+3. Di proyek Supabase yang sama, aktifkan provider **Google** dan isi **Client ID** serta **Client Secret** dari Google. Simpan Client Secret di pengaturan provider Supabase.
+4. Pada **Authentication → URL Configuration → Redirect URLs**, tambahkan alamat lengkap WMS dengan path `/auth/google`. Untuk Vite, pilih `http://localhost:5173/auth/google` atau `http://127.0.0.1:5173/auth/google` sesuai alamat yang dibuka. Untuk Production, pakai alamat HTTPS frontend Production dengan path yang sama. [Pengaturan Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+5. Pastikan pendaftaran pengguna baru diizinkan. Uji **Lanjutkan dengan Google** dari halaman Masuk dan Daftar. Akun baru harus sampai ke halaman Guest. Uji juga akun lama yang sudah tertaut dan skenario pengguna membatalkan persetujuan Google.
+
+WMS menggunakan OAuth dengan PKCE. Selesaikan alur di browser dan alamat WMS yang sama dengan tempat proses dimulai. Migrasi role WMS-002 yang sudah ada menetapkan profil akun baru sebagai `guest`.
 
 ## Menyiapkan Super Admin per lingkungan
 

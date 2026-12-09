@@ -226,6 +226,9 @@ export type Database = {
           email: string | null;
           display_name: string | null;
           role: Database['public']['Enums']['profile_role'];
+          has_email: boolean;
+          has_password: boolean;
+          has_google: boolean;
         }[];
       };
       rotate_marketplace_tokens: {

@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { createBrowserRouter, Outlet } from 'react-router';
 import { RequireProfile } from '@/features/auth/RequireProfile';
 import { RequireManagement } from '@/features/auth/RequireManagement';
+import { LoadingState } from './LoadingState';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
 
 export const router = createBrowserRouter([
@@ -67,6 +68,27 @@ export const router = createBrowserRouter([
         Component: lazy(async () => ({
           default: (await import('@/features/auth/LoginPage')).LoginPage,
         })),
+      },
+      {
+        path: 'register',
+        Component: lazy(async () => ({
+          default: (await import('@/features/auth/LoginPage')).RegisterPage,
+        })),
+      },
+      {
+        path: 'auth/confirm-email',
+        Component: lazy(async () => ({
+          default: (await import('@/features/auth/LoginPage'))
+            .EmailConfirmationPage,
+        })),
+      },
+      {
+        path: 'auth/google',
+        HydrateFallback: LoadingState,
+        lazy: async () => ({
+          loader: (await import('@/features/auth/google-callback'))
+            .completeGoogleSignIn,
+        }),
       },
       {
         path: 'access-denied',

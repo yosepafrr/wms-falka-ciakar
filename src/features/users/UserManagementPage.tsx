@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, X } from 'lucide-react';
 import { useOutletContext } from 'react-router';
 import { toast } from 'sonner';
 import { LoadingState } from '@/app/LoadingState';
@@ -8,11 +9,53 @@ import type { Profile } from '@/features/auth/RequireProfile';
 import { roleLabels, type ProfileRole } from '@/features/auth/roles';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/database.types';
+import { cn } from '@/lib/utils';
 
 type WmsUser =
   Database['public']['Functions']['list_wms_users']['Returns'][number];
 const pageSize = 50;
 const usersQueryKey = ['wms-users'] as const;
+
+function UserAuthMethods({ user }: { user: WmsUser }) {
+  const methods = [
+    { label: 'Email', available: user.has_email },
+    { label: 'Kata sandi', available: user.has_password },
+    { label: 'Google', available: user.has_google },
+  ];
+
+  if (methods.some(({ available }) => typeof available !== 'boolean')) {
+    return (
+      <p className="mt-2 text-sm text-muted-foreground">
+        Status metode masuk belum tersedia.
+      </p>
+    );
+  }
+
+  return (
+    <ul aria-label="Metode masuk" className="mt-2 flex flex-wrap gap-2">
+      {methods.map(({ label, available }) => {
+        const Icon = available ? Check : X;
+        return (
+          <li
+            key={label}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium',
+              available
+                ? 'bg-accent text-accent-foreground'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <Icon aria-hidden className="size-3.5" />
+            {label}
+            <span className="sr-only">
+              {available ? ' tersedia' : ' tidak tersedia'}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function UserRoleRow({
   user,
@@ -51,6 +94,7 @@ function UserRoleRow({
             {user.email}
           </p>
         )}
+        <UserAuthMethods user={user} />
       </div>
       {isCurrentUser ? (
         <p className="text-sm text-muted-foreground">

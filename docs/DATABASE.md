@@ -8,6 +8,8 @@ Migrasi awal membuat `public.profiles` dengan UUID yang merujuk ke `auth.users`,
 
 Role bawaan adalah `guest`, `warehouse_admin`, `owner`, dan `super_admin`. RPC `list_wms_users` dan `set_wms_user_role` memeriksa role Super Admin di database. Perubahan role melalui RPC diserialisasi dan akun yang sedang masuk hanya dapat mengubah role pengguna lain. Tetapkan Super Admin pertama melalui Dashboard Supabase setelah memverifikasi UID akun.
 
+Kelola Pengguna menampilkan tiga indikator dari `list_wms_users`. Email berarti akun memiliki alamat email, Kata sandi berarti kata sandi sudah disetel di Supabase Auth, dan Google berarti akun memiliki identitas Google yang terhubung. RPC hanya mengirim nilai boolean untuk indikator tersebut. Terapkan migrasi `20261209100000_list_user_auth_methods.sql` sebelum menerbitkan frontend yang menampilkan indikator. Frontend lama tetap dapat memakai hasil RPC karena kolom yang sudah ada dipertahankan.
+
 ## Produk dan daftar kerja
 
 `marketplace_products` menyimpan SKU per toko berdasarkan detail pesanan yang sudah tersinkron. `master_products` menyimpan satu baris per SKU fisik dan pilihan `process_in_warehouse`. RLS memberi Owner dan Super Admin hak membaca Produk Marketplace dan mengelola Produk Master. Admin Gudang dapat membaca pesanan dan metadata toko yang dipakai untuk label pesanan. RPC `get_warehouse_orders` menerapkan filter SKU yang diproses. Guest hanya bisa membaca profilnya sendiri. Sinkronisasi seluruh katalog dari API produk marketplace belum menjadi sumber katalog pada tahap ini.
@@ -16,14 +18,14 @@ Role bawaan adalah `guest`, `warehouse_admin`, `owner`, dan `super_admin`. RPC `
 
 Tahap integrasi menambahkan `marketplace_stores` dan `orders` untuk dasbor. Rincian barang tersimpan sebagai snapshot JSONB pada pesanan. Skema privat `wms_private` memuat antrean event, state otorisasi, dan token terenkripsi. Lihat [konfigurasi dan verifikasi marketplace](MARKETPLACE.md).
 
-| Contoh entitas | Peran dan kandidat relasi |
-| --- | --- |
-| `marketplace_stores` | Toko per penyedia. Simpan ID toko eksternal dan kaitkan dengan cakupan akses yang disetujui. |
-| `orders` | Pesanan milik satu toko. Catat ID order eksternal, status penyedia, dan waktu sinkronisasi. |
-| `order_items` | Baris dalam satu pesanan. Bedakan SKU, identitas baris dari penyedia, dan kuantitas. Satu SKU dapat muncul lebih dari sekali. |
-| `products`, `marketplace_skus` | Kandidat katalog internal dan pemetaan SKU atau varian per toko jika proses memerlukannya. |
-| `webhook_events` | Kandidat pencatatan event, identitas deduplikasi, dan hasil pemrosesan. Batasi penyimpanan payload sesuai kebutuhan dan kebijakan retensi. |
-| `store_credentials` | Kandidat penyimpanan token per toko dengan akses backend terbatas dan kebijakan rotasi. |
+| Contoh entitas                 | Peran dan kandidat relasi                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `marketplace_stores`           | Toko per penyedia. Simpan ID toko eksternal dan kaitkan dengan cakupan akses yang disetujui.                                               |
+| `orders`                       | Pesanan milik satu toko. Catat ID order eksternal, status penyedia, dan waktu sinkronisasi.                                                |
+| `order_items`                  | Baris dalam satu pesanan. Bedakan SKU, identitas baris dari penyedia, dan kuantitas. Satu SKU dapat muncul lebih dari sekali.              |
+| `products`, `marketplace_skus` | Kandidat katalog internal dan pemetaan SKU atau varian per toko jika proses memerlukannya.                                                 |
+| `webhook_events`               | Kandidat pencatatan event, identitas deduplikasi, dan hasil pemrosesan. Batasi penyimpanan payload sesuai kebutuhan dan kebijakan retensi. |
+| `store_credentials`            | Kandidat penyimpanan token per toko dengan akses backend terbatas dan kebijakan rotasi.                                                    |
 
 Nama, relasi, dan bentuk penyimpanan stok, reservasi, batch, serta kebutuhan produksi mengikuti [aturan bisnis](BUSINESS_RULES.md) setelah diputuskan. Model peran admin dan cakupan gudang atau toko juga perlu dikonfirmasi sebelum menyusun kebijakan akses final.
 
