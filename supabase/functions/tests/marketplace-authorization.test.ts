@@ -3,7 +3,7 @@ import { marketplaceAuthorization } from '../marketplace-authorization/handler.t
 import { sha256 } from '../_shared/marketplace/security.ts';
 
 Deno.test(
-  'Store authorization requires a verified session and a WMS profile',
+  'Store authorization requires a verified owner or super admin session',
   async () => {
     const config = {
       SUPABASE_URL: 'https://supabase.example.invalid',
@@ -26,7 +26,8 @@ Deno.test(
     const started: string[] = [];
     const states = new Set<string>();
     let savedStores = 0;
-    let hasProfile = false;
+    let role: 'guest' | 'warehouse_admin' | 'owner' | 'super_admin' | null =
+      null;
 
     function call(platform: 'shopee' | 'tiktok', token?: string) {
       return marketplaceAuthorization(
@@ -65,7 +66,7 @@ Deno.test(
               : Response.json({ message: 'Invalid session.' }, { status: 401 });
           case '/rest/v1/profiles':
             assert.equal(url.searchParams.get('id'), `eq.${userId}`);
-            return Response.json(hasProfile ? [{ id: userId }] : []);
+            return Response.json(role ? [{ role }] : []);
           case '/rest/v1/rpc/start_marketplace_authorization': {
             const args = await request.json();
             assert.match(args.p_state_hash, /^[0-9a-f]{64}$/);
@@ -100,10 +101,14 @@ Deno.test(
       assert.equal((await call('shopee')).status, 401);
       assert.equal((await call('shopee', 'invalid-session')).status, 401);
       assert.equal((await call('shopee', 'fixture-user-session')).status, 403);
+      role = 'guest';
+      assert.equal((await call('shopee', 'fixture-user-session')).status, 403);
+      role = 'warehouse_admin';
+      assert.equal((await call('shopee', 'fixture-user-session')).status, 403);
       assert.deepEqual(started, []);
 
-      hasProfile = true;
       for (const platform of ['shopee', 'tiktok'] as const) {
+        role = platform === 'shopee' ? 'owner' : 'super_admin';
         const response = await call(platform, 'fixture-user-session');
         assert.equal(response.status, 200);
         assert.equal(response.headers.get('cache-control'), 'no-store');

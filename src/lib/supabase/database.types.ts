@@ -219,6 +219,15 @@ export type Database = {
           store_name: string;
         }[];
       };
+      list_wms_users: {
+        Args: { p_offset?: number };
+        Returns: {
+          id: string;
+          email: string | null;
+          display_name: string | null;
+          role: Database['public']['Enums']['profile_role'];
+        }[];
+      };
       rotate_marketplace_tokens: {
         Args: {
           p_authorization_id: string;
@@ -226,6 +235,13 @@ export type Database = {
           p_replacement: string;
         };
         Returns: boolean;
+      };
+      set_wms_user_role: {
+        Args: {
+          p_user_id: string;
+          p_role: Database['public']['Enums']['profile_role'];
+        };
+        Returns: undefined;
       };
       start_marketplace_authorization: {
         Args: {
@@ -237,7 +253,7 @@ export type Database = {
     };
     Enums: {
       marketplace_platform: 'shopee' | 'tiktok';
-      profile_role: 'warehouse_admin' | 'owner';
+      profile_role: 'warehouse_admin' | 'owner' | 'guest' | 'super_admin';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -366,7 +382,7 @@ export const Constants = {
   public: {
     Enums: {
       marketplace_platform: ['shopee', 'tiktok'],
-      profile_role: ['warehouse_admin', 'owner'],
+      profile_role: ['warehouse_admin', 'owner', 'guest', 'super_admin'],
     },
   },
 } as const;

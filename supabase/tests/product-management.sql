@@ -7,7 +7,8 @@ insert into auth.users (id, email) values
 
 insert into public.profiles (id, role) values
   ('204351a6-1849-4f3a-aa5f-3bd216b66417', 'owner'),
-  ('25eef814-ff15-4756-9656-81de6ac0c9c2', 'warehouse_admin');
+  ('25eef814-ff15-4756-9656-81de6ac0c9c2', 'warehouse_admin')
+on conflict (id) do update set role = excluded.role;
 
 insert into public.marketplace_stores (id, platform, external_shop_id, display_name) values
   ('9e7bbdbb-0b4c-4e28-8766-a3a6bd5ab491', 'shopee', 'test-shopee', 'Toko Uji Shopee'),

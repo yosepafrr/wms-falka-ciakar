@@ -9,7 +9,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | ID                                                            | Tugas                                    | Status             | Dependensi utama                     |
 | ------------------------------------------------------------- | ---------------------------------------- | ------------------ | ------------------------------------ |
 | [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Direncanakan       | Sinkron dengan WMS-002               |
-| [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Direncanakan       | Supabase Auth dan profil WMS         |
+| [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Dalam pengerjaan   | Supabase Auth dan profil WMS         |
 | [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Direncanakan       | Produk Master dan SKU                |
 | [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Direncanakan       | Status pesanan dan WMS-013           |
 | [WMS-005](#wms-005--daftar-pesanan-batal)                     | Daftar pesanan batal                     | Direncanakan       | Pemetaan status marketplace          |
@@ -34,7 +34,7 @@ Saat ini aplikasi mendukung login email untuk akun yang sudah dibuat. Tambahkan 
 
 ### WMS-002 — Role dan hak akses
 
-Baseline saat ini memiliki `owner` dan `warehouse_admin`. Perluas model role dan terapkan pembatasan di navigasi, rute, API, Edge Functions, dan RLS sesuai fitur yang dilindungi. Tetapkan akun super admin awal melalui mekanisme administrasi di lingkungan yang dituju.
+Migrasi WMS-002 menambahkan `guest` dan `super_admin` serta menerapkan batas akses di navigasi, rute, API, Edge Function, dan RLS. Tetapkan Super Admin awal melalui administrasi Supabase per lingkungan.
 
 | Role         | Akses yang diminta                                                                                                                       |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,10 +43,13 @@ Baseline saat ini memiliki `owner` dan `warehouse_admin`. Perluas model role dan
 | Admin Gudang | Daftar Pesanan dan Daftar Produksi.                                                                                                      |
 | Guest        | Halaman sambutan saja. Contoh copy yang diusulkan, “Halo! Selamat Datang, sayang sekali kamu guest, gabisa ngapa-ngapain wkwk :p”.       |
 
-- [ ] Pengguna baru menjadi Guest dan tidak memperoleh akses ke data operasional atau endpoint bisnis.
-- [ ] Super Admin dapat melihat pengguna dan mengubah role melalui halaman khusus. Pengguna lain tidak dapat menjalankan aksi itu secara langsung melalui API.
-- [ ] Verifikasi akses tiap role lewat menu, URL langsung, dan backend. Owner dan Admin Gudang yang sudah ada mempertahankan role yang ditetapkan saat migrasi.
-- [ ] Tentukan akun Super Admin awal dan aturan perubahan terhadap Super Admin terakhir sebelum fitur perubahan role dirilis.
+- [x] Pengguna baru menjadi Guest dan tidak memperoleh akses ke data operasional atau endpoint bisnis.
+- [x] Super Admin dapat melihat pengguna dan mengubah role melalui halaman khusus. Pengguna lain tidak dapat menjalankan aksi itu secara langsung melalui API.
+- [x] Verifikasi akses tiap role untuk halaman yang tersedia lewat menu, URL langsung, dan backend. Role pengguna yang sudah ada dipertahankan saat migrasi.
+- [x] Tetapkan akun Super Admin awal di Supabase Development. RPC WMS mencegah Super Admin mengubah role akun sendiri.
+- [ ] Uji masuk dengan akun Super Admin melalui browser yang terhubung ke Supabase Development.
+
+Verifikasi lokal mencakup fixture PostgreSQL, Edge Function, dan browser dengan respons Supabase tiruan. Dua migrasi role serta Edge Function `marketplace-authorization` sudah diterapkan di Development. Tes perubahan role di Development lulus dan fixture dibatalkan pada akhir transaksi. Admin Gudang menggunakan Daftar Pesanan. Akses ke Daftar Produksi akan diterapkan saat WMS-007 tersedia.
 
 Pengembangan setelah role awal stabil. Super Admin dapat membuat role baru dan mengatur izin tiap role. Buat tugas turunan setelah daftar izin per fitur dan batas perubahan role bawaan disepakati.
 

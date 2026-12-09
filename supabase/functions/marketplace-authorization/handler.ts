@@ -59,11 +59,13 @@ async function storeAuthorizationAccess(
 
   const { data: profile, error } = await database
     .from('profiles')
-    .select('id')
+    .select('role')
     .eq('id', user.id)
     .maybeSingle();
   if (error) throw new Error('Marketplace authorization profile check failed.');
-  return profile ? 200 : 403;
+  return profile?.role === 'owner' || profile?.role === 'super_admin'
+    ? 200
+    : 403;
 }
 
 export async function marketplaceAuthorization(

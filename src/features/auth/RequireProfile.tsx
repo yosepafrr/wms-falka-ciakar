@@ -1,5 +1,5 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, Hand } from 'lucide-react';
 import { Navigate, Outlet } from 'react-router';
 import { LoadingState } from '@/app/LoadingState';
 import { StatusPage } from '@/app/StatusPage';
@@ -59,6 +59,17 @@ export function RequireProfile() {
   }
 
   if (!profile.data) return <Navigate replace to="/access-denied" />;
+  if (profile.data.role === 'guest') {
+    return (
+      <StatusPage
+        icon={Hand}
+        title="Halo! Selamat datang"
+        description="Akun Anda masih berstatus Guest. Hubungi Super Admin untuk meminta akses."
+      >
+        <SignOutButton />
+      </StatusPage>
+    );
+  }
 
   return <Outlet context={profile.data} />;
 }

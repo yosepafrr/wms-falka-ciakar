@@ -1,5 +1,5 @@
 import { Suspense, useState } from 'react';
-import { LayoutDashboard, Menu, Package, Store, X } from 'lucide-react';
+import { LayoutDashboard, Menu, Package, Store, Users, X } from 'lucide-react';
 import { NavLink, Outlet, useOutletContext } from 'react-router';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,26 +10,36 @@ import {
 } from '@/components/ui/sheet';
 import type { Profile } from '@/features/auth/RequireProfile';
 import { SignOutButton } from '@/features/auth/SignOutButton';
+import {
+  hasManagementAccess,
+  roleLabels,
+  type ProfileRole,
+} from '@/features/auth/roles';
 import { Brand } from './Brand';
 import { LoadingState } from './LoadingState';
 
 const navigation = [
   { to: '/', label: 'Dasbor', Icon: LayoutDashboard },
   { to: '/marketplace-stores', label: 'Toko Marketplace', Icon: Store },
-  { to: '/products', label: 'Kelola Produk', Icon: Package, ownerOnly: true },
+  { to: '/products', label: 'Kelola Produk', Icon: Package },
+  { to: '/users', label: 'Kelola Pengguna', Icon: Users },
 ];
 
 function DashboardNavigation({
-  isOwner,
+  role,
   onNavigate,
 }: {
-  isOwner: boolean;
+  role: ProfileRole;
   onNavigate?: () => void;
 }) {
   return (
     <nav aria-label="Navigasi utama" className="space-y-1 px-4 py-5">
       {navigation
-        .filter((link) => !link.ownerOnly || isOwner)
+        .filter(({ to }) => {
+          if (to === '/') return true;
+          if (to === '/users') return role === 'super_admin';
+          return hasManagementAccess(role);
+        })
         .map(({ to, label, Icon }) => (
           <NavLink
             key={to}
@@ -39,7 +49,9 @@ function DashboardNavigation({
             className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/85 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
           >
             <Icon aria-hidden className="size-4 shrink-0" />
-            {label}
+            {to === '/' && role === 'warehouse_admin'
+              ? 'Daftar Pesanan'
+              : label}
           </NavLink>
         ))}
     </nav>
@@ -49,7 +61,6 @@ function DashboardNavigation({
 export function DashboardLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const profile = useOutletContext<Profile>();
-  const isOwner = profile.role === 'owner';
 
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
@@ -64,7 +75,7 @@ export function DashboardLayout() {
           <div className="border-b border-sidebar-border p-5">
             <Brand inverted />
           </div>
-          <DashboardNavigation isOwner={isOwner} />
+          <DashboardNavigation role={profile.role} />
         </div>
       </aside>
       <div className="min-w-0">
@@ -102,7 +113,7 @@ export function DashboardLayout() {
                   </Button>
                 </div>
                 <DashboardNavigation
-                  isOwner={isOwner}
+                  role={profile.role}
                   onNavigate={() => setMenuOpen(false)}
                 />
               </SheetContent>
@@ -110,7 +121,7 @@ export function DashboardLayout() {
             <span className="truncate font-semibold">Falka Ciakar</span>
           </div>
           <span className="hidden truncate text-sm font-medium text-muted-foreground lg:block">
-            {profile.display_name ?? (isOwner ? 'Pemilik' : 'Admin gudang')}
+            {profile.display_name ?? roleLabels[profile.role]}
           </span>
           <SignOutButton />
         </header>

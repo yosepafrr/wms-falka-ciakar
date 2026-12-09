@@ -4,13 +4,13 @@ Supabase Cloud memakai PostgreSQL. Skema aktif, grant, fungsi, dan RLS harus dap
 
 ## Profil akses gudang
 
-Migrasi awal membuat `public.profiles` dengan UUID yang merujuk ke `auth.users`, nama tampilan opsional, dan waktu pembuatan `timestamptz`. Pengelola menambahkan profil setelah membuat akun Auth. API memberi akun terautentikasi hak baca atas profilnya sendiri. Peran anonim ditolak. Akun Auth tanpa profil belum memiliki akses ke dasbor. Alur penyiapan dan tes akses tersedia di [panduan pengembangan Supabase](../supabase/README.md).
+Migrasi awal membuat `public.profiles` dengan UUID yang merujuk ke `auth.users`, nama tampilan opsional, dan waktu pembuatan `timestamptz`. Migrasi role membuat profil Guest otomatis saat Supabase Auth membuat akun dan melengkapi profil yang belum ada. RLS memberi pengguna hak baca atas profilnya sendiri. Alur penyiapan dan tes akses tersedia di [panduan pengembangan Supabase](../supabase/README.md).
 
-Migrasi `manage_products` memberi profil peran awal `warehouse_admin`. Pengelola database menetapkan `owner` pada UID akun yang sudah diverifikasi di lingkungan terkait. Pengguna aplikasi hanya dapat membaca profilnya sendiri. Pengelola tidak menyimpan UID atau email owner di migrasi maupun seed bersama.
+Role bawaan adalah `guest`, `warehouse_admin`, `owner`, dan `super_admin`. RPC `list_wms_users` dan `set_wms_user_role` memeriksa role Super Admin di database. Perubahan role melalui RPC diserialisasi dan akun yang sedang masuk hanya dapat mengubah role pengguna lain. Tetapkan Super Admin pertama melalui Dashboard Supabase setelah memverifikasi UID akun.
 
 ## Produk dan daftar kerja
 
-`marketplace_products` menyimpan SKU per toko berdasarkan detail pesanan yang sudah tersinkron. `master_products` menyimpan satu baris per SKU fisik dan pilihan `process_in_warehouse`. RLS memberi owner hak membaca Produk Marketplace dan mengelola Produk Master. Admin gudang mengakses baris yang memenuhi pengaturan SKU melalui `get_warehouse_orders`. Sinkronisasi seluruh katalog dari API produk marketplace belum menjadi sumber katalog pada tahap ini.
+`marketplace_products` menyimpan SKU per toko berdasarkan detail pesanan yang sudah tersinkron. `master_products` menyimpan satu baris per SKU fisik dan pilihan `process_in_warehouse`. RLS memberi Owner dan Super Admin hak membaca Produk Marketplace dan mengelola Produk Master. Admin Gudang dapat membaca pesanan dan metadata toko yang dipakai untuk label pesanan. RPC `get_warehouse_orders` menerapkan filter SKU yang diproses. Guest hanya bisa membaca profilnya sendiri. Sinkronisasi seluruh katalog dari API produk marketplace belum menjadi sumber katalog pada tahap ini.
 
 ## Model konseptual
 

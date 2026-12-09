@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { createBrowserRouter, Outlet } from 'react-router';
 import { RequireProfile } from '@/features/auth/RequireProfile';
+import { RequireManagement } from '@/features/auth/RequireManagement';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
 
 export const router = createBrowserRouter([
@@ -24,20 +25,38 @@ export const router = createBrowserRouter([
                 })),
               },
               {
-                path: 'marketplace-stores',
-                Component: lazy(async () => ({
-                  default: (
-                    await import('@/features/marketplace-stores/MarketplaceStoresPage')
-                  ).MarketplaceStoresPage,
-                })),
+                element: <RequireManagement />,
+                children: [
+                  {
+                    path: 'marketplace-stores',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/marketplace-stores/MarketplaceStoresPage')
+                      ).MarketplaceStoresPage,
+                    })),
+                  },
+                  {
+                    path: 'products',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/products/ProductManagementPage')
+                      ).ProductManagementPage,
+                    })),
+                  },
+                ],
               },
               {
-                path: 'products',
-                Component: lazy(async () => ({
-                  default: (
-                    await import('@/features/products/ProductManagementPage')
-                  ).ProductManagementPage,
-                })),
+                element: <RequireManagement superAdminOnly />,
+                children: [
+                  {
+                    path: 'users',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/users/UserManagementPage')
+                      ).UserManagementPage,
+                    })),
+                  },
+                ],
               },
             ],
           },

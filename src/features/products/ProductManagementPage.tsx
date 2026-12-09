@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ImageIcon, Plus, Search } from 'lucide-react';
-import { Navigate, useOutletContext } from 'react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { Profile } from '@/features/auth/RequireProfile';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Tables } from '@/lib/supabase/database.types';
 
@@ -198,7 +196,7 @@ function MasterEditor({
   );
 }
 
-function Products() {
+export function ProductManagementPage() {
   const [tab, setTab] = useState<Tab>('marketplace');
   const [page, setPage] = useState(0);
   const [input, setInput] = useState('');
@@ -448,13 +446,5 @@ function Products() {
         </div>
       )}
     </div>
-  );
-}
-
-export function ProductManagementPage() {
-  return useOutletContext<Profile>().role === 'owner' ? (
-    <Products />
-  ) : (
-    <Navigate replace to="/access-denied" />
   );
 }

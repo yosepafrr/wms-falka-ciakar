@@ -7,7 +7,8 @@ begin
 
   insert into public.profiles (id, display_name) values
     ('b4f50000-0000-4000-8000-000000000001', 'Akun Uji Satu'),
-    ('b4f50000-0000-4000-8000-000000000002', 'Akun Uji Dua');
+    ('b4f50000-0000-4000-8000-000000000002', 'Akun Uji Dua')
+  on conflict (id) do update set display_name = excluded.display_name;
 
   execute 'set local role anon';
 
@@ -35,8 +36,8 @@ begin
   end;
   perform set_config('request.jwt.claims', '{"sub":"b4f50000-0000-4000-8000-000000000003","role":"authenticated"}', true);
 
-  if exists (select 1 from public.profiles) then
-    raise exception 'Unprovisioned account unexpectedly read a profile';
+  if (select role from public.profiles where id = auth.uid()) is distinct from 'guest' then
+    raise exception 'New account did not receive a guest profile';
   end if;
 
   begin
