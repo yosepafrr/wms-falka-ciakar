@@ -2,6 +2,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { z } from 'npm:zod@4.6.7';
 import { externalId, SyncError, validated } from './contracts.ts';
 import { rpc } from './database.ts';
+import { getShopeeShopName } from './shopee.ts';
 import {
   connectionClaimSchema,
   loadMarketplaceTokens,
@@ -51,6 +52,27 @@ export async function processCatalogJobs(
           auth,
           job.cursor,
         );
+        if (job.platform === 'shopee' && job.cursor === null) {
+          try {
+            const name = await getShopeeShopName(auth);
+            const { error } = await database
+              .from('marketplace_stores')
+              .update({ display_name: name })
+              .eq('id', job.storeId)
+              .eq('platform', 'shopee')
+              .eq('external_shop_id', job.shopId)
+              .neq('display_name', name);
+            if (error) throw new Error('Marketplace store name update failed.');
+          } catch (error) {
+            console.warn('Shopee store name sync failed.', {
+              storeId: job.storeId,
+              reason:
+                error instanceof SyncError
+                  ? error.reason
+                  : 'store_name_update_error',
+            });
+          }
+        }
         await rpc(database, 'complete_catalog_job', {
           ...claim,
           p_discovered_ids: ids,

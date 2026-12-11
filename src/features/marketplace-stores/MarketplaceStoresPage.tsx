@@ -148,7 +148,7 @@ function MarketplaceCard({
 
 export function MarketplaceStoresPage() {
   const stores = useQuery({
-    queryKey: ['marketplace-stores'],
+    queryKey: ['marketplace-store-details'],
     queryFn: ({ signal }) => getStores(signal),
     refetchOnWindowFocus: 'always',
   });

@@ -211,6 +211,33 @@ async function productResponse(url: URL) {
   return validated(z.object({ response: z.unknown() }), payload).response;
 }
 
+export async function getShopeeShopName({
+  shopId,
+  accessToken,
+}: {
+  shopId: string;
+  accessToken: string;
+}) {
+  const url = await shopeeUrl(
+    '/api/v2/shop/get_shop_info',
+    accessToken,
+    shopId,
+  );
+  const payload = await fetchPayload(url);
+  const info = validated(
+    resultSchema.extend({
+      shop_name: label.optional(),
+      response: z.unknown().optional(),
+    }),
+    payload,
+  );
+  if (info.error) throw new SyncError('provider_rejected');
+  return (
+    info.shop_name ??
+    validated(z.object({ shop_name: label }), info.response).shop_name
+  );
+}
+
 export const shopee: Provider & CatalogProvider = {
   async authorizationUrl(state) {
     const url = await shopeeUrl('/api/v2/shop/auth_partner');

@@ -52,6 +52,10 @@ export function useCatalogSync(
     if (!lastSyncedAt) return;
     void queryClient.invalidateQueries({ queryKey: ['catalog', storeId] });
     void queryClient.invalidateQueries({ queryKey: ['catalog-detail'] });
+    void queryClient.invalidateQueries({ queryKey: ['catalog-stores'] });
+    void queryClient.invalidateQueries({
+      queryKey: ['marketplace-store-details'],
+    });
   }, [lastSyncedAt, queryClient, storeId]);
 
   const sync = useMutation({
