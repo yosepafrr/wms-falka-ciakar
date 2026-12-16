@@ -5,6 +5,7 @@ import {
   type CatalogProvider,
   type CatalogVariant,
   externalId,
+  type OrderListProvider,
   fetchPayload,
   label,
   optionalExternalId,
@@ -13,6 +14,7 @@ import {
   type Provider,
   SyncError,
   timestamp,
+  unixSeconds,
   validated,
 } from './contracts.ts';
 import { requiredEnv, signHex } from './security.ts';
@@ -122,6 +124,12 @@ const orderResult = resultSchema.extend({
       }),
     ),
   }),
+});
+
+const orderListResult = z.object({
+  order_list: z.array(z.object({ order_sn: externalId })).default([]),
+  more: z.boolean(),
+  next_cursor: z.string().max(2048).nullish(),
 });
 
 const catalogStatuses = ['NORMAL', 'UNLIST', 'BANNED', 'REVIEWING'] as const;
@@ -238,7 +246,7 @@ export async function getShopeeShopName({
   );
 }
 
-export const shopee: Provider & CatalogProvider = {
+export const shopee: Provider & CatalogProvider & OrderListProvider = {
   async authorizationUrl(state) {
     const url = await shopeeUrl('/api/v2/shop/auth_partner');
     const callback = new URL(requiredEnv('SHOPEE_AUTH_CALLBACK_URL'));
@@ -374,6 +382,26 @@ export const shopee: Provider & CatalogProvider = {
       source_status: item.item_status,
       images,
       variants,
+    };
+  },
+  async listOrders({ shopId, accessToken }, window, cursor) {
+    const url = await shopeeUrl(
+      '/api/v2/order/get_order_list',
+      accessToken,
+      shopId,
+    );
+    url.searchParams.set('time_range_field', 'update_time');
+    url.searchParams.set('time_from', unixSeconds(window.from));
+    url.searchParams.set('time_to', unixSeconds(window.to));
+    url.searchParams.set('page_size', '100');
+    url.searchParams.set('cursor', cursor ?? '');
+    const page = validated(orderListResult, await productResponse(url));
+    if (page.more && !page.next_cursor) {
+      throw new SyncError('invalid_provider_response');
+    }
+    return {
+      ids: page.order_list.map(({ order_sn }) => order_sn),
+      nextCursor: page.more ? (page.next_cursor ?? null) : null,
     };
   },
   async getOrder({ shopId, orderId, accessToken }) {

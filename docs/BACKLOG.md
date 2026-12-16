@@ -21,6 +21,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Direncanakan                                                     | Daftar pesanan dan pagination        |
 | [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Direncanakan                                                     | Pesanan di Supabase dan aturan akses |
 | [WMS-014](#wms-014--sinkronisasi-katalog-marketplace)         | Sinkronisasi katalog marketplace         | Dalam pengerjaan                                                 | Otorisasi toko dan Supabase Cron     |
+| [WMS-015](#wms-015--tarik-pesanan-manual)                     | Tarik pesanan manual                     | Dalam pengerjaan                                                 | Otorisasi toko dan worker pesanan    |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -163,3 +164,14 @@ Perbarui data yang sedang dibuka melalui React ketika sinkronisasi backend mengh
 - [x] Perbarui nama asli toko Shopee saat sinkronisasi penuh. Uji worker dengan API tiruan dan uji tampilan nama serta ID di Toko Marketplace dan nama pada dropdown katalog lulus di tablet.
 - [ ] Verifikasi izin dan bentuk respons kedua marketplace pada toko Development, lalu verifikasi worker dan jadwal harian di [panduan marketplace](MARKETPLACE.md#sinkronisasi-katalog-produk).
   - Pada 11 Desember 2026, worker Production menyelesaikan impor Shopee untuk satu toko. Sebanyak 46 produk dan 1.614 varian tersimpan, dengan antrean tuntas. Verifikasi kedua marketplace di Development dan eksekusi jadwal harian tetap tertunda.
+
+### WMS-015 — Tarik pesanan manual
+
+Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rentang 1–15 hari terakhir. Fitur ini dipakai untuk pengujian sandbox Shopee yang tidak mengirim webhook dan untuk memulihkan pesanan ketika webhook gagal diterima. Lihat [panduan marketplace](MARKETPLACE.md#tarik-pesanan-manual).
+
+- [x] Antrean tarik pesanan per toko dengan pembatasan role, rentang maksimal 15 hari, retry bertahap, dan slot pemrosesan bersama dengan event serta katalog.
+- [x] Adapter Shopee `get_order_list` dan TikTok Shop Search Orders membaca seluruh halaman. Tes Deno untuk paginasi, respons tidak valid, dan worker lulus.
+- [x] Tombol, pilihan rentang, dan status di Toko Marketplace lulus uji tablet 768 × 1024 dan 1024 × 768 terhadap Supabase Development.
+- [x] Di Supabase Development pada 16 Desember 2026, tarik 3 hari dari toko sandbox Shopee 225570636 menemukan 2 pesanan uji. Keduanya tersimpan lengkap dengan baris produk dan tampil di Daftar Pesanan.
+- [ ] Verifikasi TikTok Shop di Development. Pada 16 Desember 2026, API TikTok menolak permintaan untuk TTs Devshop1 (`provider_rejected`) setelah App Key dan App Secret aplikasi diganti. Toko perlu diotorisasi ulang dengan aplikasi yang aktif.
+- [ ] Terapkan migrasi `20261216090000_marketplace_order_pull.sql` dan `marketplace-worker` di Production setelah disetujui, lalu tarik ulang pesanan TikTok yang tertolak webhook sejak 16 Desember 2026 pukul 12.36 WIB.

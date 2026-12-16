@@ -54,6 +54,16 @@ $schedule$);
 - Untuk TikTok Shop, aktifkan **Product Basic** (`seller.product.basic`) dan otorisasi ulang toko jika izin belum ikut diberikan. Untuk Shopee, pastikan aplikasi bisa mengakses daftar produk, informasi dasar, dan daftar model produk. [TikTok Shop Search Products](https://partner.tiktokshop.com/docv2/page/6503081a56e2bb0289dd6d7d) · [Shopee Get Item List](https://open.shopee.com/documents/v2/v2.product.get_item_list?module=89&type=1)
 - Pada lingkungan yang disetujui, terapkan migrasi `20261210000000_marketplace_catalog.sql`, deploy `marketplace-worker` terbaru, lalu verifikasi job `marketplace-order-worker` berjalan setiap menit dan terhubung ke Vault. Migrasi menambahkan `marketplace-catalog-daily` dengan `59 16 * * *`. Jadwal itu mengantrekan pembaruan pada 23.59 WIB bila `cron.timezone` menggunakan UTC. Verifikasi pengaturan tersebut dan riwayat kedua job sebelum mengandalkan jadwal otomatis.
 
+## Tarik pesanan manual
+
+Gunakan fitur ini saat webhook tidak terkirim, misalnya pada sandbox Shopee, atau untuk memulihkan pesanan setelah webhook gagal diterima.
+
+- Owner atau Super Admin membuka **Toko Marketplace**, memilih rentang 1, 3, 7, atau 15 hari terakhir pada toko, lalu menekan **Tarik pesanan**. Batas 15 hari mengikuti batas rentang `v2.order.get_order_list` Shopee.
+- `marketplace-worker` mengambil daftar pesanan per halaman berdasarkan waktu pembaruan pesanan: `v2.order.get_order_list` untuk Shopee dan **Search Orders** (`/order/202309/orders/search`) untuk TikTok Shop. Setiap pesanan masuk ke `wms_private.marketplace_events` dengan kunci `pull:<waktu permintaan>:<ID pesanan>`, lalu diproses seperti event webhook.
+- Satu toko hanya punya satu permintaan aktif di `wms_private.order_pull_jobs`. Tarik ulang memproses pesanan dalam rentang itu lagi tanpa membuat pesanan ganda, dan versi yang lebih lama tidak menimpa versi yang lebih baru.
+- Tarik pesanan, pemrosesan event, dan sinkronisasi katalog memakai slot pemrosesan yang sama agar token toko tidak di-refresh bersamaan. Kegagalan dicoba ulang dengan penundaan bertahap hingga enam percobaan, dan alasannya tampil di halaman toko.
+- Untuk TikTok Shop, Search Orders memakai izin `seller.order.info` yang sudah diminta saat otorisasi.
+
 ## Verifikasi lokal
 
 Jalankan Supabase lokal, terapkan migrasi, lalu gunakan `corepack pnpm exec supabase functions serve --env-file supabase/functions/.env.local` untuk menguji endpoint lokal. Untuk fixture yang memakai Data API sungguhan, jalankan perintah berikut pada stack lokal kosong dengan `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` atau `SUPABASE_SECRET_KEYS`, serta `MARKETPLACE_TEST_PUBLISHABLE_KEY` dari stack uji. Uji membuat toko dan pesanan sintetis pada stack tersebut.

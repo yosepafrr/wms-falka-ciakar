@@ -118,6 +118,20 @@ export type CatalogProvider = {
   getProduct(request: CatalogRequest, id: string): Promise<CatalogProduct>;
 };
 
+export type OrderWindow = { from: string; to: string };
+
+export type OrderListProvider = {
+  listOrders(
+    request: CatalogRequest,
+    window: OrderWindow,
+    cursor: string | null,
+  ): Promise<{ ids: string[]; nextCursor: string | null }>;
+};
+
+export function unixSeconds(value: string) {
+  return String(Math.floor(Date.parse(value) / 1000));
+}
+
 export const catalogPrice = z
   .union([z.number().nonnegative(), z.string().regex(/^\d+(?:\.\d+)?$/)])
   .transform(String)

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/database.types';
+import { StoreOrderPull, useOrderPullStatus } from './order-pull';
 
 type MarketplaceStore =
   Database['public']['Tables']['marketplace_stores']['Row'];
@@ -64,6 +65,7 @@ function MarketplaceCard({
   label: string;
   stores: MarketplaceStore[] | undefined;
 }) {
+  const pullStatus = useOrderPullStatus();
   const authorization = useMutation({
     mutationFn: () => startAuthorization(platform),
   });
@@ -90,13 +92,20 @@ function MarketplaceCard({
         {stores && stores.length > 0 && (
           <ul aria-label={`Toko ${label} yang terhubung`} className="divide-y">
             {stores.map((store) => (
-              <li key={store.id} className="py-2 first:pt-0 last:pb-0">
+              <li key={store.id} className="py-3 first:pt-0 last:pb-0">
                 <p className="font-medium wrap-anywhere">
                   {store.display_name}
                 </p>
                 <p className="text-sm text-muted-foreground wrap-anywhere">
                   ID toko {store.external_shop_id}
                 </p>
+                <StoreOrderPull
+                  storeId={store.id}
+                  storeName={store.display_name}
+                  job={pullStatus.data?.find(
+                    (job) => job.store_id === store.id,
+                  )}
+                />
               </li>
             ))}
           </ul>

@@ -8,9 +8,11 @@ import {
   optionalExternalId,
   optionalImageUrl,
   optionalLabel,
+  type OrderListProvider,
   type Provider,
   SyncError,
   timestamp,
+  unixSeconds,
   validated,
 } from './contracts.ts';
 import { requiredEnv, signHex } from './security.ts';
@@ -166,7 +168,7 @@ async function catalogResponse(url: URL, accessToken: string, body?: string) {
   return validated(z.object({ data: z.unknown() }), response).data;
 }
 
-export const tiktok: Provider & CatalogProvider = {
+export const tiktok: Provider & CatalogProvider & OrderListProvider = {
   authorizationUrl(state) {
     const url = new URL(requiredEnv('TIKTOK_AUTHORIZATION_URL'));
     if (
@@ -278,6 +280,33 @@ export const tiktok: Provider & CatalogProvider = {
           ? sku.inventory.reduce((sum, item) => sum + item.quantity, 0)
           : null,
       })),
+    };
+  },
+  async listOrders({ shopCipher, accessToken }, window, cursor) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const body = JSON.stringify({
+      update_time_ge: Number(unixSeconds(window.from)),
+      update_time_lt: Number(unixSeconds(window.to)),
+    });
+    const url = await tiktokUrl(
+      '/order/202309/orders/search',
+      {
+        shop_cipher: shopCipher,
+        page_size: '100',
+        ...(cursor ? { page_token: cursor } : {}),
+      },
+      body,
+    );
+    const page = validated(
+      z.object({
+        orders: z.array(z.object({ id: externalId })).default([]),
+        next_page_token: z.string().max(2048).nullish(),
+      }),
+      await catalogResponse(url, accessToken, body),
+    );
+    return {
+      ids: page.orders.map(({ id }) => id),
+      nextCursor: page.next_page_token || null,
     };
   },
   async getOrder({ shopCipher, orderId, accessToken }) {

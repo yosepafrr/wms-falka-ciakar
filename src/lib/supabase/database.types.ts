@@ -211,6 +211,23 @@ export type Database = {
         Args: { p_store_id: string; p_product_ids?: string[] };
         Returns: number;
       };
+      request_order_pull: {
+        Args: { p_store_id: string; p_days: number };
+        Returns: boolean;
+      };
+      order_pull_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          store_id: string;
+          status: string;
+          window_from: string;
+          window_to: string;
+          found_orders: number;
+          requested_at: string;
+          finished_at: string | null;
+          last_error: string | null;
+        }[];
+      };
       claim_marketplace_event: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
