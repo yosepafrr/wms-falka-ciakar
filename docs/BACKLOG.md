@@ -173,5 +173,5 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 - [x] Adapter Shopee `get_order_list` dan TikTok Shop Search Orders membaca seluruh halaman. Tes Deno untuk paginasi, respons tidak valid, dan worker lulus.
 - [x] Tombol, pilihan rentang, dan status di Toko Marketplace lulus uji tablet 768 × 1024 dan 1024 × 768 terhadap Supabase Development.
 - [x] Di Supabase Development pada 16 Desember 2026, tarik 3 hari dari toko sandbox Shopee 225570636 menemukan 2 pesanan uji. Keduanya tersimpan lengkap dengan baris produk dan tampil di Daftar Pesanan.
-- [ ] Verifikasi TikTok Shop di Development. Pada 16 Desember 2026, API TikTok menolak permintaan untuk TTs Devshop1 (`provider_rejected`) setelah App Key dan App Secret aplikasi diganti. Toko perlu diotorisasi ulang dengan aplikasi yang aktif.
+- [x] Verifikasi TikTok Shop di Development. Setelah TTs Devshop1 diotorisasi ulang dengan aplikasi aktif pada 16 Desember 2026, tarik 3 hari menemukan 6 pesanan uji. Semuanya tersimpan dan tampil di Daftar Pesanan tanpa duplikat, termasuk pesanan yang juga diterima melalui webhook.
 - [ ] Terapkan migrasi `20261216090000_marketplace_order_pull.sql` dan `marketplace-worker` di Production setelah disetujui, lalu tarik ulang pesanan TikTok yang tertolak webhook sejak 16 Desember 2026 pukul 12.36 WIB.
