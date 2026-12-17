@@ -1,5 +1,24 @@
 # Pengembangan Supabase
 
+## Akses tim dan login CLI
+
+| Kebutuhan developer                                         | Akses yang diperlukan                                                                                                                  |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Menjalankan frontend dengan Supabase Cloud Development      | URL dan publishable key Development di `.env.local`, serta akun uji WMS untuk masuk ke aplikasi.                                       |
+| Menjalankan Supabase lokal dengan Docker                    | Supabase CLI dari dependensi proyek dan runtime Docker. Login CLI ke Supabase Cloud tidak diperlukan.                                  |
+| Membuka Dashboard atau mengelola proyek cloud dari terminal | Akun Supabase pribadi, undangan ke proyek atau organisasi tim, dan izin sesuai tugas. Gunakan `supabase login` jika bekerja lewat CLI. |
+
+Pengelola mengundang developer melalui **Team Settings** di organisasi Supabase. Beri akses hanya sesuai kebutuhan dan batasi ke Development jika paket mendukung akses per proyek. Jika organisasi yang sama juga memuat Production dan paket hanya mendukung akses tingkat organisasi, developer yang hanya perlu menjalankan frontend cukup diberi URL, publishable key, dan akun uji WMS Development. [Pengaturan akses tim Supabase](https://supabase.com/docs/guides/platform/access-control)
+
+Setelah undangan diterima, developer yang perlu CLI cloud menjalankan perintah berikut dari akar repository.
+
+```powershell
+corepack pnpm exec supabase login
+corepack pnpm exec supabase projects list
+```
+
+Masuk dengan akun Supabase sendiri, lalu pastikan proyek Development terlihat. Akun Supabase untuk mengelola proyek dan akun WMS untuk menguji aplikasi punya akses terpisah. Simpan token CLI pribadi, kata sandi, service-role key, dan secret marketplace di luar Git dan file frontend. [Dokumentasi autentikasi CLI](https://supabase.com/docs/reference/cli/introduction)
+
 ## Menjalankan secara lokal
 
 1. Jalankan `corepack pnpm install --frozen-lockfile` dari akar proyek.

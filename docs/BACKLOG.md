@@ -6,22 +6,24 @@ Sebelum menyerahkan hasil, developer atau AI agent yang mengerjakan tugas wajib 
 
 Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), dan [keputusan tim](DECISIONS.md) sebelum mengerjakan tugas. Bahas keputusan yang masih terbuka dengan pemilik proses sebelum mengubah data atau hasil kerja gudang. Ikuti [AGENTS.md](../AGENTS.md) untuk batas perubahan dan verifikasi.
 
-| ID                                                            | Tugas                                    | Status                                                           | Dependensi utama                     |
-| ------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- | ------------------------------------ |
-| [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Selesai                                                          | Sinkron dengan WMS-002               |
-| [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Dalam pengerjaan (finishing di akhir ketika fitur sudah lengkap) | Supabase Auth dan profil WMS         |
-| [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Direncanakan                                                     | Produk Master dan SKU                |
-| [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Direncanakan                                                     | Status pesanan dan WMS-013           |
-| [WMS-005](#wms-005--daftar-pesanan-batal)                     | Daftar pesanan batal                     | Direncanakan                                                     | Pemetaan status marketplace          |
-| [WMS-006](#wms-006--penanda-harus-dikirim-hari-ini)           | Penanda harus dikirim hari ini           | Direncanakan                                                     | Batas kirim dari marketplace         |
-| [WMS-007](#wms-007--daftar-produksi-dari-pemeriksaan-stok)    | Daftar produksi dari pemeriksaan stok    | Direncanakan                                                     | WMS-002, WMS-003, dan keputusan stok |
-| [WMS-008](#wms-008--cetak-resi-dan-status-cetak)              | Cetak resi dan status cetak              | Direncanakan                                                     | Data pengiriman dan izin API label   |
-| [WMS-009](#wms-009--koreksi-produk-pesanan-oleh-owner)        | Koreksi produk pesanan oleh owner        | Menunggu keputusan                                               | WMS-002 dan aturan koreksi           |
-| [WMS-010](#wms-010--pesan-pembeli-di-detail-pesanan)          | Pesan pembeli di detail pesanan          | Direncanakan                                                     | Field dan izin API per platform      |
-| [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Direncanakan                                                     | Daftar pesanan dan pagination        |
-| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Direncanakan                                                     | Pesanan di Supabase dan aturan akses |
-| [WMS-014](#wms-014--sinkronisasi-katalog-marketplace)         | Sinkronisasi katalog marketplace         | Dalam pengerjaan                                                 | Otorisasi toko dan Supabase Cron     |
-| [WMS-015](#wms-015--tarik-pesanan-manual)                     | Tarik pesanan manual                     | Dalam pengerjaan                                                 | Otorisasi toko dan worker pesanan    |
+| ID                                                            | Tugas                                    | Status                                                           | Dependensi utama                          |
+| ------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------- |
+| [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Selesai                                                          | Sinkron dengan WMS-002                    |
+| [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Dalam pengerjaan (finishing di akhir ketika fitur sudah lengkap) | Supabase Auth dan profil WMS              |
+| [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Direncanakan                                                     | Produk Master dan SKU                     |
+| [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Direncanakan                                                     | WMS-013, WMS-017, dan WMS-016             |
+| [WMS-005](#wms-005--daftar-pesanan-batal)                     | Daftar pesanan batal                     | Direncanakan                                                     | WMS-017                                   |
+| [WMS-006](#wms-006--penanda-harus-dikirim-hari-ini)           | Penanda harus dikirim hari ini           | Direncanakan                                                     | Batas kirim dari marketplace              |
+| [WMS-007](#wms-007--daftar-produksi-dari-pemeriksaan-stok)    | Daftar produksi dari pemeriksaan stok    | Direncanakan                                                     | WMS-002, WMS-003, dan keputusan stok      |
+| [WMS-008](#wms-008--cetak-resi-dan-status-cetak)              | Cetak resi dan status cetak              | Direncanakan                                                     | Data pengiriman dan izin API label        |
+| [WMS-009](#wms-009--koreksi-produk-pesanan-oleh-owner)        | Koreksi produk pesanan oleh owner        | Menunggu keputusan                                               | WMS-002 dan aturan koreksi                |
+| [WMS-010](#wms-010--pesan-pembeli-di-detail-pesanan)          | Pesan pembeli di detail pesanan          | Direncanakan                                                     | Field dan izin API per platform           |
+| [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Direncanakan                                                     | Daftar pesanan dan pagination             |
+| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Direncanakan                                                     | Pesanan di Supabase dan aturan akses      |
+| [WMS-014](#wms-014--sinkronisasi-katalog-marketplace)         | Sinkronisasi katalog marketplace         | Dalam pengerjaan                                                 | Otorisasi toko dan Supabase Cron          |
+| [WMS-015](#wms-015--tarik-pesanan-manual)                     | Tarik pesanan manual                     | Dalam pengerjaan                                                 | Otorisasi toko dan worker pesanan         |
+| [WMS-016](#wms-016--pesanan-masuk-mulai-dari-perlu-dikirim)   | Pesanan masuk mulai dari Perlu Dikirim   | Direncanakan                                                     | WMS-017                                   |
+| [WMS-017](#wms-017--normalisasi-status-pengiriman)            | Normalisasi status pengiriman            | Direncanakan                                                     | BR-03 dan status Shopee serta TikTok Shop |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -83,9 +85,9 @@ Penambahan kolom **Nama toko** masih opsional. Konfirmasi apakah dua SKU di cont
 
 ### WMS-004 — Notifikasi pesanan masuk dan pembatalan
 
-Sampaikan notifikasi ketika pesanan baru tersimpan dan ketika pesanan berpindah ke status batal. Gunakan perubahan yang sudah diproses backend agar notifikasi mengikuti data pesanan di WMS.
+Sampaikan notifikasi saat pesanan pertama kali masuk Daftar Pesanan sesuai WMS-016 dan ketika pesanan berpindah ke status **Batal** sesuai WMS-017. Gunakan perubahan yang sudah diproses backend agar notifikasi mengikuti data pesanan di WMS.
 
-- [ ] Pengguna yang berhak dapat membedakan notifikasi **Pesanan masuk** dan **Pesanan dibatalkan**.
+- [ ] Pengguna yang berhak menerima **Pesanan masuk** saat pesanan pertama kali berstatus **Perlu Dikirim** dan **Pesanan dibatalkan** saat pesanan beralih ke **Batal**. Pesanan **Belum Dibayar** tidak memicu notifikasi **Pesanan masuk**.
 - [ ] Klik notifikasi membuka pesanan atau daftar yang sesuai.
 - [ ] Webhook berulang dan refresh halaman tidak membuat notifikasi duplikat untuk peristiwa yang sama.
 
@@ -175,3 +177,16 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 - [x] Di Supabase Development pada 16 Desember 2026, tarik 3 hari dari toko sandbox Shopee 225570636 menemukan 2 pesanan uji. Keduanya tersimpan lengkap dengan baris produk dan tampil di Daftar Pesanan.
 - [x] Verifikasi TikTok Shop di Development. Setelah TTs Devshop1 diotorisasi ulang dengan aplikasi aktif pada 16 Desember 2026, tarik 3 hari menemukan 6 pesanan uji. Semuanya tersimpan dan tampil di Daftar Pesanan tanpa duplikat, termasuk pesanan yang juga diterima melalui webhook.
 - [ ] Terapkan migrasi `20261216090000_marketplace_order_pull.sql` dan `marketplace-worker` di Production setelah disetujui, lalu tarik ulang pesanan TikTok yang tertolak webhook sejak 16 Desember 2026 pukul 12.36 WIB.
+  - Riwayat lokal dan Development sudah cocok. Migrasi pembersihan logo `20261217100000_remove_marketplace_store_logos.sql` lulus uji PostgreSQL lokal dan muncul sebagai satu-satunya migrasi tertunda pada pratinjau Development. Review dan verifikasi setelah penerapan di Development masih tertunda.
+
+### WMS-016 — Pesanan masuk mulai dari Perlu Dikirim
+
+- [ ] Pesanan pertama kali tampil di Daftar Pesanan ketika mencapai status **Perlu Dikirim**. Pesanan **Belum Dibayar** tidak tampil di daftar.
+- [ ] Setelah pesanan masuk daftar, tampilkan status terbarunya. Penanganan tampilan pesanan batal mengikuti WMS-005.
+- [ ] Verifikasi transisi **Belum Dibayar → Perlu Dikirim** untuk Shopee dan TikTok Shop. Konfirmasi penanganan jika status pertama yang diterima WMS sudah melewati **Perlu Dikirim**.
+
+### WMS-017 — Normalisasi status pengiriman
+
+- [ ] Tampilkan label bahasa Indonesia yang konsisten untuk status Shopee dan TikTok Shop di Daftar Pesanan dan detail pesanan. Label awal mencakup **Belum Dibayar**, **Perlu Dikirim**, **Dikirim**, dan **Batal**.
+- [ ] Pertahankan status asli marketplace untuk penelusuran. Sepakati padanan status lain, status asing, pembatalan, dan retur berdasarkan [BR-03](BUSINESS_RULES.md).
+- [ ] Verifikasi pemetaan menggunakan contoh status dari kedua marketplace, termasuk status yang belum dikenal.

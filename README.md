@@ -4,51 +4,67 @@ WMS Falka Ciakar membantu admin gudang melihat pesanan marketplace, memeriksa ke
 
 ## Mulai dari sini
 
-| Kebutuhan | Dokumen |
-| --- | --- |
-| Panduan kerja tim, Codex, dan Claude Code | [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md) |
-| Pengguna, tujuan, dan batas ruang lingkup | [Konteks proyek](docs/PROJECT_CONTEXT.md) |
-| Tablet, token warna, dan komponen | [Sistem desain](docs/DESIGN_SYSTEM.md) |
-| Frontend, backend, dan integrasi | [Arsitektur](docs/ARCHITECTURE.md) |
-| Penamaan, verifikasi, dan review | [Standar kode](docs/CODING_STANDARDS.md) |
-| Alur kerja gudang dan pertanyaan terbuka | [Aturan bisnis](docs/BUSINESS_RULES.md) |
-| Migrasi, akses, dan model data | [Database](docs/DATABASE.md) |
-| Penyiapan Auth, akun uji, dan migrasi lokal | [Pengembangan Supabase](supabase/README.md) |
-| Instalasi PWA, preview, dan hosting | [PWA dan Cloudflare Workers](docs/DEPLOYMENT.md) |
-| Otorisasi toko dan webhook pesanan | [Penerimaan pesanan marketplace](docs/MARKETPLACE.md) |
-| Keputusan tim dan usulan | [Log keputusan](docs/DECISIONS.md) |
-| Pengajuan perubahan | [Template pull request](.github/pull_request_template.md) |
+| Kebutuhan                                   | Dokumen                                                   |
+| ------------------------------------------- | --------------------------------------------------------- |
+| Panduan kerja tim, Codex, dan Claude Code   | [AGENTS.md](AGENTS.md) · [CLAUDE.md](CLAUDE.md)           |
+| Pengguna, tujuan, dan batas ruang lingkup   | [Konteks proyek](docs/PROJECT_CONTEXT.md)                 |
+| Tablet, token warna, dan komponen           | [Sistem desain](docs/DESIGN_SYSTEM.md)                    |
+| Frontend, backend, dan integrasi            | [Arsitektur](docs/ARCHITECTURE.md)                        |
+| Penamaan, verifikasi, dan review            | [Standar kode](docs/CODING_STANDARDS.md)                  |
+| Alur kerja gudang dan pertanyaan terbuka    | [Aturan bisnis](docs/BUSINESS_RULES.md)                   |
+| Migrasi, akses, dan model data              | [Database](docs/DATABASE.md)                              |
+| Penyiapan Auth, akun uji, dan migrasi lokal | [Pengembangan Supabase](supabase/README.md)               |
+| Instalasi PWA, preview, dan hosting         | [PWA dan Cloudflare Workers](docs/DEPLOYMENT.md)          |
+| Otorisasi toko dan webhook pesanan          | [Penerimaan pesanan marketplace](docs/MARKETPLACE.md)     |
+| Keputusan tim dan usulan                    | [Log keputusan](docs/DECISIONS.md)                        |
+| Pengajuan perubahan                         | [Template pull request](.github/pull_request_template.md) |
 
 ## Pengembangan lokal
 
-1. Dari root repository aplikasi, cek versi Node.js dan pnpm di `package.json`, konfigurasi versi, atau CI. Gunakan versi yang ditetapkan repository dan pertahankan `pnpm-lock.yaml`.
-2. Jika repository menyediakan `.env.example`, salin ke `.env.local`. Isi URL dan publishable key dari proyek Supabase Cloud pengembangan yang ditetapkan tim. Cocokkan nama variabel dengan konfigurasi yang dipakai kode.
-3. Jika `package.json` sudah menyediakan skrip Vite berikut, gunakan perintah ini dari root.
+### Pertama kali membuka proyek
 
-   ```sh
-   pnpm install
-   pnpm dev
+1. Terima undangan GitHub untuk repository WMS. Siapkan **Git**, **Node.js 22.13 atau lebih baru dalam seri 22** (sama dengan seri Node di CI), dan **Corepack**. Jalankan `git --version`, `node --version`, dan `corepack --version` untuk mengecek instalasi. Corepack memakai versi pnpm dari `package.json`. [Panduan Corepack](https://github.com/nodejs/corepack#how-to-install)
+2. Clone repository dan pasang dependensi dari PowerShell.
+
+   ```powershell
+   git clone https://github.com/yosepafrr/wms-falka-ciakar.git
+   cd wms-falka-ciakar
+   corepack pnpm install --frozen-lockfile
+   Copy-Item .env.example .env.local
    ```
 
-4. Buka alamat yang dicetak server. Gunakan akun dan data uji. Jika proyek memakai port 5173 dan tablet mengakses dari jaringan lokal tepercaya, jalankan `pnpm dev --host 0.0.0.0` dan buka alamat IP komputer beserta port yang tercetak. Uji pemasangan PWA dan service worker melalui preview HTTPS.
-5. Docker opsional. Pengembangan frontend dapat memakai Supabase Cloud pengembangan tanpa Docker. Untuk menjalankan Supabase lokal, gunakan Supabase CLI dan runtime yang kompatibel dengan Docker. Jalankan `supabase start` dari root jika CLI dan konfigurasi lokal sudah tersedia. [Panduan Supabase lokal](https://supabase.com/docs/guides/local-development)
+3. Isi `.env.local` dengan URL dan **publishable key Supabase Development**. Minta kedua nilai itu ke pengelola proyek atau salin dari Supabase Dashboard Development jika sudah diundang. [Panduan akses Supabase](supabase/README.md#akses-tim-dan-login-cli)
+
+   ```dotenv
+   VITE_SUPABASE_URL=https://ngbkgotiwvhalbstvarc.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_GANTI_DENGAN_KEY_DEVELOPMENT
+   ```
+
+4. Jalankan `corepack pnpm dev` dan buka alamat yang dicetak Vite, biasanya `http://localhost:5173`. Masuk dengan akun uji WMS Development milik sendiri. Jika baru mendaftar dan masih berstatus Guest, minta Super Admin Development memberi role sesuai tugas. Mulai ulang Vite setelah mengubah `.env.local`.
+5. Baca [AGENTS.md](AGENTS.md) dan [backlog](docs/BACKLOG.md), ambil ID tugas, lalu buat branch tugas dari cabang integrasi yang disepakati tim. Sebelum membuka PR, jalankan `corepack pnpm lint`, `corepack pnpm typecheck`, dan `corepack pnpm build`. Tambahkan pengujian sesuai perubahan dan gunakan [template PR](.github/pull_request_template.md). Push ke `main` memicu deployment frontend Production.
+
+### Memeriksa data Production dari localhost
+
+Gunakan koneksi Production hanya untuk pemeriksaan tampilan dan pembacaan data. Jalankan pengujian yang menulis data, memicu sinkronisasi, atau mengubah produk, pesanan, maupun pengaturan toko di lingkungan Development dan toko sandbox. [Aturan akses Production](AGENTS.md#akses-production-saat-pengembangan)
+
+### Kapan perlu login Supabase?
+
+Untuk menjalankan frontend lokal dengan Supabase Development, cukup siapkan `.env.local` dan akun uji WMS. Login Supabase CLI hanya diperlukan jika developer memakai terminal untuk mengelola proyek cloud, misalnya memeriksa riwayat migrasi jarak jauh atau menerapkan migrasi yang disetujui. Gunakan akun Supabase pribadi yang sudah diundang. [Cara mengundang dan login CLI](supabase/README.md#akses-tim-dan-login-cli)
+
+Docker opsional. Untuk menguji migrasi, RLS, atau database secara terisolasi, ikuti [cara menjalankan Supabase lokal](supabase/README.md#menjalankan-secara-lokal). Untuk menguji UI di tablet pada jaringan lokal tepercaya, jalankan `corepack pnpm dev --host 0.0.0.0` dan buka IP komputer dengan port yang dicetak Vite.
 
 ## Konfigurasi lingkungan
 
-| Pemakaian | Lokasi | Nama awal yang perlu dicocokkan dengan kode |
-| --- | --- | --- |
-| Frontend lokal | `.env.local` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
-| Frontend preview atau production | Variabel build Cloudflare Workers | Variabel publik yang sama dengan nilai sesuai lingkungan |
-| Edge Functions lokal | File privat yang diteruskan ke CLI dengan `--env-file` | Nama kredensial sesuai fungsi |
-| Edge Functions di cloud | Secrets proyek Supabase | Contoh `SHOPEE_PARTNER_KEY`, `TIKTOK_APP_SECRET` |
+| Pemakaian               | Lokasi                                                 | Variabel                                             |
+| ----------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| Frontend lokal          | `.env.local`                                           | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| Build Production        | GitHub Actions Secrets                                 | Kedua variabel Vite dengan nilai Supabase Production |
+| Edge Functions lokal    | File privat yang diteruskan ke CLI dengan `--env-file` | Nama kredensial sesuai fungsi                        |
+| Edge Functions di cloud | Secrets proyek Supabase                                | Contoh `SHOPEE_PARTNER_KEY`, `TIKTOK_APP_SECRET`     |
 
 Nilai `VITE_*` masuk ke hasil build yang dapat dibaca browser. Simpan kunci istimewa Supabase, secret marketplace, dan token toko di backend. Commit file contoh dengan placeholder saja. [Panduan variabel Vite](https://vite.dev/guide/env-and-mode)
 
 ## Build dan deployment
 
-- Untuk aplikasi Vite dengan konfigurasi standar, gunakan `pnpm build` dan sajikan `dist` melalui Workers Static Assets. Cocokkan perintah dan output dengan `package.json` serta konfigurasi Vite. Uji login, refresh URL rute internal, dan pemasangan PWA pada preview HTTPS. [Konfigurasi build Cloudflare Workers](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
-- Tinjau migrasi, Edge Functions, Auth, dan Cron pada lingkungan pengembangan sebelum deployment production. Tentukan urutan rilis yang menjaga kompatibilitas frontend dengan skema dan fungsi.
-
-## Status dokumen
-
-Panduan ini disusun dari konteks perencanaan FineSheet dan arahan tim. Repository aplikasi belum diperiksa. Nama variabel, skrip, jalur folder, lingkungan deployment, dan contoh entitas perlu dicocokkan saat dokumen dipasang. Jika file di path yang sama sudah ada, gabungkan isinya melalui review Git sebelum menggantinya.
+- Workflow GitHub Actions membangun frontend dengan `corepack pnpm build` dari `main` dan menerbitkan `dist` ke Cloudflare Pages. Uji login, refresh URL rute internal, dan pemasangan PWA melalui preview HTTPS. [Workflow deployment](.github/workflows/deploy-pages.yml)
+- Deploy Edge Functions, terapkan migrasi, atau ubah pengaturan Auth dan Cron secara terpisah sesuai perubahan dan setelah disetujui. Uji di Development dan tentukan urutan rilis agar frontend tetap kompatibel dengan skema dan fungsi. [Pengembangan Supabase](supabase/README.md)
