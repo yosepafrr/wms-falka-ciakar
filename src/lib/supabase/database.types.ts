@@ -371,6 +371,29 @@ export type Database = {
         Args: { p_claim_id: string; p_event_id: string; p_reason: string };
         Returns: undefined;
       };
+      get_order_group_counts: {
+        Args: { p_warehouse_only?: boolean };
+        Returns: { status_group: string; total: number }[];
+      };
+      get_order_list: {
+        Args: {
+          p_before_id?: string;
+          p_before_ordered_at?: string;
+          p_group?: string;
+          p_warehouse_only?: boolean;
+        };
+        Returns: {
+          external_order_id: string;
+          id: string;
+          items: Json;
+          ordered_at: string;
+          packed_at: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          source_status: string;
+          status_group: string;
+          store_name: string;
+        }[];
+      };
       get_packed_orders: {
         Args: { p_offset?: number };
         Returns: {

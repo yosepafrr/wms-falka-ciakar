@@ -28,6 +28,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-019](#wms-019--antrian-packing)                          | Antrian packing                          | Dalam pengerjaan                                                 | WMS-018 dan WMS-017                       |
 | [WMS-020](#wms-020--portal-seller)                            | Portal seller                            | Selesai                                                          | WMS-019                                   |
 | [WMS-021](#wms-021--antrian-produksi)                         | Antrian produksi                         | Selesai                                                          | WMS-019                                   |
+| [WMS-022](#wms-022--kelompok-status-daftar-pesanan)           | Kelompok status Daftar Pesanan           | Dalam pengerjaan                                                 | ADR-014                                   |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -185,11 +186,15 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 
 ### WMS-016 — Pesanan masuk mulai dari Perlu Dikirim
 
+> Catatan 21 Desember 2026: menurut ADR-014, pesanan **Belum dibayar** kini tampil di Daftar Pesanan dalam kelompok sendiri. Kriteria pertama di bawah perlu ditinjau ulang oleh Yoseo.
+
 - [ ] Pesanan pertama kali tampil di Daftar Pesanan ketika mencapai status **Perlu Dikirim**. Pesanan **Belum Dibayar** tidak tampil di daftar.
 - [ ] Setelah pesanan masuk daftar, tampilkan status terbarunya. Penanganan tampilan pesanan batal mengikuti WMS-005.
 - [ ] Verifikasi transisi **Belum Dibayar → Perlu Dikirim** untuk Shopee dan TikTok Shop. Konfirmasi penanganan jika status pertama yang diterima WMS sudah melewati **Perlu Dikirim**.
 
 ### WMS-017 — Normalisasi status pengiriman
+
+> Catatan 21 Desember 2026: WMS-022 menerapkan pemetaan awal status ke kelompok Daftar Pesanan sesuai ADR-014. Gunakan pemetaan itu sebagai dasar label di detail pesanan.
 
 - [ ] Tampilkan label bahasa Indonesia yang konsisten untuk status Shopee dan TikTok Shop di Daftar Pesanan dan detail pesanan. Label awal mencakup **Belum Dibayar**, **Perlu Dikirim**, **Dikirim**, dan **Batal**.
 - [ ] Pertahankan status asli marketplace untuk penelusuran. Sepakati padanan status lain, status asing, pembatalan, dan retur berdasarkan [BR-03](BUSINESS_RULES.md).
@@ -240,3 +245,14 @@ Fase 4. Pesanan yang tidak tertutup stok rak atau finishing otomatis masuk antri
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Development. Siklus diuji dengan akun Super Admin pada pesanan TikTok `587635833191958309`: pesanan masuk **Antrian potong** 1 pcs, lalu dicatat potong, masuk **Antrian jahit** sesuai pesanan, mulai jahit, setor ke finishing, dan masuk rak. Antrian packing menampilkan tahap **Dijahit** dan **Finishing**, lalu **Siap dipacking**. Stok rak dikembalikan ke 0 dengan catatan `Uji WMS-021`.
 - [x] Portal seller menampilkan tahap produksi. Diuji dengan akun seller pada 21 Desember 2026.
 - [x] Pada 21 Desember 2026, `supabase/tests/production-queue.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
+
+### WMS-022 — Kelompok status Daftar Pesanan
+
+Daftar Pesanan dikelompokkan menjadi **Belum dibayar**, **Siap dikirim**, **Sudah dipacking**, **Dikirim**, **Selesai**, **Dibatalkan**, **Gagal kirim**, **Pengembalian**, dan **Lainnya** dari status asli marketplace. Lihat [ADR-014](DECISIONS.md#adr-014--kelompok-status-daftar-pesanan).
+
+- [x] Migrasi `20261221140000_order_status_groups.sql` menambahkan `wms_private.order_status_group`, RPC `get_order_list`, dan `get_order_group_counts`. Seller tidak dapat membacanya.
+- [x] Daftar Pesanan menampilkan tombol kelompok beserta jumlahnya, label kelompok di setiap pesanan, status asli marketplace, dan filter **SKU diproses**.
+- [x] `supabase/tests/order-status-groups.sql` dan seluruh tes lain lulus pada stack lokal. `pnpm typecheck` dan `pnpm lint` lulus.
+- [x] Pada 21 Desember 2026, migrasi diterapkan ke Development dan diperiksa di 768 × 1024 dan 1024 × 768: 12 pesanan, 5 Siap dikirim, dan 7 Dibatalkan.
+- [ ] Tinjauan Yoseo atas perubahan WMS-016 dan WMS-017.
+- [ ] Tugas lanjutan: isi kelompok Gagal kirim dan Pengembalian dari Return API Shopee dan TikTok Shop setelah izin API dicek di toko sandbox.

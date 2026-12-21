@@ -17,6 +17,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 | ADR-011 | Ditetapkan | Stok tersedia = stok rak + stok finishing − stok yang sudah dicadangkan pesanan. Pesanan mencadangkan stok begitu dibayar, dengan prinsip siapa cepat dia dapat lintas toko. Stok fisik rak baru berkurang saat paket dipacking. Lihat [ADR-011](#adr-011--stok-tersedia-dan-cadangan-pesanan). | Seller melihat angka yang masih bisa dijual. Opname tetap menghitung barang fisik di rak. Stok finishing bernilai 0 sampai alur produksi (Fase 4) tersedia. Menutup BR-06 dan bagian alokasi stok di ADR-007. |
 | ADR-012 | Ditetapkan | Seller adalah akun WMS yang memiliki satu atau lebih toko marketplace terhubung. Seller hanya melihat pesanan dari tokonya sendiri dan stok tersedia gudang. Lihat [ADR-012](#adr-012--akun-seller-pemilik-toko).                                                                               | Menambah role `seller` dan relasi kepemilikan toko. Seller tidak bisa mencatat stok atau melihat toko lain.                                                                                                   |
 | ADR-013 | Ditetapkan | Seller memasang semua produk sebagai tersedia di tokonya. Pesanan yang tidak tertutup stok rak atau finishing otomatis masuk antrian produksi: potong (digabung per SKU), jahit (per pesanan sesuai prioritas), finishing, lalu rak. Lihat [ADR-013](#adr-013--antrian-produksi-otomatis).      | Kekurangan stok tidak membatasi penjualan, tetapi menjadi pekerjaan produksi. Stok finishing dari ADR-011 kini terisi. Menutup BR-05 untuk tahap awal.                                                        |
+| ADR-014 | Ditetapkan | Daftar Pesanan dikelompokkan dari status asli Shopee dan TikTok Shop: Belum dibayar, Siap dikirim, Sudah dipacking, Dikirim, Selesai, Dibatalkan, Gagal kirim, Pengembalian, dan Lainnya. Lihat [ADR-014](#adr-014--kelompok-status-daftar-pesanan).                                            | Mengubah WMS-016 karena pesanan Belum dibayar ikut tampil. Menjawab sebagian BR-03.                                                                                                                           |
 
 ### ADR-011 — Stok tersedia dan cadangan pesanan
 
@@ -52,6 +53,26 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
   - Pesanan batal sebelum dipotong otomatis hilang dari antrian potong. Potongan milik pesanan batal yang belum dijahit hilang dari antrian jahit dan dialihkan ke pesanan lain dengan SKU yang sama. Potongan tanpa pesanan ditampilkan terpisah.
 - Dampak: antrian dihitung ulang setiap kali dibaca dari pesanan, stok rak, dan saldo tiap tahap produksi, sehingga pembatalan tidak perlu diproses manual. Seller melihat tahap pesanannya: **Antrian potong**, **Menunggu dijahit**, **Dijahit**, **Finishing**, **Siap dipacking**, atau **Sudah dipacking**.
 - Contoh: rak 1, finishing 0, dijahit 2, dipotong 0 untuk SKU A. Pesanan X (2 pcs, terlama), Y (2 pcs), dan Z (3 pcs). X: 1 dari rak dan 1 dari dijahit. Y: 1 dari dijahit dan 1 antrian potong. Z: 3 antrian potong. Antrian potong SKU A = 4 pcs. Jika Y batal, 1 pcs yang sedang dijahit untuk Y beralih ke Z, dan antrian potong menjadi 2 pcs.
+
+### ADR-014 — Kelompok status Daftar Pesanan
+
+- Tanggal: 2026-12-21.
+- Status: Ditetapkan oleh Rifal. Perlu ditinjau Yoseo karena menyentuh WMS-016 dan WMS-017.
+- Keputusan: status disimpan apa adanya dari API marketplace dan dikelompokkan oleh `wms_private.order_status_group`.
+
+| Kelompok        | Shopee                                          | TikTok Shop                                                                     |
+| --------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| Belum dibayar   | UNPAID                                          | UNPAID, ON_HOLD                                                                 |
+| Siap dikirim    | READY_TO_SHIP, PROCESSED yang belum dipacking   | AWAITING_SHIPMENT, PARTIALLY_SHIPPING, AWAITING_COLLECTION yang belum dipacking |
+| Sudah dipacking | Status Siap dikirim yang sudah dipacking di WMS | Status Siap dikirim yang sudah dipacking di WMS                                 |
+| Dikirim         | SHIPPED, TO_CONFIRM_RECEIVE                     | IN_TRANSIT                                                                      |
+| Selesai         | COMPLETED                                       | DELIVERED, COMPLETED                                                            |
+| Dibatalkan      | IN_CANCEL, CANCELLED                            | CANCELLED                                                                       |
+| Gagal kirim     | RETRY_SHIP                                      | Belum ada status order                                                          |
+| Pengembalian    | TO_RETURN                                       | Belum ada status order                                                          |
+| Lainnya         | Status yang belum dikenal                       | Status yang belum dikenal                                                       |
+
+- Dampak: pesanan Belum dibayar tampil di Daftar Pesanan, berbeda dengan rencana WMS-016. Status asli tetap ditampilkan untuk penelusuran. Gagal kirim dan pengembalian TikTok Shop, serta retur Shopee di luar TO_RETURN, menunggu integrasi Return API sebagai tugas lanjutan.
 
 ## Format entri baru
 

@@ -4,6 +4,7 @@ import { ImageIcon, PackageOpen } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { cn } from '@/lib/utils';
 
 const pageSize = 20;
 const number = new Intl.NumberFormat('id-ID');
@@ -30,6 +31,35 @@ const cursorSchema = z.object({
 });
 type OrderCursor = z.infer<typeof cursorSchema>;
 
+/** Kelompok status dari status asli Shopee dan TikTok Shop (ADR-014). */
+const orderGroups = [
+  { value: 'all', label: 'Semua' },
+  { value: 'unpaid', label: 'Belum dibayar' },
+  { value: 'ready', label: 'Siap dikirim' },
+  { value: 'packed', label: 'Sudah dipacking' },
+  { value: 'shipped', label: 'Dikirim' },
+  { value: 'completed', label: 'Selesai' },
+  { value: 'cancelled', label: 'Dibatalkan' },
+  { value: 'failed', label: 'Gagal kirim' },
+  { value: 'returned', label: 'Pengembalian' },
+  { value: 'other', label: 'Lainnya' },
+] as const;
+type OrderGroup = (typeof orderGroups)[number]['value'];
+const groupLabels: Record<string, string> = Object.fromEntries(
+  orderGroups.map((group) => [group.value, group.label]),
+);
+const groupTone: Record<string, string> = {
+  unpaid: 'bg-muted text-muted-foreground',
+  ready: 'bg-accent text-accent-foreground',
+  packed: 'bg-success text-success-foreground',
+  shipped: 'bg-accent text-accent-foreground',
+  completed: 'bg-success text-success-foreground',
+  cancelled: 'bg-danger text-danger-foreground',
+  failed: 'bg-danger text-danger-foreground',
+  returned: 'bg-danger text-danger-foreground',
+  other: 'bg-muted text-muted-foreground',
+};
+
 function OrderItemThumbnail({ imageUrl }: { imageUrl?: string | null }) {
   const [failed, setFailed] = useState(false);
 
@@ -55,45 +85,20 @@ function OrderItemThumbnail({ imageUrl }: { imageUrl?: string | null }) {
 }
 
 async function getOrders(
+  group: OrderGroup,
   cursor: OrderCursor | null,
   forProcessing: boolean,
   signal: AbortSignal,
 ) {
-  if (forProcessing) {
-    const { data, error } = await getSupabaseClient()
-      .rpc(
-        'get_warehouse_orders',
-        cursor
-          ? {
-              p_before_ordered_at: cursor.ordered_at,
-              p_before_id: cursor.id,
-            }
-          : {},
-      )
-      .abortSignal(signal);
-    if (error) throw new Error('Could not read warehouse orders.');
-    return data.map((order) => ({
-      ...order,
-      items: itemsSchema.parse(order.items),
-      marketplace_stores: { display_name: order.store_name },
-    }));
-  }
-  let request = getSupabaseClient()
-    .from('orders')
-    .select(
-      'id, external_order_id, ordered_at, source_status, items, marketplace_stores(platform, display_name)',
-    )
-    .order('ordered_at', { ascending: false })
-    .order('id', { ascending: false })
-    .limit(pageSize + 1)
+  const { data, error } = await getSupabaseClient()
+    .rpc('get_order_list', {
+      p_group: group,
+      p_warehouse_only: forProcessing,
+      ...(cursor
+        ? { p_before_ordered_at: cursor.ordered_at, p_before_id: cursor.id }
+        : {}),
+    })
     .abortSignal(signal);
-  if (cursor) {
-    const { ordered_at, id } = cursor;
-    request = request.or(
-      `ordered_at.lt.${ordered_at},and(ordered_at.eq.${ordered_at},id.lt.${id})`,
-    );
-  }
-  const { data, error } = await request;
   if (error) throw new Error('Could not read marketplace orders.');
   return data.map((order) => ({
     ...order,
@@ -101,15 +106,33 @@ async function getOrders(
   }));
 }
 
+async function getGroupCounts(forProcessing: boolean, signal: AbortSignal) {
+  const { data, error } = await getSupabaseClient()
+    .rpc('get_order_group_counts', { p_warehouse_only: forProcessing })
+    .abortSignal(signal);
+  if (error) throw new Error('Could not read order counts.');
+  return new Map(data.map((row) => [row.status_group, row.total]));
+}
+
 export function OrderList() {
+  const [group, setGroup] = useState<OrderGroup>('all');
   const [forProcessing, setForProcessing] = useState(false);
   const [cursors, setCursors] = useState<(OrderCursor | null)[]>([null]);
   const cursor = cursors.at(-1) ?? null;
   const ordersQuery = useQuery({
-    queryKey: ['marketplace-orders', forProcessing, cursor],
-    queryFn: ({ signal }) => getOrders(cursor, forProcessing, signal),
+    queryKey: ['marketplace-orders', group, forProcessing, cursor],
+    queryFn: ({ signal }) => getOrders(group, cursor, forProcessing, signal),
     refetchInterval: 15_000,
   });
+  const countsQuery = useQuery({
+    queryKey: ['marketplace-order-counts', forProcessing],
+    queryFn: ({ signal }) => getGroupCounts(forProcessing, signal),
+    refetchInterval: 15_000,
+  });
+  const counts = countsQuery.data;
+  const total = counts
+    ? [...counts.values()].reduce((sum, value) => sum + value, 0)
+    : undefined;
   const current = ordersQuery.data?.slice(0, pageSize) ?? [];
   const hasNext = (ordersQuery.data?.length ?? 0) > pageSize;
 
@@ -148,6 +171,34 @@ export function OrderList() {
           ))}
         </div>
       </div>
+      <nav
+        aria-label="Kelompok status pesanan"
+        className="flex flex-wrap gap-2 border-b px-5 py-3 sm:px-6"
+      >
+        {orderGroups.map((option) => {
+          const count =
+            option.value === 'all' ? total : (counts?.get(option.value) ?? 0);
+          return (
+            <Button
+              key={option.value}
+              type="button"
+              variant={group === option.value ? 'default' : 'outline'}
+              aria-pressed={group === option.value}
+              onClick={() => {
+                setGroup(option.value);
+                setCursors([null]);
+              }}
+            >
+              {option.label}
+              {count !== undefined && (
+                <span className="rounded-full bg-background/20 px-1.5 text-xs tabular-nums">
+                  {number.format(count)}
+                </span>
+              )}
+            </Button>
+          );
+        })}
+      </nav>
       {ordersQuery.isPending && (
         <p role="status" className="p-5 text-sm text-muted-foreground">
           Memuat pesanan…
@@ -173,9 +224,11 @@ export function OrderList() {
             <PackageOpen aria-hidden className="size-6" />
           </div>
           <p className="text-sm text-muted-foreground">
-            {forProcessing
-              ? 'Belum ada pesanan dengan SKU yang aktif untuk diproses.'
-              : 'Belum ada data pesanan.'}
+            {group !== 'all'
+              ? `Tidak ada pesanan di kelompok ${groupLabels[group]}.`
+              : forProcessing
+                ? 'Belum ada pesanan dengan SKU yang aktif untuk diproses.'
+                : 'Belum ada data pesanan.'}
           </p>
         </div>
       )}
@@ -189,10 +242,19 @@ export function OrderList() {
                     {order.external_order_id}
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    <span>{order.marketplace_stores.display_name}</span>
+                    <span>{order.store_name}</span>
                     <time dateTime={order.ordered_at}>
                       {orderDate.format(new Date(order.ordered_at))}
                     </time>
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                        groupTone[order.status_group] ??
+                          'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      {groupLabels[order.status_group] ?? 'Lainnya'}
+                    </span>
                     <span>
                       Status marketplace{' '}
                       <strong className="font-medium text-foreground">
