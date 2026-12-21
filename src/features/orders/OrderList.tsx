@@ -43,7 +43,11 @@ const itemsSchema = z.array(
 const tabs = [
   { value: 'all', label: 'Semua', groups: [] },
   { value: 'unpaid', label: 'Belum Bayar', groups: ['unpaid'] },
-  { value: 'to_ship', label: 'Perlu Dikirim', groups: ['ready', 'packed'] },
+  {
+    value: 'to_ship',
+    label: 'Perlu Dikirim',
+    groups: ['ready', 'arranged', 'packed'],
+  },
   { value: 'shipped', label: 'Dikirim', groups: ['shipped'] },
   { value: 'completed', label: 'Selesai', groups: ['completed'] },
   { value: 'failed', label: 'Pengantaran Gagal', groups: ['failed'] },
@@ -56,7 +60,8 @@ type Tab = (typeof tabs)[number]['value'];
 const processedOptions = [
   { value: 'all', label: 'Semua', group: null },
   { value: 'pending', label: 'Perlu Diproses', group: 'ready' },
-  { value: 'done', label: 'Telah Diproses', group: 'packed' },
+  { value: 'done', label: 'Telah Diproses', group: 'arranged' },
+  { value: 'packed', label: 'Sudah Dipacking', group: 'packed' },
 ] as const;
 type Processed = (typeof processedOptions)[number]['value'];
 
@@ -75,7 +80,8 @@ type Sort = (typeof sortOptions)[number]['value'];
 
 const groupLabels: Record<string, string> = {
   unpaid: 'Belum Bayar',
-  ready: 'Perlu Dikirim',
+  ready: 'Perlu Diproses',
+  arranged: 'Telah Diproses',
   packed: 'Sudah Dipacking',
   shipped: 'Dikirim',
   completed: 'Selesai',
@@ -87,6 +93,7 @@ const groupLabels: Record<string, string> = {
 const groupTone: Record<string, string> = {
   unpaid: 'bg-muted text-muted-foreground',
   ready: 'bg-accent text-accent-foreground',
+  arranged: 'bg-accent text-accent-foreground',
   packed: 'bg-success text-success-foreground',
   shipped: 'bg-accent text-accent-foreground',
   completed: 'bg-success text-success-foreground',
@@ -393,7 +400,10 @@ export function OrderList() {
   const activeTab = tabs.find((option) => option.value === tab) ?? tabs[0];
   const activeTotal =
     tab === 'to_ship' && processed !== 'all'
-      ? countOf([processed === 'pending' ? 'ready' : 'packed'])
+      ? countOf([
+          processedOptions.find((option) => option.value === processed)
+            ?.group ?? 'ready',
+        ])
       : countOf(activeTab.groups);
   const visibleTabs = tabs.filter(
     (option) =>
@@ -528,7 +538,9 @@ export function OrderList() {
                     {option.label}
                     <span className="rounded-md bg-background/20 px-1.5 text-xs tabular-nums">
                       {countOf(
-                        option.group ? [option.group] : ['ready', 'packed'],
+                        option.group
+                          ? [option.group]
+                          : ['ready', 'arranged', 'packed'],
                       ) ?? ''}
                     </span>
                   </Button>

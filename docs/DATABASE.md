@@ -40,7 +40,7 @@ Sesuai ADR-012, `store_sellers` menautkan toko ke akun ber-role `seller`. Hanya 
 
 ### Kelompok status pesanan
 
-Sesuai ADR-014, `wms_private.order_status_group(platform, status, packed)` memetakan status asli Shopee dan TikTok Shop ke kelompok Daftar Pesanan. `get_order_list(p_tab, p_processed, p_platform, p_store_id, p_search, p_warehouse_only, p_sort, p_offset)` mengembalikan maksimal 21 pesanan per halaman. Tab `to_ship` menggabungkan kelompok `ready` dan `packed`, dan `p_processed` memilih `pending` atau `done`. Pencarian mencocokkan ID pesanan atau isi barang. `get_order_group_counts(p_platform, p_store_id, p_search, p_warehouse_only)` mengembalikan jumlah per kelompok dengan filter yang sama. Keduanya hanya untuk Admin Gudang, Owner, dan Super Admin. Tes: `supabase/tests/order-status-groups.sql`.
+Sesuai ADR-014, `wms_private.order_status_group(platform, status, packed)` memetakan status asli Shopee dan TikTok Shop ke kelompok Daftar Pesanan. `get_order_list(p_tab, p_processed, p_platform, p_store_id, p_search, p_warehouse_only, p_sort, p_offset)` mengembalikan maksimal 21 pesanan per halaman. Tab `to_ship` menggabungkan kelompok `ready` (belum atur pengiriman), `arranged` (sudah atur pengiriman), dan `packed`. `p_processed` memilih `pending`, `done`, atau `packed`. Pencarian mencocokkan ID pesanan atau isi barang. `get_order_group_counts(p_platform, p_store_id, p_search, p_warehouse_only)` mengembalikan jumlah per kelompok dengan filter yang sama. Keduanya hanya untuk Admin Gudang, Owner, dan Super Admin. Tes: `supabase/tests/order-status-groups.sql`.
 
 ### Produksi
 

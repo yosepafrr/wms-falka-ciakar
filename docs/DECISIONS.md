@@ -60,18 +60,20 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 - Status: Ditetapkan oleh Rifal. Perlu ditinjau Yoseo karena menyentuh WMS-016 dan WMS-017.
 - Keputusan: status disimpan apa adanya dari API marketplace dan dikelompokkan oleh `wms_private.order_status_group`.
 
-| Kelompok        | Shopee                                          | TikTok Shop                                                                     |
-| --------------- | ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| Belum dibayar   | UNPAID                                          | UNPAID, ON_HOLD                                                                 |
-| Siap dikirim    | READY_TO_SHIP, PROCESSED yang belum dipacking   | AWAITING_SHIPMENT, PARTIALLY_SHIPPING, AWAITING_COLLECTION yang belum dipacking |
-| Sudah dipacking | Status Siap dikirim yang sudah dipacking di WMS | Status Siap dikirim yang sudah dipacking di WMS                                 |
-| Dikirim         | SHIPPED, TO_CONFIRM_RECEIVE                     | IN_TRANSIT                                                                      |
-| Selesai         | COMPLETED                                       | DELIVERED, COMPLETED                                                            |
-| Dibatalkan      | IN_CANCEL, CANCELLED                            | CANCELLED                                                                       |
-| Gagal kirim     | RETRY_SHIP                                      | Belum ada status order                                                          |
-| Pengembalian    | TO_RETURN                                       | Belum ada status order                                                          |
-| Lainnya         | Status yang belum dikenal                       | Status yang belum dikenal                                                       |
+| Kelompok                        | Shopee                                                                  | TikTok Shop                                                  |
+| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Belum dibayar                   | UNPAID                                                                  | UNPAID, ON_HOLD                                              |
+| Perlu Dikirim · Perlu Diproses  | READY_TO_SHIP yang belum dipacking                                      | AWAITING_SHIPMENT yang belum dipacking                       |
+| Perlu Dikirim · Telah Diproses  | PROCESSED yang belum dipacking (pengiriman sudah diatur dan punya resi) | AWAITING_COLLECTION, PARTIALLY_SHIPPING yang belum dipacking |
+| Perlu Dikirim · Sudah Dipacking | Status Perlu Dikirim yang sudah dipacking di WMS                        | Status Perlu Dikirim yang sudah dipacking di WMS             |
+| Dikirim                         | SHIPPED, TO_CONFIRM_RECEIVE                                             | IN_TRANSIT                                                   |
+| Selesai                         | COMPLETED                                                               | DELIVERED, COMPLETED                                         |
+| Dibatalkan                      | IN_CANCEL, CANCELLED                                                    | CANCELLED                                                    |
+| Gagal kirim                     | RETRY_SHIP                                                              | Belum ada status order                                       |
+| Pengembalian                    | TO_RETURN                                                               | Belum ada status order                                       |
+| Lainnya                         | Status yang belum dikenal                                               | Status yang belum dikenal                                    |
 
+- Tab Perlu Dikirim dibagi Perlu Diproses, Telah Diproses, dan Sudah Dipacking (diputuskan Rifal, 21 Desember 2026). Resi tidak dibaca langsung. Status marketplace di atas baru muncul setelah pengiriman diatur. Pesanan yang dipacking sebelum pengiriman diatur juga masuk Sudah Dipacking.
 - Dampak: pesanan Belum dibayar tampil di Daftar Pesanan, berbeda dengan rencana WMS-016. Status asli tetap ditampilkan untuk penelusuran. Gagal kirim dan pengembalian TikTok Shop, serta retur Shopee di luar TO_RETURN, menunggu integrasi Return API sebagai tugas lanjutan.
 
 ## Format entri baru
