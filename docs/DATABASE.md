@@ -36,7 +36,7 @@ Sesuai ADR-011, pesanan yang sudah dibayar dan menunggu dikirim (`wms_private.is
 
 ### Portal seller
 
-Sesuai ADR-012, `store_sellers` menautkan toko ke akun ber-role `seller`. Hanya Super Admin yang mengubahnya melalui `set_store_seller`. Seller membaca data melalui `get_seller_orders`, `get_seller_summary`, dan `get_seller_stock`, yang hanya memuat pesanan dari toko miliknya serta angka stok tersedia. Tes: `supabase/tests/seller-portal.sql`.
+Sesuai ADR-012, `store_sellers` menautkan toko ke akun ber-role `seller`. Hanya Super Admin yang mengubahnya melalui `set_store_seller`. Seller membaca data melalui `get_seller_orders`, `get_seller_summary`, dan `get_seller_stock`, yang hanya memuat pesanan dari toko miliknya serta angka stok tersedia. Pesanan tanpa SKU gudang berstatus `not_warehouse` dan tidak dihitung sebagai menunggu packing. Tes: `supabase/tests/seller-portal.sql`.
 
 ### Produksi
 

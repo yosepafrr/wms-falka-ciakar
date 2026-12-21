@@ -37,7 +37,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 - Tanggal: 2026-12-21.
 - Status: Ditetapkan oleh Rifal.
 - Keputusan: satu akun seller dapat memiliki satu atau lebih toko marketplace yang sudah terhubung. Super Admin menetapkan role Seller dan toko miliknya.
-- Dampak: seller membuka portal berisi stok tersedia per SKU dan pesanan tokonya, lengkap dengan status packing (**Menunggu packing** atau **Sudah dipacking**). Seller tidak melihat HPP, riwayat mutasi, pembeli toko lain, atau menu admin.
+- Dampak: seller membuka portal berisi stok tersedia per SKU dan pesanan tokonya, lengkap dengan status packing (**Menunggu packing** atau **Sudah dipacking**). Pesanan yang tidak berisi satu pun SKU gudang tampil sebagai **Tidak diproses gudang** dan tidak dihitung sebagai menunggu packing (diputuskan Rifal, 21 Desember 2026). Seller tidak melihat HPP, riwayat mutasi, pembeli toko lain, atau menu admin.
 
 ### ADR-013 — Antrian produksi otomatis
 

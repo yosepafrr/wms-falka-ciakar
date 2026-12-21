@@ -22,7 +22,8 @@ insert into public.master_products (sku, display_name, process_in_warehouse) val
 insert into public.orders (id, store_id, external_order_id, ordered_at, source_status, source_updated_at, items) values
   ('f1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000001', 'seller-1-wait', now() - interval '1 hour', 'READY_TO_SHIP', now(), '[{"sku":"SLR-A","product":"A","quantity":2}]'),
   ('f1000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001', 'seller-1-pack', now() - interval '2 hours', 'READY_TO_SHIP', now(), '[{"sku":"SLR-A","product":"A","quantity":1}]'),
-  ('f1000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000002', 'seller-2-wait', now(), 'AWAITING_SHIPMENT', now(), '[{"sku":"SLR-A","product":"A","quantity":5}]');
+  ('f1000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000002', 'seller-2-wait', now(), 'AWAITING_SHIPMENT', now(), '[{"sku":"SLR-A","product":"A","quantity":5}]'),
+  ('f1000000-0000-4000-8000-000000000004', 'e1000000-0000-4000-8000-000000000001', 'seller-1-outside', now() - interval '3 hours', 'READY_TO_SHIP', now(), '[{"sku":"BUKAN-GUDANG","product":"B","quantity":1}]');
 
 set local role authenticated;
 
@@ -77,6 +78,10 @@ begin
   end if;
   if (select production_stage from public.get_seller_orders('waiting')) is distinct from 'ready' then
     raise exception 'Older seller order is not ready to pack';
+  end if;
+  if (select packing_status from public.get_seller_orders('all') where external_order_id = 'seller-1-outside')
+      is distinct from 'not_warehouse' then
+    raise exception 'Order without warehouse products is not marked separately';
   end if;
   if (select row(waiting_orders, packed_orders, store_count) from public.get_seller_summary()) <> row(1, 1, 1) then
     raise exception 'Seller summary is wrong';

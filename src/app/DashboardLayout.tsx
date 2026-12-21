@@ -52,7 +52,7 @@ const navigation = [
 ];
 
 const sellerNavigation = [
-  { to: '/seller', label: 'Pesanan Toko Saya', Icon: ClipboardList },
+  { to: '/seller', label: 'Pesanan Saya', Icon: ClipboardList },
   { to: '/seller/stock', label: 'Stok Tersedia', Icon: Warehouse },
 ];
 

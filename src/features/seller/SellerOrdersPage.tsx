@@ -172,7 +172,8 @@ export function SellerOrdersPage() {
                           'bg-success text-success-foreground',
                         order.packing_status === 'waiting' &&
                           'bg-accent text-accent-foreground',
-                        order.packing_status === 'other' &&
+                        (order.packing_status === 'other' ||
+                          order.packing_status === 'not_warehouse') &&
                           'bg-muted text-muted-foreground',
                       )}
                     >
@@ -183,9 +184,17 @@ export function SellerOrdersPage() {
                             order.production_stage !== 'ready'
                             ? `Produksi: ${productionStageLabel(order.production_stage)}`
                             : 'Menunggu packing'
-                          : `Status ${order.source_status}`}
+                          : order.packing_status === 'not_warehouse'
+                            ? 'Tidak diproses gudang'
+                            : `Status ${order.source_status}`}
                     </span>
                   </div>
+                  {order.packing_status === 'not_warehouse' && (
+                    <p className="text-sm text-muted-foreground">
+                      Pesanan ini tidak berisi produk yang diproses gudang Falka
+                      Ciakar, jadi tidak masuk antrian packing gudang.
+                    </p>
+                  )}
                   {order.packing_status === 'packed' && order.packed_at && (
                     <p className="text-sm text-muted-foreground">
                       Dipacking {stockDate.format(new Date(order.packed_at))}

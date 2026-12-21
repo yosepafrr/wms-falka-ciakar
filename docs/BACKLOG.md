@@ -227,7 +227,7 @@ Fase 3. Seller memiliki satu toko atau lebih dan hanya melihat pesanan dari toko
 - [x] Halaman **Pesanan Toko Saya** (`/seller`) dan **Stok Tersedia** (`/seller/stock`) untuk seller, serta **Kelola Seller** (`/sellers`) untuk Super Admin. Seller diarahkan keluar dari halaman gudang.
 - [x] Migrasi diterapkan ke Development pada 21 Desember 2026. Halaman Kelola Seller memuat tiga toko Development.
 - [x] Pada 21 Desember 2026, akun seller uji dibuat di Development dan ditautkan ke toko TTs Devshop1 melalui Kelola Pengguna dan Kelola Seller. Seller hanya melihat tiga pesanan toko tersebut, ringkasan 3 menunggu packing dan 1 toko, tahap **Antrian potong** pada pesanan yang kurang stok, serta Stok Tersedia `kmj-htm-s` **Habis**. Halaman `/production` dan `/stock` mengarahkan seller kembali ke `/seller`, sedangkan `/sellers` menampilkan akses ditolak.
-- [ ] Putuskan tampilan pesanan yang seluruh barangnya bukan SKU gudang. Saat ini seller melihatnya sebagai **Menunggu packing**, padahal pesanan itu tidak muncul di antrian packing gudang.
+- [x] Pesanan yang tidak berisi SKU gudang tampil sebagai **Tidak diproses gudang** dan tidak dihitung di ringkasan menunggu packing. Migrasi `20261221130000_seller_not_warehouse_status.sql` lulus tes lokal, diterapkan ke Development pada 21 Desember 2026, dan dicek dengan akun seller di 768 × 1024 dan 1024 × 768.
 - [x] Pada 21 Desember 2026, `supabase/tests/seller-portal.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
 
 ### WMS-021 — Antrian produksi
