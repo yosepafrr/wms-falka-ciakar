@@ -13,6 +13,7 @@ import {
   Package,
   Store,
   Users,
+  Warehouse,
   X,
 } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router';
@@ -38,6 +39,7 @@ import { ThemeToggle } from './ThemeToggle';
 const navigation = [
   { to: '/', label: 'Dasbor', Icon: LayoutDashboard },
   { to: '/orders', label: 'Daftar Pesanan', Icon: ClipboardList },
+  { to: '/stock', label: 'Stok Gudang', Icon: Warehouse },
   { to: '/marketplace-stores', label: 'Toko Marketplace', Icon: Store },
   { to: '/products', label: 'Kelola Produk', Icon: Package },
   { to: '/users', label: 'Kelola Pengguna', Icon: Users },
@@ -81,7 +83,7 @@ function DashboardNavigation({
     <nav aria-label="Navigasi utama" className="space-y-1 px-2.5 py-5">
       {navigation
         .filter(({ to }) => {
-          if (to === '/orders') return true;
+          if (to === '/orders' || to === '/stock') return true;
           if (to === '/users') return role === 'super_admin';
           return hasManagementAccess(role);
         })

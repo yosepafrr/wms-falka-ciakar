@@ -183,6 +183,50 @@ export type Database = {
         };
         Relationships: [];
       };
+      stock_levels: {
+        Row: { on_hand: number; sku: string; updated_at: string };
+        ComputedFields: never;
+        Insert: { on_hand?: number; sku: string; updated_at?: string };
+        Update: { on_hand?: number; sku?: string; updated_at?: string };
+        Relationships: [];
+      };
+      stock_movements: {
+        Row: {
+          balance_after: number;
+          counted_quantity: number | null;
+          id: string;
+          kind: Database['public']['Enums']['stock_movement_kind'];
+          note: string | null;
+          quantity_delta: number;
+          recorded_at: string;
+          recorded_by: string;
+          sku: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          balance_after: number;
+          counted_quantity?: number | null;
+          id?: string;
+          kind: Database['public']['Enums']['stock_movement_kind'];
+          note?: string | null;
+          quantity_delta: number;
+          recorded_at?: string;
+          recorded_by: string;
+          sku: string;
+        };
+        Update: {
+          balance_after?: number;
+          counted_quantity?: number | null;
+          id?: string;
+          kind?: Database['public']['Enums']['stock_movement_kind'];
+          note?: string | null;
+          quantity_delta?: number;
+          recorded_at?: string;
+          recorded_by?: string;
+          sku?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -273,6 +317,33 @@ export type Database = {
         Args: { p_claim_id: string; p_event_id: string; p_reason: string };
         Returns: undefined;
       };
+      get_stock_levels: {
+        Args: { p_offset?: number; p_search?: string };
+        Returns: {
+          display_name: string;
+          image_url: string | null;
+          on_hand: number;
+          sku: string;
+          updated_at: string | null;
+        }[];
+      };
+      get_stock_movements: {
+        Args: {
+          p_before_id?: string;
+          p_before_recorded_at?: string;
+          p_sku: string;
+        };
+        Returns: {
+          balance_after: number;
+          counted_quantity: number | null;
+          id: string;
+          kind: Database['public']['Enums']['stock_movement_kind'];
+          note: string | null;
+          quantity_delta: number;
+          recorded_at: string;
+          recorded_by_name: string | null;
+        }[];
+      };
       get_warehouse_orders: {
         Args: { p_before_id?: string; p_before_ordered_at?: string };
         Returns: {
@@ -295,6 +366,15 @@ export type Database = {
           has_password: boolean;
           has_google: boolean;
         }[];
+      };
+      record_stock_movement: {
+        Args: {
+          p_kind: Database['public']['Enums']['stock_movement_kind'];
+          p_note?: string;
+          p_quantity: number;
+          p_sku: string;
+        };
+        Returns: { movement_id: string; stock_on_hand: number }[];
       };
       rotate_marketplace_tokens: {
         Args: {
@@ -322,6 +402,7 @@ export type Database = {
     Enums: {
       marketplace_platform: 'shopee' | 'tiktok';
       profile_role: 'warehouse_admin' | 'owner' | 'guest' | 'super_admin';
+      stock_movement_kind: 'receipt' | 'issue' | 'count';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -451,6 +532,7 @@ export const Constants = {
     Enums: {
       marketplace_platform: ['shopee', 'tiktok'],
       profile_role: ['warehouse_admin', 'owner', 'guest', 'super_admin'],
+      stock_movement_kind: ['receipt', 'issue', 'count'],
     },
   },
 } as const;

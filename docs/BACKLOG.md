@@ -24,6 +24,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-015](#wms-015--tarik-pesanan-manual)                     | Tarik pesanan manual                     | Dalam pengerjaan                                                 | Otorisasi toko dan worker pesanan         |
 | [WMS-016](#wms-016--pesanan-masuk-mulai-dari-perlu-dikirim)   | Pesanan masuk mulai dari Perlu Dikirim   | Direncanakan                                                     | WMS-017                                   |
 | [WMS-017](#wms-017--normalisasi-status-pengiriman)            | Normalisasi status pengiriman            | Direncanakan                                                     | BR-03 dan status Shopee serta TikTok Shop |
+| [WMS-018](#wms-018--stok-gudang-per-sku)                      | Stok gudang per SKU                      | Dalam pengerjaan                                                 | Produk Master dan BR-04                   |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -190,3 +191,15 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 - [ ] Tampilkan label bahasa Indonesia yang konsisten untuk status Shopee dan TikTok Shop di Daftar Pesanan dan detail pesanan. Label awal mencakup **Belum Dibayar**, **Perlu Dikirim**, **Dikirim**, dan **Batal**.
 - [ ] Pertahankan status asli marketplace untuk penelusuran. Sepakati padanan status lain, status asing, pembatalan, dan retur berdasarkan [BR-03](BUSINESS_RULES.md).
 - [ ] Verifikasi pemetaan menggunakan contoh status dari kedua marketplace, termasuk status yang belum dikenal.
+
+### WMS-018 — Stok gudang per SKU
+
+Fase 1 dari peta jalan stok, packing, portal seller, dan produksi. Gudang mencatat stok barang jadi di rak per SKU Produk Master melalui buku mutasi. Saldo hanya berubah lewat catatan **Masuk**, **Keluar**, atau **Opname**, sehingga setiap angka bisa ditelusuri asalnya. Lihat [panduan database](DATABASE.md#stok-gudang).
+
+- [x] Migrasi `20261221090000_warehouse_stock.sql` membuat `stock_levels`, `stock_movements`, dan RPC `get_stock_levels`, `get_stock_movements`, serta `record_stock_movement`. Tabel tidak bisa dibaca atau diubah langsung dari browser. Stok tidak boleh negatif dan opname mencatat hasil hitung beserta selisihnya.
+- [x] Halaman **Stok Gudang** (`/stock`) untuk Admin Gudang, Owner, dan Super Admin berisi pencarian SKU atau nama, saldo di rak, panel catat mutasi, dan riwayat bertahap. SKU tanpa catatan tampil sebagai **Belum dicatat**, bukan nol.
+- [x] `pnpm typecheck` dan `pnpm lint` lulus. Pada 21 Desember 2026, tampilan diuji di 768 × 1024 dan 1024 × 768 dengan API tiruan, dalam mode terang dan gelap. Cakupan uji meliputi daftar, panel, penolakan keluar melebihi stok, opname dengan selisih −3, riwayat, dan pengembalian fokus ke tombol pemicu.
+- [x] Pada 21 Desember 2026, migrasi diterapkan ke Supabase Development dan tipe hasil `supabase gen types` cocok dengan `database.types.ts`. Uji dengan akun Super Admin pada SKU `kmj-htm-s` berhasil mencatat Masuk 5, menolak Keluar 10, dan mencatat Opname. Saldo akhir dikembalikan ke 0. Catatan uji ditandai `Uji WMS-018`, termasuk satu koreksi salah input yang tetap tersimpan di riwayat. Pengujian ini juga menemukan bahwa jumlah terbawa saat jenis catatan diganti. Form kini mengosongkan jumlah ketika jenis catatan berubah.
+- [ ] Jalankan `supabase/tests/warehouse-stock.sql` pada stack lokal. Tes belum dijalankan karena Docker tidak tersedia di mesin developer. Tes ini tidak dijalankan di Development sesuai [panduan Supabase](../supabase/README.md).
+- [ ] Uji halaman di Development dengan akun Admin Gudang dan Owner. Pengujian sejauh ini baru memakai akun Super Admin.
+- [ ] Putuskan BR-06 sebelum stok dipakai oleh packing (WMS berikutnya) atau ditampilkan ke seller.

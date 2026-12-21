@@ -18,6 +18,18 @@ Kelola Pengguna menampilkan tiga indikator dari `list_wms_users`. Email berarti 
 
 `wms_private.catalog_sync_jobs` menyimpan antrean berdasarkan toko dan target produk. Target kosong memindai listing secara bertahap dan menambahkan pekerjaan detail. Permintaan yang masih aktif memakai satu pekerjaan per target. Worker katalog dan pesanan berbagi penguncian saat mengambil pekerjaan untuk menghindari rotasi token bersamaan.
 
+## Stok gudang
+
+`stock_levels` menyimpan saldo barang jadi di rak per SKU Produk Master. `stock_movements` adalah buku mutasi yang hanya bertambah. Setiap baris mencatat jenis (`receipt` untuk Masuk, `issue` untuk Keluar, `count` untuk Opname), perubahan jumlah, hasil hitung untuk opname, saldo sesudahnya, catatan, pencatat, dan waktu. Koreksi dilakukan dengan catatan baru, bukan dengan mengubah riwayat.
+
+Kedua tabel memakai RLS tanpa grant untuk browser. Akses hanya melalui RPC `security definer` yang memeriksa role Admin Gudang, Owner, atau Super Admin:
+
+- `get_stock_levels(p_search, p_offset)` mengembalikan SKU yang diproses gudang atau yang masih memiliki stok, beserta saldonya. Maksimal 51 baris per halaman.
+- `get_stock_movements(p_sku, p_before_recorded_at, p_before_id)` mengembalikan riwayat terbaru dengan kursor. Maksimal 21 baris per halaman.
+- `record_stock_movement(p_sku, p_kind, p_quantity, p_note)` mengunci baris saldo, menghitung selisih, menolak saldo negatif, lalu menulis mutasi dan saldo dalam satu transaksi.
+
+Tes kebijakan tersedia di `supabase/tests/warehouse-stock.sql`. Arti stok tersedia untuk seller dan reservasi pesanan menunggu BR-06.
+
 ## Model konseptual
 
 Tahap integrasi menambahkan `marketplace_stores` dan `orders` untuk dasbor. Rincian barang tersimpan sebagai snapshot JSONB pada pesanan. Skema privat `wms_private` memuat antrean event, state otorisasi, dan token terenkripsi. Lihat [konfigurasi dan verifikasi marketplace](MARKETPLACE.md).

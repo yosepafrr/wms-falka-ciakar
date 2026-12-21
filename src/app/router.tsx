@@ -33,6 +33,13 @@ export const router = createBrowserRouter([
                 })),
               },
               {
+                path: 'stock',
+                Component: lazy(async () => ({
+                  default: (await import('@/features/stock/StockPage'))
+                    .StockPage,
+                })),
+              },
+              {
                 element: <RequireManagement />,
                 children: [
                   {
