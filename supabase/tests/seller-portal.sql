@@ -75,8 +75,8 @@ begin
     or (select external_order_id from public.get_seller_orders('packed')) <> 'seller-1-pack' then
     raise exception 'Seller packing status filter is wrong';
   end if;
-  if (select short_quantity from public.get_seller_orders('waiting')) <> 0 then
-    raise exception 'Older seller order is reported short';
+  if (select production_stage from public.get_seller_orders('waiting')) is distinct from 'ready' then
+    raise exception 'Older seller order is not ready to pack';
   end if;
   if (select row(waiting_orders, packed_orders, store_count) from public.get_seller_summary()) <> row(1, 1, 1) then
     raise exception 'Seller summary is wrong';
@@ -93,8 +93,8 @@ $$;
 set local request.jwt.claim.sub = 'd1000000-0000-4000-8000-000000000002';
 do $$
 begin
-  if (select short_quantity from public.get_seller_orders('waiting')) <> 2 then
-    raise exception 'Newer order from another store is not short first come first served';
+  if (select production_stage from public.get_seller_orders('waiting')) is distinct from 'queue' then
+    raise exception 'Newer order from another store is not queued for production first come first served';
   end if;
 end;
 $$;

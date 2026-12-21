@@ -36,6 +36,8 @@ Untuk menguji pendaftaran, pilih **Daftar akun** di halaman masuk. Buka email ko
 - Buat file migrasi dengan `corepack pnpm exec supabase migration new nama_perubahan`. Simpan semua perubahan skema melalui file dalam `supabase/migrations/`.
 - Untuk menerapkan ulang migrasi dan `supabase/seed.sql`, jalankan `corepack pnpm exec supabase db reset` pada stack lokal. Perintah ini menghapus data lokal, termasuk akun uji. Buat ulang akun melalui Studio jika perlu.
 - Jalankan `corepack pnpm db:test` pada stack lokal. Tes membuat tiga akun sementara dan memeriksa penolakan bagi peran anonim, pembacaan profil sendiri, isolasi antar akun, serta penolakan penambahan dan perubahan profil oleh pengguna. Transaksi tes dibatalkan pada akhir eksekusi.
+- `supabase db query --file` menolak file berisi banyak perintah. Jalankan file tes lain dengan `psql` di container database lokal, misalnya `Get-Content supabase/tests/production-queue.sql -Raw | docker exec -i supabase_db_wms-falka-ciakar psql -U postgres -v ON_ERROR_STOP=1`. Kode keluar selain 0 berarti tes gagal.
+- Jika `supabase start` gagal mengunduh image `postgrest` dengan versi dari proyek tertaut, ganti nama `supabase/.temp/rest-version` lalu ulangi. Folder `.temp` tidak masuk Git.
 - Setelah perubahan skema, perbarui `src/lib/supabase/database.types.ts` dengan hasil CLI. Jalankan blok berikut di PowerShell dari akar proyek. Berkas lama hanya ditimpa jika pembuatan tipe berhasil.
 
   ```powershell

@@ -68,7 +68,9 @@ begin
   if (select row(rak, finishing, sewing) from public.get_production_board() where sku = 'PRD-A') <> row(3, 0, 0) then
     raise exception 'Finishing does not move goods to the shelf';
   end if;
-  if (select kind from public.get_stock_movements('PRD-A') order by recorded_at desc, id desc limit 1) <> 'finish' then
+  if not exists (
+    select 1 from public.get_stock_movements('PRD-A') m where m.kind = 'finish' and m.quantity_delta = 2
+  ) then
     raise exception 'Finished goods are not recorded in the stock history';
   end if;
   -- Rak 3: X (2) siap, Z mendapat 1 dari rak dan 2 antrian potong.
