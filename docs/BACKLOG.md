@@ -226,7 +226,8 @@ Fase 3. Seller memiliki satu toko atau lebih dan hanya melihat pesanan dari toko
 - [x] Migrasi `20261221110000_seller_role.sql` dan `20261221110100_seller_portal.sql` menambahkan role `seller`, `store_sellers`, dan RPC portal seller.
 - [x] Halaman **Pesanan Toko Saya** (`/seller`) dan **Stok Tersedia** (`/seller/stock`) untuk seller, serta **Kelola Seller** (`/sellers`) untuk Super Admin. Seller diarahkan keluar dari halaman gudang.
 - [x] Migrasi diterapkan ke Development pada 21 Desember 2026. Halaman Kelola Seller memuat tiga toko Development.
-- [ ] Buat akun seller uji di Development, tautkan ke toko, lalu uji isolasi data antartoko.
+- [x] Pada 21 Desember 2026, akun seller uji dibuat di Development dan ditautkan ke toko TTs Devshop1 melalui Kelola Pengguna dan Kelola Seller. Seller hanya melihat tiga pesanan toko tersebut, ringkasan 3 menunggu packing dan 1 toko, tahap **Antrian potong** pada pesanan yang kurang stok, serta Stok Tersedia `kmj-htm-s` **Habis**. Halaman `/production` dan `/stock` mengarahkan seller kembali ke `/seller`, sedangkan `/sellers` menampilkan akses ditolak.
+- [ ] Putuskan tampilan pesanan yang seluruh barangnya bukan SKU gudang. Saat ini seller melihatnya sebagai **Menunggu packing**, padahal pesanan itu tidak muncul di antrian packing gudang.
 - [x] Pada 21 Desember 2026, `supabase/tests/seller-portal.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
 
 ### WMS-021 — Antrian produksi
@@ -237,5 +238,5 @@ Fase 4. Pesanan yang tidak tertutup stok rak atau finishing otomatis masuk antri
 - [x] Halaman **Produksi** (`/production`) dengan tab **Antrian potong**, **Antrian jahit**, **Sedang dijahit**, dan **Finishing**. Potongan tanpa pesanan ditampilkan terpisah.
 - [x] Antrian packing dan portal seller menampilkan tahap produksi setiap pesanan.
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Development. Siklus diuji dengan akun Super Admin pada pesanan TikTok `587635833191958309`: pesanan masuk **Antrian potong** 1 pcs, lalu dicatat potong, masuk **Antrian jahit** sesuai pesanan, mulai jahit, setor ke finishing, dan masuk rak. Antrian packing menampilkan tahap **Dijahit** dan **Finishing**, lalu **Siap dipacking**. Stok rak dikembalikan ke 0 dengan catatan `Uji WMS-021`.
-- [ ] Uji tampilan tahap produksi di portal seller dengan akun seller.
+- [x] Portal seller menampilkan tahap produksi. Diuji dengan akun seller pada 21 Desember 2026.
 - [x] Pada 21 Desember 2026, `supabase/tests/production-queue.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
