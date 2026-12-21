@@ -7,8 +7,13 @@ export const roleLabels: Record<ProfileRole, string> = {
   warehouse_admin: 'Admin Gudang',
   owner: 'Owner',
   super_admin: 'Super Admin',
+  seller: 'Seller',
 };
 
 export function hasManagementAccess(role: ProfileRole) {
   return role === 'owner' || role === 'super_admin';
+}
+
+export function hasWarehouseAccess(role: ProfileRole) {
+  return role === 'warehouse_admin' || hasManagementAccess(role);
 }

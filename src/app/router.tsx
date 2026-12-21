@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { createBrowserRouter, Outlet } from 'react-router';
 import { RequireProfile } from '@/features/auth/RequireProfile';
 import { RequireManagement } from '@/features/auth/RequireManagement';
+import { RequireSeller, RequireWarehouse } from '@/features/auth/RequireRole';
 import { LoadingState } from './LoadingState';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
 
@@ -26,18 +27,59 @@ export const router = createBrowserRouter([
                 })),
               },
               {
-                path: 'orders',
-                Component: lazy(async () => ({
-                  default: (await import('@/features/orders/OrdersPage'))
-                    .OrdersPage,
-                })),
+                element: <RequireWarehouse />,
+                children: [
+                  {
+                    path: 'orders',
+                    Component: lazy(async () => ({
+                      default: (await import('@/features/orders/OrdersPage'))
+                        .OrdersPage,
+                    })),
+                  },
+                  {
+                    path: 'packing',
+                    Component: lazy(async () => ({
+                      default: (await import('@/features/packing/PackingPage'))
+                        .PackingPage,
+                    })),
+                  },
+                  {
+                    path: 'production',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/production/ProductionPage')
+                      ).ProductionPage,
+                    })),
+                  },
+                  {
+                    path: 'stock',
+                    Component: lazy(async () => ({
+                      default: (await import('@/features/stock/StockPage'))
+                        .StockPage,
+                    })),
+                  },
+                ],
               },
               {
-                path: 'stock',
-                Component: lazy(async () => ({
-                  default: (await import('@/features/stock/StockPage'))
-                    .StockPage,
-                })),
+                element: <RequireSeller />,
+                children: [
+                  {
+                    path: 'seller',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/seller/SellerOrdersPage')
+                      ).SellerOrdersPage,
+                    })),
+                  },
+                  {
+                    path: 'seller/stock',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/seller/SellerStockPage')
+                      ).SellerStockPage,
+                    })),
+                  },
+                ],
               },
               {
                 element: <RequireManagement />,
@@ -71,6 +113,14 @@ export const router = createBrowserRouter([
               {
                 element: <RequireManagement superAdminOnly />,
                 children: [
+                  {
+                    path: 'sellers',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/seller/SellerStoresPage')
+                      ).SellerStoresPage,
+                    })),
+                  },
                   {
                     path: 'users',
                     Component: lazy(async () => ({

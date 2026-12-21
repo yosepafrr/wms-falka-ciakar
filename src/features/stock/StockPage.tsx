@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ProductPhoto } from '@/features/products/ProductPhoto';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { cn } from '@/lib/utils';
 import { StockSheet, type StockItem } from './StockSheet';
 import { stockDate, stockNumber } from './stock-format';
 
@@ -40,8 +41,8 @@ export function StockPage() {
           Stok Gudang
         </h1>
         <p className="text-sm text-muted-foreground">
-          Jumlah barang jadi di rak per SKU Produk Master. Catat barang masuk,
-          keluar, atau hasil opname agar angkanya sesuai kondisi rak.
+          Di rak adalah barang fisik. Dipesan adalah pesanan sudah dibayar yang
+          belum dipacking. Tersedia adalah angka yang masih bisa dijual seller.
         </p>
       </div>
       <form
@@ -111,27 +112,37 @@ export function StockPage() {
                   </p>
                 )}
               </div>
-              {item.updated_at ? (
-                <p className="min-w-20 text-right">
-                  <span
-                    className={
-                      item.on_hand > 0
-                        ? 'block text-2xl font-semibold tabular-nums'
-                        : 'block text-2xl font-semibold text-danger-foreground tabular-nums'
-                    }
+              <dl className="grid grid-cols-3 gap-4 text-right">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Di rak</dt>
+                  <dd className="text-lg font-semibold tabular-nums">
+                    {item.updated_at ? (
+                      stockNumber.format(item.on_hand)
+                    ) : (
+                      <span className="text-sm font-normal text-muted-foreground">
+                        Belum dicatat
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Dipesan</dt>
+                  <dd className="text-lg font-semibold tabular-nums">
+                    {stockNumber.format(item.reserved)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Tersedia</dt>
+                  <dd
+                    className={cn(
+                      'text-2xl font-semibold tabular-nums',
+                      item.available <= 0 && 'text-danger-foreground',
+                    )}
                   >
-                    {stockNumber.format(item.on_hand)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    pcs di rak
-                  </span>
-                </p>
-              ) : (
-                <p className="min-w-20 text-right text-sm text-muted-foreground">
-                  Belum dicatat
-                  <span className="block text-xs">Lakukan opname</span>
-                </p>
-              )}
+                    {stockNumber.format(item.available)}
+                  </dd>
+                </div>
+              </dl>
               <Button
                 type="button"
                 variant="outline"

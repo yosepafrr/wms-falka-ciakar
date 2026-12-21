@@ -28,7 +28,21 @@ Kedua tabel memakai RLS tanpa grant untuk browser. Akses hanya melalui RPC `secu
 - `get_stock_movements(p_sku, p_before_recorded_at, p_before_id)` mengembalikan riwayat terbaru dengan kursor. Maksimal 21 baris per halaman.
 - `record_stock_movement(p_sku, p_kind, p_quantity, p_note)` mengunci baris saldo, menghitung selisih, menolak saldo negatif, lalu menulis mutasi dan saldo dalam satu transaksi.
 
-Tes kebijakan tersedia di `supabase/tests/warehouse-stock.sql`. Arti stok tersedia untuk seller dan reservasi pesanan menunggu BR-06.
+Tes kebijakan tersedia di `supabase/tests/warehouse-stock.sql`.
+
+### Cadangan dan packing
+
+Sesuai ADR-011, pesanan yang sudah dibayar dan menunggu dikirim (`wms_private.is_awaiting_packing`) mencadangkan stok tetapi belum mengurangi rak. **Tersedia = rak + finishing − cadangan.** `order_packings` mencatat pesanan yang sudah dipacking. `pack_order(order_id)` mengurangi rak dengan mutasi `pack` yang menyimpan `order_id`, dan menolak bila stok rak tidak cukup setelah pesanan yang lebih lama. `unpack_order(order_id)` mengembalikan stok dengan mutasi `unpack`. `get_packing_queue` dan `get_packed_orders` menampilkan antrian dari pesanan terlama. Tes: `supabase/tests/order-packing.sql`.
+
+### Portal seller
+
+Sesuai ADR-012, `store_sellers` menautkan toko ke akun ber-role `seller`. Hanya Super Admin yang mengubahnya melalui `set_store_seller`. Seller membaca data melalui `get_seller_orders`, `get_seller_summary`, dan `get_seller_stock`, yang hanya memuat pesanan dari toko miliknya serta angka stok tersedia. Tes: `supabase/tests/seller-portal.sql`.
+
+### Produksi
+
+Sesuai ADR-013, `production_levels` menyimpan saldo per SKU di tahap `cut` (sudah dipotong, menunggu dijahit), `sewing`, dan `finishing`. `production_movements` mencatat setiap perpindahan tahap. `record_production(p_sku, p_action, p_quantity)` menerima aksi `cut`, `start_sewing`, `finish_sewing`, dan `finish`. Aksi `finish` menambah rak dengan mutasi stok `finish`.
+
+Antrian tidak disimpan. `wms_private.pipeline_allocation()` menghitungnya setiap kali dibaca: setiap baris pesanan dipenuhi berurutan dari pesanan terlama dari rak, finishing, dijahit, dan dipotong, lalu sisanya menjadi kebutuhan potong. Karena itu, pesanan batal otomatis keluar dari antrian dan potongannya beralih ke pesanan berikutnya. `get_production_board` meringkas per SKU, sedangkan `get_sewing_queue` mengurutkan potongan per pesanan. Tes: `supabase/tests/production-queue.sql`.
 
 ## Model konseptual
 

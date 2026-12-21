@@ -8,9 +8,12 @@ import {
 import {
   ChevronLeft,
   ClipboardList,
+  Handshake,
   LayoutDashboard,
   Menu,
   Package,
+  PackageCheck,
+  Scissors,
   Store,
   Users,
   Warehouse,
@@ -39,10 +42,18 @@ import { ThemeToggle } from './ThemeToggle';
 const navigation = [
   { to: '/', label: 'Dasbor', Icon: LayoutDashboard },
   { to: '/orders', label: 'Daftar Pesanan', Icon: ClipboardList },
+  { to: '/packing', label: 'Antrian Packing', Icon: PackageCheck },
+  { to: '/production', label: 'Produksi', Icon: Scissors },
   { to: '/stock', label: 'Stok Gudang', Icon: Warehouse },
   { to: '/marketplace-stores', label: 'Toko Marketplace', Icon: Store },
   { to: '/products', label: 'Kelola Produk', Icon: Package },
+  { to: '/sellers', label: 'Kelola Seller', Icon: Handshake },
   { to: '/users', label: 'Kelola Pengguna', Icon: Users },
+];
+
+const sellerNavigation = [
+  { to: '/seller', label: 'Pesanan Toko Saya', Icon: ClipboardList },
+  { to: '/seller/stock', label: 'Stok Tersedia', Icon: Warehouse },
 ];
 
 const sidebarPreferenceKey = 'wms:sidebar';
@@ -81,10 +92,13 @@ function DashboardNavigation({
 }) {
   return (
     <nav aria-label="Navigasi utama" className="space-y-1 px-2.5 py-5">
-      {navigation
+      {(role === 'seller' ? sellerNavigation : navigation)
         .filter(({ to }) => {
-          if (to === '/orders' || to === '/stock') return true;
-          if (to === '/users') return role === 'super_admin';
+          if (role === 'seller') return true;
+          if (['/orders', '/packing', '/production', '/stock'].includes(to))
+            return true;
+          if (to === '/users' || to === '/sellers')
+            return role === 'super_admin';
           return hasManagementAccess(role);
         })
         .map(({ to, label, Icon }) => (

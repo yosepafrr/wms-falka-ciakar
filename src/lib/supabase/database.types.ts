@@ -161,6 +161,50 @@ export type Database = {
           },
         ];
       };
+      order_packings: {
+        Row: { order_id: string; packed_at: string; packed_by: string };
+        ComputedFields: never;
+        Insert: { order_id: string; packed_at?: string; packed_by: string };
+        Update: { order_id?: string; packed_at?: string; packed_by?: string };
+        Relationships: [];
+      };
+      production_levels: {
+        Row: {
+          quantity: number;
+          sku: string;
+          stage: Database['public']['Enums']['production_stage'];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          quantity?: number;
+          sku: string;
+          stage: Database['public']['Enums']['production_stage'];
+          updated_at?: string;
+        };
+        Update: {
+          quantity?: number;
+          sku?: string;
+          stage?: Database['public']['Enums']['production_stage'];
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      production_movements: {
+        Row: {
+          from_stage: Database['public']['Enums']['production_stage'] | null;
+          id: string;
+          quantity: number;
+          recorded_at: string;
+          recorded_by: string;
+          sku: string;
+          to_stage: Database['public']['Enums']['production_stage'] | null;
+        };
+        ComputedFields: never;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -183,6 +227,13 @@ export type Database = {
         };
         Relationships: [];
       };
+      store_sellers: {
+        Row: { assigned_at: string; seller_id: string; store_id: string };
+        ComputedFields: never;
+        Insert: { assigned_at?: string; seller_id: string; store_id: string };
+        Update: { assigned_at?: string; seller_id?: string; store_id?: string };
+        Relationships: [];
+      };
       stock_levels: {
         Row: { on_hand: number; sku: string; updated_at: string };
         ComputedFields: never;
@@ -197,6 +248,7 @@ export type Database = {
           id: string;
           kind: Database['public']['Enums']['stock_movement_kind'];
           note: string | null;
+          order_id: string | null;
           quantity_delta: number;
           recorded_at: string;
           recorded_by: string;
@@ -209,6 +261,7 @@ export type Database = {
           id?: string;
           kind: Database['public']['Enums']['stock_movement_kind'];
           note?: string | null;
+          order_id?: string | null;
           quantity_delta: number;
           recorded_at?: string;
           recorded_by: string;
@@ -220,6 +273,7 @@ export type Database = {
           id?: string;
           kind?: Database['public']['Enums']['stock_movement_kind'];
           note?: string | null;
+          order_id?: string | null;
           quantity_delta?: number;
           recorded_at?: string;
           recorded_by?: string;
@@ -317,12 +371,102 @@ export type Database = {
         Args: { p_claim_id: string; p_event_id: string; p_reason: string };
         Returns: undefined;
       };
+      get_packed_orders: {
+        Args: { p_offset?: number };
+        Returns: {
+          external_order_id: string;
+          id: string;
+          items: Json;
+          packed_at: string;
+          packed_by_name: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          source_status: string;
+          store_name: string;
+        }[];
+      };
+      get_packing_queue: {
+        Args: { p_offset?: number };
+        Returns: {
+          external_order_id: string;
+          id: string;
+          items: Json;
+          ordered_at: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          short_quantity: number;
+          source_status: string;
+          store_name: string;
+        }[];
+      };
+      get_production_board: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cut: number;
+          demand: number;
+          display_name: string;
+          finishing: number;
+          image_url: string | null;
+          rak: number;
+          sewing: number;
+          sku: string;
+          surplus_cut: number;
+          to_cut: number;
+        }[];
+      };
+      get_seller_orders: {
+        Args: { p_offset?: number; p_view?: string };
+        Returns: {
+          external_order_id: string;
+          id: string;
+          items: Json;
+          ordered_at: string;
+          packed_at: string | null;
+          packing_status: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          production_stage: string | null;
+          source_status: string;
+          store_name: string;
+        }[];
+      };
+      get_seller_stock: {
+        Args: { p_offset?: number; p_search?: string };
+        Returns: {
+          available: number;
+          display_name: string;
+          image_url: string | null;
+          sku: string;
+        }[];
+      };
+      get_seller_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          packed_orders: number;
+          store_count: number;
+          waiting_orders: number;
+        }[];
+      };
+      get_sewing_queue: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          external_order_id: string;
+          image_url: string | null;
+          order_id: string;
+          ordered_at: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          product: string;
+          quantity: number;
+          sku: string;
+          store_name: string;
+          variant: string | null;
+        }[];
+      };
       get_stock_levels: {
         Args: { p_offset?: number; p_search?: string };
         Returns: {
+          available: number;
           display_name: string;
           image_url: string | null;
           on_hand: number;
+          reserved: number;
           sku: string;
           updated_at: string | null;
         }[];
@@ -342,6 +486,7 @@ export type Database = {
           quantity_delta: number;
           recorded_at: string;
           recorded_by_name: string | null;
+          external_order_id: string | null;
         }[];
       };
       get_warehouse_orders: {
@@ -367,6 +512,32 @@ export type Database = {
           has_google: boolean;
         }[];
       };
+      list_seller_accounts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string | null;
+          email: string | null;
+          id: string;
+        }[];
+      };
+      list_store_sellers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          external_shop_id: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          seller_id: string | null;
+          store_id: string;
+        }[];
+      };
+      pack_order: {
+        Args: { p_order_id: string };
+        Returns: undefined;
+      };
+      record_production: {
+        Args: { p_action: string; p_quantity: number; p_sku: string };
+        Returns: undefined;
+      };
       record_stock_movement: {
         Args: {
           p_kind: Database['public']['Enums']['stock_movement_kind'];
@@ -375,6 +546,14 @@ export type Database = {
           p_sku: string;
         };
         Returns: { movement_id: string; stock_on_hand: number }[];
+      };
+      set_store_seller: {
+        Args: { p_seller_id?: string; p_store_id: string };
+        Returns: undefined;
+      };
+      unpack_order: {
+        Args: { p_order_id: string };
+        Returns: undefined;
       };
       rotate_marketplace_tokens: {
         Args: {
@@ -401,8 +580,11 @@ export type Database = {
     };
     Enums: {
       marketplace_platform: 'shopee' | 'tiktok';
-      profile_role: 'warehouse_admin' | 'owner' | 'guest' | 'super_admin';
-      stock_movement_kind: 'receipt' | 'issue' | 'count';
+      profile_role:
+        'warehouse_admin' | 'owner' | 'guest' | 'super_admin' | 'seller';
+      production_stage: 'cut' | 'sewing' | 'finishing';
+      stock_movement_kind:
+        'receipt' | 'issue' | 'count' | 'pack' | 'unpack' | 'finish';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -531,8 +713,22 @@ export const Constants = {
   public: {
     Enums: {
       marketplace_platform: ['shopee', 'tiktok'],
-      profile_role: ['warehouse_admin', 'owner', 'guest', 'super_admin'],
-      stock_movement_kind: ['receipt', 'issue', 'count'],
+      profile_role: [
+        'warehouse_admin',
+        'owner',
+        'guest',
+        'super_admin',
+        'seller',
+      ],
+      production_stage: ['cut', 'sewing', 'finishing'],
+      stock_movement_kind: [
+        'receipt',
+        'issue',
+        'count',
+        'pack',
+        'unpack',
+        'finish',
+      ],
     },
   },
 } as const;

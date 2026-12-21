@@ -25,7 +25,8 @@ const marketplaces = [
 ];
 
 export function DashboardPage() {
-  const showConnections = hasManagementAccess(useOutletContext<Profile>().role);
+  const { role } = useOutletContext<Profile>();
+  const showConnections = hasManagementAccess(role);
   const stores = useQuery({
     enabled: showConnections,
     queryKey: ['marketplace-stores'],
@@ -39,7 +40,8 @@ export function DashboardPage() {
     },
   });
 
-  if (!showConnections) return <Navigate replace to="/orders" />;
+  if (!showConnections)
+    return <Navigate replace to={role === 'seller' ? '/seller' : '/orders'} />;
 
   return (
     <div className="space-y-8">

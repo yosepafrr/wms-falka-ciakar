@@ -14,7 +14,8 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/database.types';
 import { stockDate, stockNumber } from './stock-format';
 
-type Kind = Database['public']['Enums']['stock_movement_kind'];
+type MovementKind = Database['public']['Enums']['stock_movement_kind'];
+type Kind = Extract<MovementKind, 'receipt' | 'issue' | 'count'>;
 export type StockItem = { sku: string; display_name: string; on_hand: number };
 type Movement =
   Database['public']['Functions']['get_stock_movements']['Returns'][number];
@@ -39,10 +40,13 @@ const kinds: { value: Kind; label: string; hint: string; field: string }[] = [
     field: 'Jumlah hasil hitung (pcs)',
   },
 ];
-const kindLabels: Record<Kind, string> = {
+const kindLabels: Record<MovementKind, string> = {
   receipt: 'Masuk',
   issue: 'Keluar',
   count: 'Opname',
+  pack: 'Packing',
+  unpack: 'Batal packing',
+  finish: 'Selesai finishing',
 };
 const formSchema = z.object({
   quantity: z.coerce
@@ -254,6 +258,11 @@ function MovementHistory({ sku }: { sku: string }) {
               {row.kind === 'count' && row.counted_quantity !== null && (
                 <p className="text-muted-foreground">
                   Hasil hitung {stockNumber.format(row.counted_quantity)} pcs
+                </p>
+              )}
+              {row.external_order_id && (
+                <p className="wrap-anywhere text-muted-foreground">
+                  Pesanan {row.external_order_id}
                 </p>
               )}
               {row.note && <p className="wrap-anywhere">{row.note}</p>}

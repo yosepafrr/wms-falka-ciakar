@@ -25,6 +25,9 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-016](#wms-016--pesanan-masuk-mulai-dari-perlu-dikirim)   | Pesanan masuk mulai dari Perlu Dikirim   | Direncanakan                                                     | WMS-017                                   |
 | [WMS-017](#wms-017--normalisasi-status-pengiriman)            | Normalisasi status pengiriman            | Direncanakan                                                     | BR-03 dan status Shopee serta TikTok Shop |
 | [WMS-018](#wms-018--stok-gudang-per-sku)                      | Stok gudang per SKU                      | Dalam pengerjaan                                                 | Produk Master dan BR-04                   |
+| [WMS-019](#wms-019--antrian-packing)                          | Antrian packing                          | Dalam pengerjaan                                                 | WMS-018 dan WMS-017                       |
+| [WMS-020](#wms-020--portal-seller)                            | Portal seller                            | Dalam pengerjaan                                                 | WMS-019                                   |
+| [WMS-021](#wms-021--antrian-produksi)                         | Antrian produksi                         | Dalam pengerjaan                                                 | WMS-019                                   |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -202,4 +205,37 @@ Fase 1 dari peta jalan stok, packing, portal seller, dan produksi. Gudang mencat
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Supabase Development dan tipe hasil `supabase gen types` cocok dengan `database.types.ts`. Uji dengan akun Super Admin pada SKU `kmj-htm-s` berhasil mencatat Masuk 5, menolak Keluar 10, dan mencatat Opname. Saldo akhir dikembalikan ke 0. Catatan uji ditandai `Uji WMS-018`, termasuk satu koreksi salah input yang tetap tersimpan di riwayat. Pengujian ini juga menemukan bahwa jumlah terbawa saat jenis catatan diganti. Form kini mengosongkan jumlah ketika jenis catatan berubah.
 - [ ] Jalankan `supabase/tests/warehouse-stock.sql` pada stack lokal. Tes belum dijalankan karena Docker tidak tersedia di mesin developer. Tes ini tidak dijalankan di Development sesuai [panduan Supabase](../supabase/README.md).
 - [ ] Uji halaman di Development dengan akun Admin Gudang dan Owner. Pengujian sejauh ini baru memakai akun Super Admin.
-- [ ] Putuskan BR-06 sebelum stok dipakai oleh packing (WMS berikutnya) atau ditampilkan ke seller.
+- [x] BR-06 diputuskan pada 21 Desember 2026 sebagai ADR-011.
+
+### WMS-019 — Antrian packing
+
+Fase 2. Admin gudang melihat pesanan yang sudah dibayar dan menunggu dikirim, diurutkan dari yang terlama, lalu menandainya sudah dipacking. Packing mengurangi stok rak. Lihat [ADR-011](DECISIONS.md#adr-011--stok-tersedia-dan-cadangan-pesanan) dan [panduan database](DATABASE.md#cadangan-dan-packing).
+
+- [x] Migrasi `20261221100000_stock_packing_kinds.sql` dan `20261221100100_order_packing.sql` menambahkan cadangan pesanan, `order_packings`, `pack_order`, dan `unpack_order`.
+- [x] Halaman **Antrian Packing** (`/packing`) dengan tab **Menunggu packing** dan **Sudah dipacking**. Pesanan yang belum tertutup stok rak menampilkan kekurangan dan tahap produksinya, dan tombol packing nonaktif.
+- [x] Stok Gudang menampilkan **Di rak**, **Dipesan**, dan **Tersedia**.
+- [x] Pada 21 Desember 2026, migrasi diterapkan ke Development. Siklus diuji dengan akun Super Admin pada pesanan TikTok `587635833191958309`: Masuk 1, pesanan berubah menjadi **Siap dipacking**, ditandai sudah dipacking, packing dibatalkan, lalu stok dikembalikan ke 0. Riwayat stok mencatat Packing −1 dan Batal packing +1 dengan nomor pesanan.
+- [ ] Jalankan `supabase/tests/order-packing.sql` pada stack lokal.
+- [ ] Selaraskan daftar status menunggu packing dengan WMS-017 dan BR-03.
+- [ ] Uji dengan akun Admin Gudang dan Owner.
+
+### WMS-020 — Portal seller
+
+Fase 3. Seller memiliki satu toko atau lebih dan hanya melihat pesanan dari tokonya, status packing, tahap produksi, serta stok tersedia. Lihat [ADR-012](DECISIONS.md#adr-012--akun-seller-pemilik-toko).
+
+- [x] Migrasi `20261221110000_seller_role.sql` dan `20261221110100_seller_portal.sql` menambahkan role `seller`, `store_sellers`, dan RPC portal seller.
+- [x] Halaman **Pesanan Toko Saya** (`/seller`) dan **Stok Tersedia** (`/seller/stock`) untuk seller, serta **Kelola Seller** (`/sellers`) untuk Super Admin. Seller diarahkan keluar dari halaman gudang.
+- [x] Migrasi diterapkan ke Development pada 21 Desember 2026. Halaman Kelola Seller memuat tiga toko Development.
+- [ ] Buat akun seller uji di Development, tautkan ke toko, lalu uji isolasi data antartoko.
+- [ ] Jalankan `supabase/tests/seller-portal.sql` pada stack lokal.
+
+### WMS-021 — Antrian produksi
+
+Fase 4. Pesanan yang tidak tertutup stok rak atau finishing otomatis masuk antrian produksi: potong digabung per SKU, jahit mengikuti prioritas pesanan terlama, finishing, lalu rak. Lihat [ADR-013](DECISIONS.md#adr-013--antrian-produksi-otomatis) dan [panduan database](DATABASE.md#produksi).
+
+- [x] Migrasi `20261221120000_production_stock_kind.sql` dan `20261221120100_production_queue.sql` menambahkan saldo dan riwayat tahap produksi, antrian turunan, dan `record_production`.
+- [x] Halaman **Produksi** (`/production`) dengan tab **Antrian potong**, **Antrian jahit**, **Sedang dijahit**, dan **Finishing**. Potongan tanpa pesanan ditampilkan terpisah.
+- [x] Antrian packing dan portal seller menampilkan tahap produksi setiap pesanan.
+- [x] Pada 21 Desember 2026, migrasi diterapkan ke Development. Siklus diuji dengan akun Super Admin pada pesanan TikTok `587635833191958309`: pesanan masuk **Antrian potong** 1 pcs, lalu dicatat potong, masuk **Antrian jahit** sesuai pesanan, mulai jahit, setor ke finishing, dan masuk rak. Antrian packing menampilkan tahap **Dijahit** dan **Finishing**, lalu **Siap dipacking**. Stok rak dikembalikan ke 0 dengan catatan `Uji WMS-021`.
+- [ ] Uji tampilan tahap produksi di portal seller dengan akun seller.
+- [ ] Jalankan `supabase/tests/production-queue.sql` pada stack lokal.
