@@ -55,11 +55,38 @@ begin
       is distinct from array['grp-s-unpaid', 'grp-t-hold'] then
     raise exception 'Status group filter is wrong';
   end if;
-  if exists (select 1 from public.get_order_list('all', true) where external_order_id = 'grp-s-cancel') then
+  if exists (select 1 from public.get_order_list(p_warehouse_only => true) where external_order_id = 'grp-s-cancel') then
     raise exception 'Warehouse-only list shows orders without warehouse products';
   end if;
   if (select total from public.get_order_group_counts() where status_group = 'shipped') < 2 then
     raise exception 'Status group counts are wrong';
+  end if;
+  if (select array_agg(external_order_id order by external_order_id) from public.get_order_list('to_ship')
+      where external_order_id like 'grp-%') is distinct from array['grp-s-packed', 'grp-s-ready'] then
+    raise exception 'Perlu Dikirim tab does not combine ready and packed orders';
+  end if;
+  if (select array_agg(external_order_id) from public.get_order_list('to_ship', 'pending') where external_order_id like 'grp-%')
+      is distinct from array['grp-s-ready']
+    or (select array_agg(external_order_id) from public.get_order_list('to_ship', 'done') where external_order_id like 'grp-%')
+      is distinct from array['grp-s-packed'] then
+    raise exception 'Processed filter is wrong';
+  end if;
+  if exists (select 1 from public.get_order_list(p_platform => 'tiktok') where external_order_id like 'grp-s-%')
+    or (select count(*) from public.get_order_list(p_store_id => 'a3000000-0000-4000-8000-0000000000a2')) <> 4 then
+    raise exception 'Platform or store filter is wrong';
+  end if;
+  if (select array_agg(external_order_id) from public.get_order_list(p_search => 'grp-t-tra')) is distinct from array['grp-t-transit']
+    or not exists (select 1 from public.get_order_list(p_search => 'lain') where external_order_id = 'grp-s-cancel') then
+    raise exception 'Search by order id or product is wrong';
+  end if;
+  if (select external_order_id from public.get_order_list(p_store_id => 'a3000000-0000-4000-8000-0000000000a1', p_sort => 'oldest') limit 1)
+      <> 'grp-s-cancel'
+    or (select external_order_id from public.get_order_list(p_store_id => 'a3000000-0000-4000-8000-0000000000a1') limit 1)
+      <> 'grp-s-unpaid' then
+    raise exception 'Sort order is wrong';
+  end if;
+  if (select total from public.get_order_group_counts(p_platform => 'tiktok') where status_group = 'unpaid') <> 1 then
+    raise exception 'Counts ignore the platform filter';
   end if;
 end;
 $$;

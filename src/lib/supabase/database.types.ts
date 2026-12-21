@@ -372,14 +372,23 @@ export type Database = {
         Returns: undefined;
       };
       get_order_group_counts: {
-        Args: { p_warehouse_only?: boolean };
+        Args: {
+          p_platform?: string;
+          p_search?: string;
+          p_store_id?: string;
+          p_warehouse_only?: boolean;
+        };
         Returns: { status_group: string; total: number }[];
       };
       get_order_list: {
         Args: {
-          p_before_id?: string;
-          p_before_ordered_at?: string;
-          p_group?: string;
+          p_offset?: number;
+          p_platform?: string;
+          p_processed?: string;
+          p_search?: string;
+          p_sort?: string;
+          p_store_id?: string;
+          p_tab?: string;
           p_warehouse_only?: boolean;
         };
         Returns: {
@@ -391,6 +400,7 @@ export type Database = {
           platform: Database['public']['Enums']['marketplace_platform'];
           source_status: string;
           status_group: string;
+          store_id: string;
           store_name: string;
         }[];
       };
