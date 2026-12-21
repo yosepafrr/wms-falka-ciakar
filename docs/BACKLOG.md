@@ -205,7 +205,7 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 Fase 1 dari peta jalan stok, packing, portal seller, dan produksi. Gudang mencatat stok barang jadi di rak per SKU Produk Master melalui buku mutasi. Saldo hanya berubah lewat catatan **Masuk**, **Keluar**, atau **Opname**, sehingga setiap angka bisa ditelusuri asalnya. Lihat [panduan database](DATABASE.md#stok-gudang).
 
 - [x] Migrasi `20261221090000_warehouse_stock.sql` membuat `stock_levels`, `stock_movements`, dan RPC `get_stock_levels`, `get_stock_movements`, serta `record_stock_movement`. Tabel tidak bisa dibaca atau diubah langsung dari browser. Stok tidak boleh negatif dan opname mencatat hasil hitung beserta selisihnya.
-- [x] Halaman **Stok Gudang** (`/stock`) untuk Admin Gudang, Owner, dan Super Admin berisi pencarian SKU atau nama, saldo di rak, panel catat mutasi, dan riwayat bertahap. SKU tanpa catatan tampil sebagai **Belum dicatat**, bukan nol.
+- [x] Halaman **Stok Gudang** (`/stock`, sekarang `/wms/stock`) untuk Admin Gudang, Owner, dan Super Admin berisi pencarian SKU atau nama, saldo di rak, panel catat mutasi, dan riwayat bertahap. SKU tanpa catatan tampil sebagai **Belum dicatat**, bukan nol.
 - [x] `pnpm typecheck` dan `pnpm lint` lulus. Pada 21 Desember 2026, tampilan diuji di 768 × 1024 dan 1024 × 768 dengan API tiruan, dalam mode terang dan gelap. Cakupan uji meliputi daftar, panel, penolakan keluar melebihi stok, opname dengan selisih −3, riwayat, dan pengembalian fokus ke tombol pemicu.
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Supabase Development dan tipe hasil `supabase gen types` cocok dengan `database.types.ts`. Uji dengan akun Super Admin pada SKU `kmj-htm-s` berhasil mencatat Masuk 5, menolak Keluar 10, dan mencatat Opname. Saldo akhir dikembalikan ke 0. Catatan uji ditandai `Uji WMS-018`, termasuk satu koreksi salah input yang tetap tersimpan di riwayat. Pengujian ini juga menemukan bahwa jumlah terbawa saat jenis catatan diganti. Form kini mengosongkan jumlah ketika jenis catatan berubah.
 - [x] Pada 21 Desember 2026, `supabase/tests/warehouse-stock.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
@@ -217,7 +217,7 @@ Fase 1 dari peta jalan stok, packing, portal seller, dan produksi. Gudang mencat
 Fase 2. Admin gudang melihat pesanan yang sudah dibayar dan menunggu dikirim, diurutkan dari yang terlama, lalu menandainya sudah dipacking. Packing mengurangi stok rak. Lihat [ADR-011](DECISIONS.md#adr-011--stok-tersedia-dan-cadangan-pesanan) dan [panduan database](DATABASE.md#cadangan-dan-packing).
 
 - [x] Migrasi `20261221100000_stock_packing_kinds.sql` dan `20261221100100_order_packing.sql` menambahkan cadangan pesanan, `order_packings`, `pack_order`, dan `unpack_order`.
-- [x] Halaman **Antrian Packing** (`/packing`) dengan tab **Menunggu packing** dan **Sudah dipacking**. Pesanan yang belum tertutup stok rak menampilkan kekurangan dan tahap produksinya, dan tombol packing nonaktif.
+- [x] Halaman **Antrian Packing** (`/packing`, sekarang `/wms/packing`) dengan tab **Menunggu packing** dan **Sudah dipacking**. Pesanan yang belum tertutup stok rak menampilkan kekurangan dan tahap produksinya, dan tombol packing nonaktif.
 - [x] Stok Gudang menampilkan **Di rak**, **Dipesan**, dan **Tersedia**.
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Development. Siklus diuji dengan akun Super Admin pada pesanan TikTok `587635833191958309`: Masuk 1, pesanan berubah menjadi **Siap dipacking**, ditandai sudah dipacking, packing dibatalkan, lalu stok dikembalikan ke 0. Riwayat stok mencatat Packing −1 dan Batal packing +1 dengan nomor pesanan.
 - [x] Pada 21 Desember 2026, `supabase/tests/order-packing.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
@@ -240,7 +240,7 @@ Fase 3. Seller memiliki satu toko atau lebih dan hanya melihat pesanan dari toko
 Fase 4. Pesanan yang tidak tertutup stok rak atau finishing otomatis masuk antrian produksi: potong digabung per SKU, jahit mengikuti prioritas pesanan terlama, finishing, lalu rak. Lihat [ADR-013](DECISIONS.md#adr-013--antrian-produksi-otomatis) dan [panduan database](DATABASE.md#produksi).
 
 - [x] Migrasi `20261221120000_production_stock_kind.sql` dan `20261221120100_production_queue.sql` menambahkan saldo dan riwayat tahap produksi, antrian turunan, dan `record_production`.
-- [x] Halaman **Produksi** (`/production`) dengan tab **Antrian potong**, **Antrian jahit**, **Sedang dijahit**, dan **Finishing**. Potongan tanpa pesanan ditampilkan terpisah.
+- [x] Halaman **Produksi** (`/production`, sekarang `/wms/production`) dengan tab **Antrian potong**, **Antrian jahit**, **Sedang dijahit**, dan **Finishing**. Potongan tanpa pesanan ditampilkan terpisah.
 - [x] Antrian packing dan portal seller menampilkan tahap produksi setiap pesanan.
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Development. Siklus diuji dengan akun Super Admin pada pesanan TikTok `587635833191958309`: pesanan masuk **Antrian potong** 1 pcs, lalu dicatat potong, masuk **Antrian jahit** sesuai pesanan, mulai jahit, setor ke finishing, dan masuk rak. Antrian packing menampilkan tahap **Dijahit** dan **Finishing**, lalu **Siap dipacking**. Stok rak dikembalikan ke 0 dengan catatan `Uji WMS-021`.
 - [x] Portal seller menampilkan tahap produksi. Diuji dengan akun seller pada 21 Desember 2026.
@@ -258,3 +258,13 @@ Daftar Pesanan dikelompokkan menjadi **Belum dibayar**, **Siap dikirim**, **Suda
 - [ ] Kolom Informasi Logistik, HPP, Escrow, dan Profit, tombol Pesanan manual, serta pilihan massal (checkbox) dari contoh belum dibuat karena datanya belum tersedia di WMS. Tentukan kebutuhannya sebagai tugas terpisah.
 - [ ] Tinjauan Yoseo atas perubahan WMS-016 dan WMS-017.
 - [ ] Tugas lanjutan: isi kelompok Gagal kirim dan Pengembalian dari Return API Shopee dan TikTok Shop setelah izin API dicek di toko sandbox.
+
+### WMS-023 — Menu WMS dengan sub tab
+
+Status: **Selesai**
+
+Antrian Packing, Produksi, dan Stok Gudang disatukan menjadi satu menu **WMS** di sidebar agar navigasi lebih sederhana (permintaan Rifal, 21 Desember 2026).
+
+- [x] Menu **WMS** (`/wms`) membuka sub tab **Antrian Packing** (`/wms/packing`), **Produksi** (`/wms/production`), dan **Stok Gudang** (`/wms/stock`). `/wms` langsung membuka Antrian Packing.
+- [x] Alamat lama `/packing`, `/production`, dan `/stock` dialihkan ke alamat baru. Hak akses tetap sama (Admin Gudang, Owner, Super Admin).
+- [x] `pnpm typecheck` dan `pnpm lint` lulus. Diperiksa di 768 × 1024 dan 1024 × 768.

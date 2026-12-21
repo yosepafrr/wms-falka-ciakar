@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { RequireProfile } from '@/features/auth/RequireProfile';
 import { RequireManagement } from '@/features/auth/RequireManagement';
 import { RequireSeller, RequireWarehouse } from '@/features/auth/RequireRole';
@@ -37,26 +37,53 @@ export const router = createBrowserRouter([
                     })),
                   },
                   {
-                    path: 'packing',
+                    path: 'wms',
                     Component: lazy(async () => ({
-                      default: (await import('@/features/packing/PackingPage'))
-                        .PackingPage,
+                      default: (await import('@/features/wms/WmsLayout'))
+                        .WmsLayout,
                     })),
+                    children: [
+                      {
+                        index: true,
+                        element: <Navigate replace to="/wms/packing" />,
+                      },
+                      {
+                        path: 'packing',
+                        Component: lazy(async () => ({
+                          default: (
+                            await import('@/features/packing/PackingPage')
+                          ).PackingPage,
+                        })),
+                      },
+                      {
+                        path: 'production',
+                        Component: lazy(async () => ({
+                          default: (
+                            await import('@/features/production/ProductionPage')
+                          ).ProductionPage,
+                        })),
+                      },
+                      {
+                        path: 'stock',
+                        Component: lazy(async () => ({
+                          default: (await import('@/features/stock/StockPage'))
+                            .StockPage,
+                        })),
+                      },
+                    ],
+                  },
+                  // Alamat lama tetap berfungsi.
+                  {
+                    path: 'packing',
+                    element: <Navigate replace to="/wms/packing" />,
                   },
                   {
                     path: 'production',
-                    Component: lazy(async () => ({
-                      default: (
-                        await import('@/features/production/ProductionPage')
-                      ).ProductionPage,
-                    })),
+                    element: <Navigate replace to="/wms/production" />,
                   },
                   {
                     path: 'stock',
-                    Component: lazy(async () => ({
-                      default: (await import('@/features/stock/StockPage'))
-                        .StockPage,
-                    })),
+                    element: <Navigate replace to="/wms/stock" />,
                   },
                 ],
               },

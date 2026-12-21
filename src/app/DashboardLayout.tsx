@@ -12,8 +12,6 @@ import {
   LayoutDashboard,
   Menu,
   Package,
-  PackageCheck,
-  Scissors,
   Store,
   Users,
   Warehouse,
@@ -42,9 +40,7 @@ import { ThemeToggle } from './ThemeToggle';
 const navigation = [
   { to: '/', label: 'Dasbor', Icon: LayoutDashboard },
   { to: '/orders', label: 'Daftar Pesanan', Icon: ClipboardList },
-  { to: '/packing', label: 'Antrian Packing', Icon: PackageCheck },
-  { to: '/production', label: 'Produksi', Icon: Scissors },
-  { to: '/stock', label: 'Stok Gudang', Icon: Warehouse },
+  { to: '/wms', label: 'WMS', Icon: Warehouse },
   { to: '/marketplace-stores', label: 'Toko Marketplace', Icon: Store },
   { to: '/products', label: 'Kelola Produk', Icon: Package },
   { to: '/sellers', label: 'Kelola Seller', Icon: Handshake },
@@ -95,8 +91,7 @@ function DashboardNavigation({
       {(role === 'seller' ? sellerNavigation : navigation)
         .filter(({ to }) => {
           if (role === 'seller') return true;
-          if (['/orders', '/packing', '/production', '/stock'].includes(to))
-            return true;
+          if (to === '/orders' || to === '/wms') return true;
           if (to === '/users' || to === '/sellers')
             return role === 'super_admin';
           return hasManagementAccess(role);
@@ -105,7 +100,7 @@ function DashboardNavigation({
           <NavLink
             key={to}
             to={to}
-            end
+            end={to !== '/wms'}
             onClick={onNavigate}
             title={collapsed ? label : undefined}
             className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg py-2.5 pr-2 pl-4 text-sm font-medium text-sidebar-foreground/85 outline-none transition-colors duration-150 hover:bg-sidebar-accent active:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-reduce:transition-none aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
