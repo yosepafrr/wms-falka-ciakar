@@ -26,8 +26,8 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-017](#wms-017--normalisasi-status-pengiriman)            | Normalisasi status pengiriman            | Direncanakan                                                     | BR-03 dan status Shopee serta TikTok Shop |
 | [WMS-018](#wms-018--stok-gudang-per-sku)                      | Stok gudang per SKU                      | Dalam pengerjaan                                                 | Produk Master dan BR-04                   |
 | [WMS-019](#wms-019--antrian-packing)                          | Antrian packing                          | Dalam pengerjaan                                                 | WMS-018 dan WMS-017                       |
-| [WMS-020](#wms-020--portal-seller)                            | Portal seller                            | Dalam pengerjaan                                                 | WMS-019                                   |
-| [WMS-021](#wms-021--antrian-produksi)                         | Antrian produksi                         | Dalam pengerjaan                                                 | WMS-019                                   |
+| [WMS-020](#wms-020--portal-seller)                            | Portal seller                            | Selesai                                                          | WMS-019                                   |
+| [WMS-021](#wms-021--antrian-produksi)                         | Antrian produksi                         | Selesai                                                          | WMS-019                                   |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
