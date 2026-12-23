@@ -8,6 +8,8 @@ export const roleLabels: Record<ProfileRole, string> = {
   owner: 'Owner',
   super_admin: 'Super Admin',
   seller: 'Seller',
+  pic_hanca: 'PIC Hanca',
+  pic_finishing: 'PIC Finishing',
 };
 
 export function hasManagementAccess(role: ProfileRole) {
@@ -16,4 +18,19 @@ export function hasManagementAccess(role: ProfileRole) {
 
 export function hasWarehouseAccess(role: ProfileRole) {
   return role === 'warehouse_admin' || hasManagementAccess(role);
+}
+
+/** Potong, serahkan ke penjahit, dan setor ke finishing. */
+export function hasSewingAccess(role: ProfileRole) {
+  return role === 'pic_hanca' || hasWarehouseAccess(role);
+}
+
+/** Periksa hasil jahitan. */
+export function hasFinishingAccess(role: ProfileRole) {
+  return role === 'pic_finishing' || hasWarehouseAccess(role);
+}
+
+/** PIC hanya bekerja di menu Produksi. */
+export function isProductionPic(role: ProfileRole) {
+  return role === 'pic_hanca' || role === 'pic_finishing';
 }

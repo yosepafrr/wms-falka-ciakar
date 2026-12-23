@@ -1,12 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
-import { ArrowLeft, Printer, RefreshCw } from 'lucide-react';
+import { ArrowLeft, FileText, Printer, RefreshCw } from 'lucide-react';
 import { Link } from 'react-router';
-import { BrandMark } from '@/app/BrandMark';
 import { Button } from '@/components/ui/button';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
-import { deadlineText } from './print-lists';
-import type { usePrintSheets } from './use-print-sheets';
+import { Checklist, type ChecklistItem } from './Checklist';
+import { opensInNewTab, type usePrintSheets } from './use-print-sheets';
 
 type ListQuery = {
   isPending: boolean;
@@ -66,10 +64,12 @@ function History({
   sheets,
   path,
   unit,
+  openLabel,
 }: {
   sheets: Sheets;
   path: string;
   unit: string;
+  openLabel?: string;
 }) {
   const { history, sheetId } = sheets;
   return (
@@ -121,8 +121,7 @@ function History({
                 ) : (
                   row.open_quantity > 0 && (
                     <p>
-                      {stockNumber.format(row.open_quantity)} pcs belum dicatat
-                      selesai dipotong
+                      {stockNumber.format(row.open_quantity)} pcs {openLabel}
                     </p>
                   )
                 )}
@@ -149,7 +148,7 @@ function History({
   );
 }
 
-/** Pratinjau kertas A4. Saat dicetak hanya isi `.print-sheet` yang keluar. */
+/** Daftar yang belum dicetak, atau daftar centang dari cetakan yang tersimpan. */
 export function PrintSheet({
   title,
   description,
@@ -161,7 +160,10 @@ export function PrintSheet({
   controls,
   summary,
   unit,
+  openLabel,
   onPrint,
+  items,
+  verb,
   children,
 }: {
   title: string;
@@ -176,22 +178,20 @@ export function PrintSheet({
   controls?: ReactNode;
   summary: string;
   unit: string;
+  /** Keterangan jumlah cetakan yang hasilnya belum dicatat. */
+  openLabel?: string;
   onPrint: () => void;
-  children: ReactNode;
+  items: ChecklistItem[];
+  /** Kata kerja centang, misalnya diambil. */
+  verb: string;
+  /** Catatan di bawah daftar. */
+  children?: ReactNode;
 }) {
-  const [reprint, setReprint] = useState<{ id: number; at: Date }>();
   const saved = sheets.sheetId !== null;
   const sheet = sheets.sheet.data;
   const query = saved ? sheets.sheet : list;
   const ready = !query.isPending && !query.isError;
   const blank = !saved && empty;
-  const reprintedAt = sheet && reprint?.id === sheet.id ? reprint.at : null;
-
-  function printAgain(id: number) {
-    // Waktu cetak ulang harus sudah ada di kertas sebelum dialog cetak dibuka.
-    flushSync(() => setReprint({ id, at: new Date() }));
-    window.print();
-  }
 
   return (
     <div className="space-y-5">
@@ -208,7 +208,7 @@ export function PrintSheet({
           </h1>
           <p className="text-sm text-muted-foreground">
             {saved
-              ? 'Isi cetakan ini sudah ditandai dicetak dan tidak ikut di cetakan berikutnya. Jika kertasnya tidak keluar, cetak ulang di sini.'
+              ? 'Centang barang yang sudah selesai. Centang tersimpan dan terlihat di semua perangkat gudang.'
               : description}
           </p>
         </div>
@@ -218,11 +218,17 @@ export function PrintSheet({
             <>
               <Button
                 type="button"
-                disabled={!sheet || Boolean(sheet.cancelled_at)}
-                onClick={() => sheet && printAgain(sheet.id)}
+                disabled={
+                  !sheet || Boolean(sheet.cancelled_at) || sheets.pdf.isPending
+                }
+                onClick={() => sheet && sheets.openPdf(sheet.id)}
               >
-                <Printer aria-hidden />
-                Cetak ulang
+                <FileText aria-hidden />
+                {sheets.pdf.isPending
+                  ? 'Menyiapkan PDF…'
+                  : opensInNewTab()
+                    ? 'Buka PDF'
+                    : 'Simpan PDF'}
               </Button>
               <SheetActions key={sheets.sheetId} sheets={sheets} />
             </>
@@ -279,65 +285,33 @@ export function PrintSheet({
         </p>
       )}
       {ready && !blank && (
-        <div className="overflow-x-auto rounded-xl border">
-          <article className="print-sheet">
-            <header>
-              <BrandMark className="print-logo" />
-              <div className="print-title">
-                <p>WMS FALKA CIAKAR</p>
-                <h2>{title}</h2>
-                <p>{summary}</p>
-              </div>
-              <div className="print-meta">
-                {sheet ? (
-                  <>
-                    <p className="print-number">Cetakan no. {sheet.id}</p>
-                    <p>Dicetak {printTime(sheet.printed_at)}</p>
-                    {sheet.printed_by_name && (
-                      <p>oleh {sheet.printed_by_name}</p>
-                    )}
-                    {reprintedAt && <p>Cetak ulang {printTime(reprintedAt)}</p>}
-                    {sheet.cancelled_at && (
-                      <p className="font-bold">DIBATALKAN</p>
-                    )}
-                  </>
-                ) : (
-                  <p className="font-bold">PRATINJAU, belum ditandai dicetak</p>
-                )}
-              </div>
-            </header>
-            {children}
-          </article>
-        </div>
+        <section aria-label="Isi daftar" className="space-y-3">
+          <div className="text-sm">
+            <p className="font-semibold">{summary}</p>
+            {sheet && (
+              <p className="text-muted-foreground">
+                Dicetak {printTime(sheet.printed_at)}
+                {sheet.printed_by_name && ` oleh ${sheet.printed_by_name}`}
+              </p>
+            )}
+            {sheet?.cancelled_at && (
+              <p className="font-semibold text-danger-foreground">
+                Cetakan ini dibatalkan. Jangan dikerjakan lagi.
+              </p>
+            )}
+          </div>
+          <Checklist
+            key={sheet?.id ?? 'new'}
+            items={items}
+            verb={verb}
+            sheet={
+              sheet && { id: sheet.id, active: sheet.cancelled_at === null }
+            }
+          />
+          {children}
+        </section>
       )}
-      <History sheets={sheets} path={path} unit={unit} />
+      <History sheets={sheets} path={path} unit={unit} openLabel={openLabel} />
     </div>
   );
-}
-
-/** Dicetak hitam putih pun, terlambat (terisi) dan hari ini (garis) tetap beda. */
-export function Deadline({
-  status,
-  shipBy,
-}: {
-  status: string | null;
-  shipBy: string | null;
-}) {
-  const { label, date } = deadlineText(status, shipBy);
-  return (
-    <>
-      {label && (
-        <p>
-          <span className="print-due" data-overdue={status === 'overdue'}>
-            {label}
-          </span>
-        </p>
-      )}
-      <p>{date}</p>
-    </>
-  );
-}
-
-export function CheckBox() {
-  return <span aria-hidden className="print-check" />;
 }

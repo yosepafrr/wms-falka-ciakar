@@ -952,6 +952,24 @@ export type Database = {
           rows: Json;
         }[];
       };
+      get_print_sheet_checks: {
+        Args: { p_sheet_id: number };
+        Returns: {
+          checked_at: string;
+          checked_by_name: string | null;
+          order_id: string | null;
+          sku: string;
+        }[];
+      };
+      set_print_sheet_check: {
+        Args: {
+          p_checked: boolean;
+          p_order_id?: string;
+          p_sheet_id: number;
+          p_sku: string;
+        };
+        Returns: undefined;
+      };
       get_print_sheets: {
         Args: { p_kind: string };
         Returns: {
@@ -1157,6 +1175,24 @@ export type Database = {
           waiting_orders: number;
         }[];
       };
+      create_sewing_sheet: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      get_sewing_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          due_status: string | null;
+          external_order_id: string;
+          order_id: string;
+          product: string;
+          quantity: number;
+          ship_by: string | null;
+          sku: string;
+          store_name: string;
+          variant: string | null;
+        }[];
+      };
       get_sewing_queue: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1299,8 +1335,54 @@ export type Database = {
       };
       pack_order: { Args: { p_order_id: string }; Returns: undefined };
       record_production: {
-        Args: { p_action: string; p_quantity: number; p_sku: string };
+        Args: {
+          p_action: string;
+          p_note?: string;
+          p_quantity: number;
+          p_sku: string;
+          p_worker_id?: string;
+        };
         Returns: undefined;
+      };
+      add_team_member: {
+        Args: { p_job: string; p_name: string };
+        Returns: string;
+      };
+      update_team_member: {
+        Args: { p_active: boolean; p_id: string; p_name: string };
+        Returns: undefined;
+      };
+      get_team_members: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          active: boolean;
+          id: string;
+          job: string;
+          name: string;
+          sewing: number;
+        }[];
+      };
+      get_team_pics: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          name: string;
+          role: Database['public']['Enums']['profile_role'];
+        }[];
+      };
+      get_sewer_levels: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          image_url: string | null;
+          quantity: number;
+          rework: number;
+          rework_note: string | null;
+          sewer_id: string | null;
+          sewer_name: string | null;
+          sku: string;
+          stage: Database['public']['Enums']['production_stage'];
+        }[];
       };
       record_stock_movement: {
         Args: {
@@ -1371,7 +1453,13 @@ export type Database = {
       order_notification_kind: 'new_order' | 'cancelled';
       production_stage: 'cut' | 'sewing' | 'finishing';
       profile_role:
-        'warehouse_admin' | 'owner' | 'guest' | 'super_admin' | 'seller';
+        | 'warehouse_admin'
+        | 'owner'
+        | 'guest'
+        | 'super_admin'
+        | 'seller'
+        | 'pic_hanca'
+        | 'pic_finishing';
       stock_movement_kind:
         'receipt' | 'issue' | 'count' | 'pack' | 'unpack' | 'finish';
     };
@@ -1510,6 +1598,8 @@ export const Constants = {
         'guest',
         'super_admin',
         'seller',
+        'pic_hanca',
+        'pic_finishing',
       ],
       stock_movement_kind: [
         'receipt',

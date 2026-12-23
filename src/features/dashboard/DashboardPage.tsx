@@ -11,7 +11,7 @@ import { Link, Navigate, useOutletContext } from 'react-router';
 import { OperationalDate } from '@/app/OperationalDate';
 import { Button } from '@/components/ui/button';
 import type { Profile } from '@/features/auth/RequireProfile';
-import { hasWarehouseAccess } from '@/features/auth/roles';
+import { hasWarehouseAccess, isProductionPic } from '@/features/auth/roles';
 import {
   attentionLabels,
   orderDate,
@@ -92,7 +92,16 @@ export function DashboardPage() {
 
   if (!allowed)
     return (
-      <Navigate replace to={role === 'seller' ? '/seller' : '/access-denied'} />
+      <Navigate
+        replace
+        to={
+          role === 'seller'
+            ? '/seller'
+            : isProductionPic(role)
+              ? '/wms/production'
+              : '/access-denied'
+        }
+      />
     );
 
   const data = summary.data;

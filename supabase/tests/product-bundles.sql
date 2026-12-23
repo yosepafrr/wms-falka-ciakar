@@ -1,5 +1,10 @@
 begin;
 
+create function pg_temp.worker(p_job text) returns uuid language sql security definer as $$
+  insert into public.team_members (name, job, created_by) values ('Tes ' || p_job, p_job, (select auth.uid()))
+  on conflict (job, lower(name)) do update set active = true returning id;
+$$;
+
 insert into auth.users (id, email) values
   ('b1000000-0000-4000-8000-000000000001', 'bundle-owner@fixture.invalid'),
   ('b1000000-0000-4000-8000-000000000002', 'bundle-admin@fixture.invalid');
@@ -47,7 +52,7 @@ begin
   exception when check_violation then null;
   end;
   begin
-    perform public.record_production('BDL-3IN1', 'cut', 1);
+    perform public.record_production('BDL-3IN1', 'cut', 1, pg_temp.worker('cutter'));
     raise exception 'Bundle was cut';
   exception when check_violation then null;
   end;

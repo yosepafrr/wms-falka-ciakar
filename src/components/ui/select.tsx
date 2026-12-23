@@ -6,7 +6,9 @@ type SelectProps<T extends string> = Pick<
   React.ComponentProps<typeof SelectPrimitive.Trigger>,
   'id' | 'aria-label' | 'className' | 'disabled'
 > & {
-  value: T;
+  /** Kosong berarti belum dipilih, lalu placeholder yang tampil. */
+  value: T | '';
+  placeholder?: string;
   options: readonly { value: T; label: string }[];
   onValueChange(value: T): void;
 };
@@ -14,6 +16,7 @@ type SelectProps<T extends string> = Pick<
 export function Select<T extends string>({
   options,
   value,
+  placeholder,
   onValueChange,
   disabled,
   className,
@@ -37,7 +40,7 @@ export function Select<T extends string>({
         )}
       >
         <span className="min-w-0 truncate">
-          <SelectPrimitive.Value />
+          <SelectPrimitive.Value placeholder={placeholder} />
         </span>
         <SelectPrimitive.Icon asChild>
           <ChevronDown

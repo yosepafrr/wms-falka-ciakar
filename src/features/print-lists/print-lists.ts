@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { sellerItemsSchema } from '@/features/packing/packing-format';
 
 const shortDate = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',
@@ -32,10 +31,6 @@ const pickItemsSchema = z.array(
 );
 export type PickItem = z.infer<typeof pickItemsSchema>[number];
 
-const combinedSchema = z.array(
-  z.object({ id: z.string(), externalOrderId: z.string() }),
-);
-
 const cuttingOrdersSchema = z.array(
   z.object({
     externalOrderId: z.string(),
@@ -46,27 +41,17 @@ const cuttingOrdersSchema = z.array(
 
 /** Berlaku untuk daftar langsung dan isi cetakan yang tersimpan. */
 export const pickRowsSchema = z.array(
-  z
-    .object({
-      id: z.string(),
-      external_order_id: z.string(),
-      store_name: z.string(),
-      platform: z.enum(['shopee', 'tiktok']),
-      ship_by: z.string().nullable(),
-      due_status: z.string().nullable(),
-      buyer_message: z.string().nullable(),
-      tracking_numbers: z.array(z.string()),
-      items: pickItemsSchema,
-      seller_items: sellerItemsSchema,
-      combined_orders: combinedSchema,
-      replaces_sheet: z.number().nullable(),
-    })
-    .transform(({ seller_items, combined_orders, ...row }) => ({
-      ...row,
-      sellerItems: seller_items,
-      combined: combined_orders,
-    })),
+  z.object({
+    id: z.string(),
+    external_order_id: z.string(),
+    due_status: z.string().nullable(),
+    items: pickItemsSchema,
+    combined_orders: z.array(z.object({ id: z.string() })),
+    replaces_sheet: z.number().nullable(),
+  }),
 );
+
+export type PickRow = z.infer<typeof pickRowsSchema>[number];
 
 export const cutRowsSchema = z.array(
   z.object({
@@ -79,19 +64,20 @@ export const cutRowsSchema = z.array(
   }),
 );
 
-/** Pesanan satu paket dicetak berurutan, mengikuti yang batas kirimnya paling dekat. */
-export function keepPackagesTogether<
-  Order extends { id: string; combined: { id: string }[] },
->(orders: Order[]): Order[] {
-  const placed = new Set<string>();
-  return orders.flatMap((order) => {
-    const ids = new Set([order.id, ...order.combined.map(({ id }) => id)]);
-    const group = orders.filter(({ id }) => ids.has(id) && !placed.has(id));
-    if (placed.has(order.id)) return [];
-    for (const { id } of group) placed.add(id);
-    return group;
-  });
-}
+export const sewRowsSchema = z.array(
+  z.object({
+    order_id: z.string(),
+    external_order_id: z.string(),
+    store_name: z.string(),
+    sku: z.string(),
+    product: z.string(),
+    variant: z.string().nullable(),
+    quantity: z.number().int(),
+    ship_by: z.string().nullable(),
+    due_status: z.string().nullable(),
+  }),
+);
+export type SewRow = z.infer<typeof sewRowsSchema>[number];
 
 /** Jumlahkan barang yang sama supaya cukup sekali ke rak. */
 export function totalPicks(lists: PickItem[][]): PickItem[] {
@@ -109,3 +95,5 @@ export function totalPicks(lists: PickItem[][]): PickItem[] {
       a.sku.localeCompare(b.sku, 'id'),
   );
 }
+
+export type CutRow = z.infer<typeof cutRowsSchema>[number];

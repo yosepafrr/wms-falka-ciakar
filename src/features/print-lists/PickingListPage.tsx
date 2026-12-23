@@ -1,20 +1,71 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { platformName } from '@/features/packing/packing-format';
 import { stockNumber } from '@/features/stock/stock-format';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import type { Json } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
-import { CheckBox, Deadline, PrintSheet } from './PrintSheet';
-import {
-  keepPackagesTogether,
-  pickRowsSchema,
-  totalPicks,
-} from './print-lists';
+import { PrintSheet } from './PrintSheet';
+import { pickRowsSchema, totalPicks, type PickRow } from './print-lists';
+import type { PdfContent } from './print-pdf';
 import { usePrintSheets } from './use-print-sheets';
 
+const changedNote =
+  'Isi pesanan ini berubah setelah dicetak. Cocokkan dengan barang yang sudah diambil:';
+
+function changedLines(orders: PickRow[]) {
+  return orders
+    .filter((order) => order.replaces_sheet !== null)
+    .map(
+      (order) =>
+        `${order.external_order_id} (cetakan lama no. ${order.replaces_sheet}): ${order.items
+          .map(
+            (item) => `${item.product} ×${stockNumber.format(item.quantity)}`,
+          )
+          .join(', ')}`,
+    );
+}
+
+function summarize(orders: PickRow[], label = '') {
+  const totals = totalPicks(orders.map((order) => order.items));
+  const pieces = totals.reduce((sum, item) => sum + item.quantity, 0);
+  return {
+    totals,
+    summary: `${stockNumber.format(orders.length)} pesanan${label} · ${stockNumber.format(pieces)} pcs dari ${stockNumber.format(totals.length)} SKU`,
+  };
+}
+
+function pdfContent(rows: Json): PdfContent {
+  const orders = pickRowsSchema.parse(rows);
+  const { totals, summary } = summarize(orders);
+  const changed = changedLines(orders);
+  return {
+    title: 'Daftar ambil barang',
+    summary,
+    columns: [
+      { label: 'Ambil', width: 46 },
+      { label: 'Barang' },
+      { label: 'SKU', width: 150 },
+      { label: 'Jumlah', width: 56, right: true },
+    ],
+    rows: totals.map((item) => [
+      { kind: 'check' },
+      { kind: 'text', lines: [{ text: item.product, size: 11, bold: true }] },
+      { kind: 'text', lines: [{ text: item.sku, size: 9 }] },
+      { kind: 'quantity', value: item.quantity },
+    ]),
+    notes:
+      changed.length > 0
+        ? [
+            { text: changedNote, bold: true },
+            ...changed.map((text) => ({ text })),
+          ]
+        : [],
+  };
+}
+
 export function PickingListPage() {
-  const sheets = usePrintSheets('picking');
+  const sheets = usePrintSheets('picking', pdfContent);
   const [urgentOnly, setUrgentOnly] = useState(false);
   const list = useQuery({
     queryKey: ['packing-queue', 'picking-list'],
@@ -26,20 +77,26 @@ export function PickingListPage() {
       return pickRowsSchema.parse(data);
     },
   });
-  const all = keepPackagesTogether(list.data ?? []);
+  const all = list.data ?? [];
   const urgentIds = new Set(
     all
       .filter((order) => order.due_status)
-      .flatMap((order) => [order.id, ...order.combined.map(({ id }) => id)]),
+      .flatMap((order) => [
+        order.id,
+        ...order.combined_orders.map(({ id }) => id),
+      ]),
   );
   const urgent = all.filter((order) => urgentIds.has(order.id));
   const unprinted = urgentOnly ? urgent : all;
   const saved = sheets.sheetId !== null;
   const orders = saved
-    ? keepPackagesTogether(pickRowsSchema.parse(sheets.sheet.data?.rows ?? []))
+    ? pickRowsSchema.parse(sheets.sheet.data?.rows ?? [])
     : unprinted;
-  const totals = totalPicks(orders.map((order) => order.items));
-  const pieces = totals.reduce((sum, item) => sum + item.quantity, 0);
+  const changed = changedLines(orders);
+  const { totals, summary } = summarize(
+    orders,
+    urgentOnly && !saved ? ' yang harus dikirim hari ini' : '',
+  );
 
   return (
     <PrintSheet
@@ -50,7 +107,7 @@ export function PickingListPage() {
       sheets={sheets}
       list={list}
       unit="pesanan"
-      onPrint={() => sheets.create.mutate(unprinted.map(({ id }) => id))}
+      onPrint={() => sheets.print(unprinted.map(({ id }) => id))}
       empty={
         orders.length > 0
           ? undefined
@@ -58,7 +115,13 @@ export function PickingListPage() {
             ? 'Tidak ada pesanan baru yang harus dikirim hari ini.'
             : 'Tidak ada pesanan siap yang belum dicetak.'
       }
-      summary={`${stockNumber.format(orders.length)} pesanan${urgentOnly && !saved ? ' yang harus dikirim hari ini' : ''} · ${stockNumber.format(pieces)} pcs diambil dari rak`}
+      summary={summary}
+      verb="diambil"
+      items={totals.map((item) => ({
+        sku: item.sku,
+        name: item.product,
+        quantity: item.quantity,
+      }))}
       controls={
         <div
           role="group"
@@ -89,122 +152,16 @@ export function PickingListPage() {
         </div>
       }
     >
-      <h3>1. Ambil dari rak</h3>
-      <table className="print-totals">
-        <thead>
-          <tr>
-            <th scope="col" className="w-16">
-              Ambil
-            </th>
-            <th scope="col">Barang</th>
-            <th scope="col">SKU</th>
-            <th scope="col" className="w-20 text-right">
-              Jumlah
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {totals.map((item) => (
-            <tr key={item.sku}>
-              <td>
-                <CheckBox />
-              </td>
-              <td className="print-name">{item.product}</td>
-              <td className="print-sub">{item.sku}</td>
-              <td className="print-quantity">
-                {stockNumber.format(item.quantity)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h3>2. Bagikan per pesanan</h3>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col" className="w-16">
-              Selesai
-            </th>
-            <th scope="col" className="w-11">
-              No
-            </th>
-            <th scope="col" className="w-[33%]">
-              Pesanan
-            </th>
-            <th scope="col">Isi paket</th>
-            <th scope="col" className="w-28">
-              Batas kirim
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {orders.map((order, index) => (
-            <tr key={order.id}>
-              <td>
-                <CheckBox />
-              </td>
-              <td className="tabular-nums">{index + 1}</td>
-              <td>
-                <p className="print-name">{order.external_order_id}</p>
-                {order.replaces_sheet !== null && (
-                  <p className="print-note">
-                    ISI BERUBAH, ganti cetakan no. {order.replaces_sheet}
-                  </p>
-                )}
-                <p className="print-sub">
-                  {platformName(order.platform)} · {order.store_name}
-                </p>
-                {order.tracking_numbers.length > 0 && (
-                  <p className="print-sub">
-                    Resi {order.tracking_numbers.join(', ')}
-                  </p>
-                )}
-                {order.combined.length > 0 && (
-                  <p className="print-note">
-                    Satu paket dengan{' '}
-                    {order.combined
-                      .map((other) => other.externalOrderId)
-                      .join(', ')}
-                  </p>
-                )}
-                {order.buyer_message && (
-                  <p className="print-message">
-                    Catatan pembeli: {order.buyer_message}
-                  </p>
-                )}
-              </td>
-              <td>
-                <ul className="print-items">
-                  {order.items.map((item) => (
-                    <li key={item.sku}>
-                      <CheckBox />
-                      <span>
-                        {item.product}
-                        <small>{item.sku}</small>
-                      </span>
-                      <b>×{item.quantity}</b>
-                    </li>
-                  ))}
-                  {order.sellerItems.map((item) => (
-                    <li key={item.key}>
-                      <CheckBox />
-                      <span>
-                        {item.product ?? 'Produk tanpa nama'}
-                        <small>Barang dari seller, tidak di rak</small>
-                      </span>
-                      <b>×{item.quantity}</b>
-                    </li>
-                  ))}
-                </ul>
-              </td>
-              <td>
-                <Deadline status={order.due_status} shipBy={order.ship_by} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {changed.length > 0 && (
+        <div className="space-y-1 rounded-md border bg-warning p-3 text-sm text-warning-foreground wrap-anywhere">
+          <p className="font-semibold">{changedNote}</p>
+          <ul>
+            {changed.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </PrintSheet>
   );
 }

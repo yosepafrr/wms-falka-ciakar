@@ -3,12 +3,18 @@ import {
   Handshake,
   LayoutDashboard,
   Package,
+  Scissors,
   Store,
   Users,
+  UsersRound,
   Warehouse,
   type LucideIcon,
 } from 'lucide-react';
-import { hasManagementAccess, type ProfileRole } from '@/features/auth/roles';
+import {
+  hasManagementAccess,
+  isProductionPic,
+  type ProfileRole,
+} from '@/features/auth/roles';
 
 export type NavigationItem = {
   to: string;
@@ -39,6 +45,7 @@ const navigation: NavigationItem[] = [
     shortLabel: 'Produk',
     Icon: Package,
   },
+  { to: '/team', label: 'Tim', shortLabel: 'Tim', Icon: UsersRound },
   {
     to: '/sellers',
     label: 'Kelola Seller',
@@ -74,8 +81,18 @@ const sellerNavigation: NavigationItem[] = [
   },
 ];
 
+const picNavigation: NavigationItem[] = [
+  {
+    to: '/wms/production',
+    label: 'Produksi',
+    shortLabel: 'Produksi',
+    Icon: Scissors,
+  },
+];
+
 export function navigationFor(role: ProfileRole) {
   if (role === 'seller') return sellerNavigation;
+  if (isProductionPic(role)) return picNavigation;
   return navigation.filter(({ to }) => {
     if (to === '/' || to === '/orders' || to === '/wms') return true;
     if (to === '/users' || to === '/sellers') return role === 'super_admin';

@@ -1,5 +1,10 @@
 begin;
 
+create function pg_temp.worker(p_job text) returns uuid language sql security definer as $$
+  insert into public.team_members (name, job, created_by) values ('Tes ' || p_job, p_job, (select auth.uid()))
+  on conflict (job, lower(name)) do update set active = true returning id;
+$$;
+
 insert into auth.users (id, email) values ('a2000000-0000-4000-8000-000000000001', 'production-warehouse@fixture.invalid');
 insert into public.profiles (id, role) values ('a2000000-0000-4000-8000-000000000001', 'warehouse_admin')
 on conflict (id) do update set role = excluded.role;
@@ -25,7 +30,7 @@ begin
 
   -- Rak 1 dan dijahit 2.
   perform public.record_stock_movement('PRD-A', 'receipt', 1, null);
-  perform public.record_production('PRD-A', 'cut', 2);
+  perform public.record_production('PRD-A', 'cut', 2, pg_temp.worker('cutter'));
   if (select row(cut, to_cut, surplus_cut) from public.get_production_board() where sku = 'PRD-A') <> row(2, 4, 0) then
     raise exception 'Cut pieces do not reduce the cutting queue';
   end if;
@@ -33,7 +38,7 @@ begin
       where sku = 'PRD-A') <> array['prd-x:1', 'prd-y:1'] then
     raise exception 'Sewing queue does not follow order priority';
   end if;
-  perform public.record_production('PRD-A', 'start_sewing', 2);
+  perform public.record_production('PRD-A', 'start_sewing', 2, pg_temp.worker('sewer'));
   if (select row(cut, sewing, to_cut) from public.get_production_board() where sku = 'PRD-A') <> row(0, 2, 4) then
     raise exception 'Starting sewing does not move pieces between stages';
   end if;
@@ -41,7 +46,7 @@ begin
     raise exception 'Pieces already being sewn are still in the sewing queue';
   end if;
   begin
-    perform public.record_production('PRD-A', 'start_sewing', 1);
+    perform public.record_production('PRD-A', 'start_sewing', 1, pg_temp.worker('sewer'));
     raise exception 'Sewing started without cut pieces';
   exception when check_violation then null;
   end;
@@ -63,8 +68,8 @@ begin
     raise exception 'Cancelled order is still queued for cutting';
   end if;
 
-  perform public.record_production('PRD-A', 'finish_sewing', 2);
-  perform public.record_production('PRD-A', 'finish', 2);
+  perform public.record_production('PRD-A', 'finish_sewing', 2, pg_temp.worker('sewer'));
+  perform public.record_production('PRD-A', 'finish', 2, pg_temp.worker('sewer'));
   if (select row(rak, finishing, sewing) from public.get_production_board() where sku = 'PRD-A') <> row(3, 0, 0) then
     raise exception 'Finishing does not move goods to the shelf';
   end if;
@@ -79,7 +84,7 @@ begin
   end if;
 
   -- Potongan tanpa pesanan muncul sebagai surplus.
-  perform public.record_production('PRD-A', 'cut', 5);
+  perform public.record_production('PRD-A', 'cut', 5, pg_temp.worker('cutter'));
   if (select row(to_cut, surplus_cut) from public.get_production_board() where sku = 'PRD-A') <> row(0, 3) then
     raise exception 'Surplus cut pieces are not reported';
   end if;

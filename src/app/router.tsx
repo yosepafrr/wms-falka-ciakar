@@ -2,7 +2,11 @@ import { lazy } from 'react';
 import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { RequireProfile } from '@/features/auth/RequireProfile';
 import { RequireManagement } from '@/features/auth/RequireManagement';
-import { RequireSeller, RequireWarehouse } from '@/features/auth/RequireRole';
+import {
+  RequireProduction,
+  RequireSeller,
+  RequireWarehouse,
+} from '@/features/auth/RequireRole';
 import { LoadingState } from './LoadingState';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
 
@@ -37,55 +41,11 @@ export const router = createBrowserRouter([
                     })),
                   },
                   {
-                    path: 'wms',
-                    Component: lazy(async () => ({
-                      default: (await import('@/features/wms/WmsLayout'))
-                        .WmsLayout,
-                    })),
-                    children: [
-                      {
-                        index: true,
-                        element: <Navigate replace to="/wms/packing" />,
-                      },
-                      {
-                        path: 'packing',
-                        Component: lazy(async () => ({
-                          default: (
-                            await import('@/features/packing/PackingPage')
-                          ).PackingPage,
-                        })),
-                      },
-                      {
-                        path: 'production',
-                        Component: lazy(async () => ({
-                          default: (
-                            await import('@/features/production/ProductionPage')
-                          ).ProductionPage,
-                        })),
-                      },
-                      {
-                        path: 'stock',
-                        Component: lazy(async () => ({
-                          default: (await import('@/features/stock/StockPage'))
-                            .StockPage,
-                        })),
-                      },
-                    ],
-                  },
-                  {
                     path: 'wms/picking-list',
                     Component: lazy(async () => ({
                       default: (
                         await import('@/features/print-lists/PickingListPage')
                       ).PickingListPage,
-                    })),
-                  },
-                  {
-                    path: 'wms/cutting-list',
-                    Component: lazy(async () => ({
-                      default: (
-                        await import('@/features/print-lists/CuttingListPage')
-                      ).CuttingListPage,
                     })),
                   },
                   // Alamat lama tetap berfungsi.
@@ -100,6 +60,74 @@ export const router = createBrowserRouter([
                   {
                     path: 'stock',
                     element: <Navigate replace to="/wms/stock" />,
+                  },
+                ],
+              },
+              {
+                element: <RequireProduction />,
+                children: [
+                  {
+                    path: 'wms',
+                    Component: lazy(async () => ({
+                      default: (await import('@/features/wms/WmsLayout'))
+                        .WmsLayout,
+                    })),
+                    children: [
+                      {
+                        path: 'production',
+                        Component: lazy(async () => ({
+                          default: (
+                            await import('@/features/production/ProductionPage')
+                          ).ProductionPage,
+                        })),
+                      },
+                      {
+                        element: <RequireWarehouse />,
+                        children: [
+                          {
+                            index: true,
+                            element: <Navigate replace to="/wms/packing" />,
+                          },
+                          {
+                            path: 'packing',
+                            Component: lazy(async () => ({
+                              default: (
+                                await import('@/features/packing/PackingPage')
+                              ).PackingPage,
+                            })),
+                          },
+                          {
+                            path: 'stock',
+                            Component: lazy(async () => ({
+                              default: (
+                                await import('@/features/stock/StockPage')
+                              ).StockPage,
+                            })),
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                element: <RequireProduction sewingOnly />,
+                children: [
+                  {
+                    path: 'wms/cutting-list',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/print-lists/CuttingListPage')
+                      ).CuttingListPage,
+                    })),
+                  },
+                  {
+                    path: 'wms/sewing-list',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/print-lists/SewingListPage')
+                      ).SewingListPage,
+                    })),
                   },
                 ],
               },
@@ -149,6 +177,13 @@ export const router = createBrowserRouter([
                       default: (
                         await import('@/features/products/ProductManagementPage')
                       ).ProductManagementPage,
+                    })),
+                  },
+                  {
+                    path: 'team',
+                    Component: lazy(async () => ({
+                      default: (await import('@/features/team/TeamPage'))
+                        .TeamPage,
                     })),
                   },
                   {

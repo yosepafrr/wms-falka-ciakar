@@ -1,6 +1,7 @@
 import { PackageCheck, Scissors, Warehouse } from 'lucide-react';
 import { NavLink, Outlet, useOutletContext } from 'react-router';
 import type { Profile } from '@/features/auth/RequireProfile';
+import { hasWarehouseAccess } from '@/features/auth/roles';
 
 /** Sub tab menu WMS: antrian packing, produksi, dan stok gudang. */
 export const wmsTabs = [
@@ -11,6 +12,8 @@ export const wmsTabs = [
 
 export function WmsLayout() {
   const profile = useOutletContext<Profile>();
+  // PIC hanya memakai Produksi, jadi tidak perlu sub tab.
+  if (!hasWarehouseAccess(profile.role)) return <Outlet context={profile} />;
 
   return (
     <div className="space-y-5">

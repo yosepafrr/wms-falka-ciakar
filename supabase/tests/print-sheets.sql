@@ -1,5 +1,10 @@
 begin;
 
+create function pg_temp.worker(p_job text) returns uuid language sql security definer as $$
+  insert into public.team_members (name, job, created_by) values ('Tes ' || p_job, p_job, (select auth.uid()))
+  on conflict (job, lower(name)) do update set active = true returning id;
+$$;
+
 insert into auth.users (id, email) values
   ('da000000-0000-4000-8000-000000000001', 'sheet-admin@fixture.invalid'),
   ('da000000-0000-4000-8000-000000000003', 'sheet-seller@fixture.invalid');
@@ -85,7 +90,7 @@ begin
   v_other := public.create_cutting_sheet();
 
   -- Hasil potong melunasi cetakan terlama tanpa memunculkan barang lagi.
-  perform public.record_production('SHT-CELANA', 'cut', 4);
+  perform public.record_production('SHT-CELANA', 'cut', 4, pg_temp.worker('cutter'));
   if (select open_quantity from public.get_print_sheets('cutting') where id = v_sheet) <> 0
     or (select open_quantity from public.get_print_sheets('cutting') where id = v_other) <> 1
     or (select quantity from public.get_cutting_marks() where sku = 'SHT-CELANA') <> 1

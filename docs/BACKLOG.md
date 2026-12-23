@@ -42,6 +42,9 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-034](#wms-034--dahulukan-pesanan)                        | Dahulukan pesanan                        | Dalam pengerjaan                                                 | WMS-033, ADR-028                          |
 | [WMS-035](#wms-035--daftar-ambil-dan-daftar-potong-a4)        | Daftar ambil dan daftar potong A4        | Dalam pengerjaan                                                 | ADR-011, ADR-013, WMS-033                 |
 | [WMS-036](#wms-036--penandaan-cetakan)                        | Penandaan cetakan                        | Dalam pengerjaan                                                 | WMS-035                                   |
+| [WMS-037](#wms-037--pdf-cetakan-dan-daftar-centang)           | PDF cetakan dan daftar centang           | Dalam pengerjaan                                                 | WMS-036                                   |
+| [WMS-038](#wms-038--daftar-jahit)                             | Daftar jahit                             | Dalam pengerjaan                                                 | WMS-021, WMS-037                          |
+| [WMS-039](#wms-039--tim-produksi-dan-role-pic)                | Tim produksi dan role PIC                | Dalam pengerjaan                                                 | WMS-002, WMS-021, ADR-029                 |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -62,12 +65,14 @@ Logo resmi Google pada tombol Masuk dan Daftar telah diperiksa di kedua orientas
 
 Migrasi WMS-002 menambahkan `guest` dan `super_admin` serta menerapkan batas akses di navigasi, rute, API, Edge Function, dan RLS. Tetapkan Super Admin awal melalui administrasi Supabase per lingkungan.
 
-| Role         | Akses yang diminta                                                                                                                       |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Super Admin  | Semua fitur dan halaman, termasuk halaman khusus untuk mengubah role pengguna, misalnya dari Guest menjadi Owner.                        |
-| Owner        | Semua fitur operasional, termasuk Kelola Produk dan koreksi produk pesanan. Halaman dan aksi khusus Super Admin dibatasi ke Super Admin. |
-| Admin Gudang | Dasbor tanpa koneksi toko, Daftar Pesanan termasuk atur pengiriman, cetak label, dan koreksi produk, serta WMS.                          |
-| Guest        | Halaman sambutan saja. Contoh copy yang diusulkan, “Halo! Selamat Datang, sayang sekali kamu guest, gabisa ngapa-ngapain wkwk :p”.       |
+| Role          | Akses yang diminta                                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Super Admin   | Semua fitur dan halaman, termasuk halaman khusus untuk mengubah role pengguna, misalnya dari Guest menjadi Owner.                        |
+| Owner         | Semua fitur operasional, termasuk Kelola Produk dan koreksi produk pesanan. Halaman dan aksi khusus Super Admin dibatasi ke Super Admin. |
+| Admin Gudang  | Dasbor tanpa koneksi toko, Daftar Pesanan termasuk atur pengiriman, cetak label, dan koreksi produk, serta WMS.                          |
+| PIC Hanca     | Produksi: potong, serahkan ke penjahit, dan setor ke finishing, serta daftar potong dan daftar jahit (ADR-029).                          |
+| PIC Finishing | Produksi: pemeriksaan di finishing saja (ADR-029).                                                                                       |
+| Guest         | Halaman sambutan saja. Contoh copy yang diusulkan, “Halo! Selamat Datang, sayang sekali kamu guest, gabisa ngapa-ngapain wkwk :p”.       |
 
 - [x] Pengguna baru menjadi Guest dan tidak memperoleh akses ke data operasional atau endpoint bisnis.
 - [x] Super Admin dapat melihat pengguna dan mengubah role melalui halaman khusus. Pengguna lain tidak dapat menjalankan aksi itu secara langsung melalui API.
@@ -458,7 +463,7 @@ Admin dapat memakai stok pesanan lama yang belum lengkap untuk pesanan yang bisa
 
 Admin mencetak daftar barang yang diambil dari rak dan daftar barang yang perlu dipotong.
 
-- [x] **Cetak daftar ambil** di Antrian Packing memuat pesanan yang siap dipacking: total per SKU, lalu isi tiap pesanan. Daftar dapat dibatasi ke pesanan yang harus dikirim hari ini atau terlambat, beserta pesanan lain di paket yang sama.
+- [x] **Cetak daftar ambil** di Antrian Packing memuat pesanan yang siap dipacking: total per SKU tanpa rincian pesanan agar hemat kertas. Isi tiap pesanan dilihat di Antrian Packing atau lewat scan resi. Daftar dapat dibatasi ke pesanan yang harus dikirim hari ini atau terlambat, beserta pesanan lain di paket yang sama.
 - [x] **Cetak daftar potong** di Produksi menggabungkan kebutuhan potong per SKU sesuai ADR-013. Barang yang sudah tertutup rak, finishing, jahitan, atau potongan tidak ikut.
 - [x] Mencetak tidak mengubah stok, produksi, atau status pesanan. Seller dan Guest tidak menerima datanya.
 - [x] Pada 23 Desember 2026, `supabase/tests/print-lists.sql` lulus di stack lokal. Hasil cetak ke PDF A4 lewat Chrome diperiksa dengan 37 pesanan contoh. Layar daftar ambil diperiksa di 768 × 1024 dan daftar potong di 360 × 800.
@@ -471,12 +476,51 @@ Admin mencetak daftar barang yang diambil dari rak dan daftar barang yang perlu 
 
 Setiap daftar ambil dan daftar potong disimpan sebagai cetakan bernomor. Cetakan berikutnya hanya memuat isi yang belum dicetak.
 
-- [x] Pesanan yang sudah masuk daftar ambil tidak dicetak lagi. Jika barang atau jumlahnya berubah, pesanan muncul kembali dengan keterangan cetakan yang diganti.
+- [x] Pesanan yang sudah masuk daftar ambil tidak dicetak lagi. Jika barang atau jumlahnya berubah, barangnya masuk daftar lagi dan kertas menyebut nomor pesanan serta cetakan lamanya.
 - [x] Daftar potong hanya memuat kekurangan di luar jumlah yang sudah dicetak dan belum dicatat. **Catat potong** melunasi cetakan terlama lebih dulu.
-- [x] Kertas memuat nomor cetakan, waktu cetak sampai menit, nama pencetak, dan kotak centang di tepi kiri. Cetak ulang menambahkan waktunya sendiri.
+- [x] Kertas memuat nomor cetakan, waktu cetak sampai menit, nama pencetak, dan kotak centang di tepi kiri. PDF yang dibuka lagi juga memuat waktu cetak ulang.
+- [x] **Cetak dan tandai** menyimpan cetakan. Cara membukanya diatur di WMS-037.
 - [x] Kertas memakai logo Satu atap dan warna mode terang. Penanda **Terlambat** terisi penuh dan **Hari ini** hanya bergaris agar tetap berbeda di printer hitam putih.
 - [x] Antrian Packing dan Antrian potong menunjukkan yang sudah dicetak. Riwayat menampilkan 20 cetakan terakhir untuk dicetak ulang atau dibatalkan.
 - [x] Pada 23 Desember 2026, `supabase/tests/print-sheets.sql` lulus di stack lokal. Alur cetak, pesanan baru, cetak ulang, dan pembatalan lulus di Chrome dengan akun Admin Gudang. Hasil PDF A4 diperiksa. Layar diperiksa di 360 × 800 dan 1024 × 768.
 - [x] Migrasi `20261223280000_print_sheets.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi dan tabel sudah diperiksa.
 - [ ] Coba dengan pesanan sandbox.
+- [ ] Tinjauan Yoseo.
+
+### WMS-037 — PDF cetakan dan daftar centang
+
+Cetakan dibuka sebagai PDF seperti label pengiriman, dan barangnya dapat dicentang di layar selama gudang belum memakai printer.
+
+- [x] Di komputer, PDF A4 terbuka di tab baru sedangkan WMS menampilkan daftar centang. Di HP, tablet, dan aplikasi terpasang, daftar centang terbuka di halaman yang sama dan PDF disimpan sebagai berkas.
+- [x] Centang tersimpan per cetakan dan SKU, terlihat di perangkat gudang lain, dan dikembalikan jika gagal disimpan. Cetakan yang dibatalkan tidak dapat dicentang.
+- [x] Centang tidak mengubah stok atau produksi. Hasil potong tetap dicatat lewat **Catat potong**.
+- [x] Pada 23 Desember 2026, `supabase/tests/print-sheet-checks.sql` lulus di stack lokal. PDF satu dan empat halaman diperiksa. Alurnya lulus di Chrome pada ukuran komputer dan simulasi HP 360 × 800.
+- [x] Migrasi `20261223290000_print_sheet_checks.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
+- [ ] Coba di HP, tablet, dan aplikasi terpasang.
+- [ ] Tinjauan Yoseo.
+
+### WMS-038 — Daftar jahit
+
+Penjahit mendapat daftar potongan yang menunggu dijahit, urut dari pesanan yang harus didahulukan.
+
+- [x] **Cetak daftar jahit** di tab **Antrian jahit** menampilkan satu baris per pesanan dan SKU. PDF, penandaan cetakan, riwayat, dan pembatalan mengikuti WMS-036 dan WMS-037.
+- [x] Centang disimpan per pesanan dan SKU, karena SKU yang sama bisa ada di beberapa pesanan. Centang tidak mencatat produksi.
+- [x] **Mulai jahit** melunasi cetakan terlama. Antrian jahit menandai baris yang sudah dicetak.
+- [x] Pesanan yang didahulukan (ADR-028) kini naik di antrian jahit. Sebelumnya urutannya tetap memakai waktu pesanan asli.
+- [x] Pada 23 Desember 2026, `supabase/tests/sewing-list.sql` dan seluruh tes lain lulus di stack lokal. Alurnya lulus di Chrome pada ukuran komputer dan simulasi HP 360 × 800.
+- [x] Migrasi `20261223300000_sewing_list.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
+- [ ] Coba di HP, tablet, dan aplikasi terpasang.
+- [ ] Tinjauan Yoseo.
+
+### WMS-039 — Tim produksi dan role PIC
+
+Setiap barang tercatat dikerjakan oleh siapa, dan PIC bekerja dengan akunnya sendiri. Lihat [ADR-029](DECISIONS.md#adr-029--tim-produksi-dan-pic).
+
+- [x] Menu **Tim** untuk Owner dan Super Admin: tambah, ubah nama, dan nonaktifkan penjahit serta tukang potong. Akun PIC ditampilkan di halaman yang sama.
+- [x] Role **PIC Hanca** dan **PIC Finishing** dapat dipilih di Kelola Pengguna. Batasnya diperiksa di database, rute, dan menu.
+- [x] Antrian potong meminta tukang potong, dan Antrian jahit meminta penjahit. Satu baris dapat dibagi ke beberapa penjahit lewat jumlahnya.
+- [x] **Sedang dijahit** dikelompokkan per penjahit. **Finishing** memiliki **Lolos, masuk rak** dan **Perlu diperbaiki**.
+- [x] Pada 23 Desember 2026, `supabase/tests/team.sql` dan seluruh tes lain lulus di stack lokal. Alur Owner, PIC Hanca, dan PIC Finishing lulus di Chrome pada ukuran komputer, dan tampilannya diperiksa di simulasi HP 360 × 800.
+- [x] Migrasi `20261223310000_pic_roles.sql` dan `20261223310100_team.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
+- [ ] Isi daftar tim yang sebenarnya dan tetapkan akun PIC.
 - [ ] Tinjauan Yoseo.

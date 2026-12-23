@@ -49,7 +49,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
   - Setiap baris pesanan yang sudah dibayar dan belum dipacking dipenuhi berurutan dari pesanan terlama, berturut-turut dari stok **rak**, **finishing**, **sedang dijahit**, lalu **sudah dipotong**. Sisa yang belum tertutup menjadi kebutuhan **antrian potong**.
   - **Antrian potong** digabung per SKU (batch) agar tukang potong memotong sekaligus.
   - **Antrian jahit** disusun per pesanan sesuai prioritas pesanan terlama, dan diisi dari potongan yang menunggu dijahit.
-  - WMS mencatat tahap dan jumlah saja: dipotong, mulai dijahit, setor ke finishing, dan selesai finishing masuk rak. Penjahit, upah, dan bahan belum dicatat.
+  - WMS mencatat tahap dan jumlah saja: dipotong, mulai dijahit, setor ke finishing, dan selesai finishing masuk rak. Penjahit dan tukang potong dicatat sejak [ADR-029](#adr-029--tim-produksi-dan-pic). Upah dan bahan belum dicatat.
   - Pesanan batal sebelum dipotong otomatis hilang dari antrian potong. Potongan milik pesanan batal yang belum dijahit hilang dari antrian jahit dan dialihkan ke pesanan lain dengan SKU yang sama. Potongan tanpa pesanan ditampilkan terpisah.
 - Dampak: antrian dihitung ulang setiap kali dibaca dari pesanan, stok rak, dan saldo tiap tahap produksi, sehingga pembatalan tidak perlu diproses manual. Seller melihat tahap pesanannya: **Antrian potong**, **Menunggu dijahit**, **Dijahit**, **Finishing**, **Siap dipacking**, atau **Sudah dipacking**.
 - Contoh: rak 1, finishing 0, dijahit 2, dipotong 0 untuk SKU A. Pesanan X (2 pcs, terlama), Y (2 pcs), dan Z (3 pcs). X: 1 dari rak dan 1 dari dijahit. Y: 1 dari dijahit dan 1 antrian potong. Z: 3 antrian potong. Antrian potong SKU A = 4 pcs. Jika Y batal, 1 pcs yang sedang dijahit untuk Y beralih ke Z, dan antrian potong menjadi 2 pcs.
@@ -218,6 +218,23 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
   - Prioritas dapat dibatalkan sebelum dipacking. Prioritas juga lepas jika pesanannya batal.
   - Seller pesanan asal melihat barang dan alasannya di portal seller, tanpa nomor pesanan atau nama toko lain. Riwayat lengkap ada di detail pesanan untuk gudang.
 - Contoh: rak berisi 1 jas dan 1 rompi. Pesanan 3 in 1 kurang celana, dan pesanan jas datang kemudian. Setelah pesanan jas didahulukan, pesanan jas siap dipacking dan pesanan 3 in 1 menunggu 1 jas dan 1 celana.
+
+### ADR-029 — Tim produksi dan PIC
+
+- Tanggal: 2026-12-23.
+- Status: Ditetapkan oleh Rifal. Melengkapi ADR-013.
+- Keputusan:
+  - Owner dan Super Admin mengelola daftar penjahit dan tukang potong di menu **Tim**. Mereka hanya dicatat sebagai nama dan tidak memiliki akun WMS.
+  - **PIC Hanca** (hanca: barang yang akan diserahkan ke penjahit) mencatat hasil potong beserta tukang potongnya, menyerahkan potongan ke penjahit yang dipilih, dan mencatat setoran ke finishing.
+  - **PIC Finishing** memeriksa barang di finishing. Barang yang lolos masuk rak. Barang yang perlu diperbaiki kembali ke **Sedang dijahit** atas nama penjahit yang sama, dengan alasan wajib.
+  - Admin Gudang, Owner, dan Super Admin tetap dapat melakukan semua langkah produksi.
+- Batas: PIC hanya membuka menu Produksi sesuai tahapnya. PIC Hanca juga dapat mencetak daftar potong dan daftar jahit. Keduanya tidak mengakses Daftar Pesanan, Antrian Packing, Stok Gudang, atau Tim. Role PIC diberikan Super Admin.
+- Dampak:
+  - Tukang potong wajib dipilih saat potong dicatat, dan penjahit wajib dipilih saat potongan diserahkan.
+  - Barang yang sudah dijahit sebelum daftar tim ada tampil sebagai **Penjahit belum dicatat**.
+  - Nama yang dinonaktifkan tidak bisa diberi barang baru, tetapi barang yang masih dipegangnya tetap bisa disetor.
+  - Upah belum dihitung.
+- Contoh: Asep menerima 3 jas. PIC Finishing meloloskan 2 dan mengembalikan 1 karena kancing lepas. Rak bertambah 2, dan Asep kembali memegang 1 jas dengan catatan tersebut.
 
 ## Format entri baru
 
