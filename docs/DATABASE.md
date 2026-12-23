@@ -38,6 +38,26 @@ Sesuai ADR-011, pesanan yang sudah dibayar dan menunggu dikirim (`wms_private.is
 
 `find_packing_package` mencari paket dari nomor resi, nomor paket, atau nomor pesanan untuk scan label. Fungsi ini hanya membaca data. Penandaan tetap lewat `pack_order`.
 
+### Retur
+
+Sesuai ADR-030, `order_returns` mencatat setiap penerimaan dan `order_return_items` merinci jumlah bagus, perlu diperbaiki, dan tidak layak jual per barang. Kedua tabel hanya diakses lewat fungsi untuk Admin Gudang, Owner, dan Super Admin:
+
+- `find_return_orders(p_code)` mencari pesanan dari resi retur, nomor retur, resi kirim, nomor paket, atau nomor pesanan, beserta jumlah yang belum kembali dan data retur marketplace-nya.
+- `receive_order_return(p_order_id, p_reason, p_items, p_marketplace_return_id)` menerima barang lewat `record_order_return`, lalu menautkannya ke satu retur marketplace. Fungsi ini menolak jika pesanan punya beberapa retur dan returnya belum dipilih.
+- `record_order_return` tidak bisa dipanggil langsung dari aplikasi. Fungsi ini mengunci pesanan, menolak jumlah yang berlebih, lalu menambah rak dengan mutasi `return` dan menambah tahap `finishing` tanpa penjahit. Di `sewer_levels`, `rework` pada tahap `finishing` berarti barang retur yang belum diproses.
+- `cancel_order_return(p_return_id)` menarik kembali stoknya. Fungsi ini menolak jika barangnya sudah dipakai.
+- `get_order_returns(p_offset, p_order_id)` mengembalikan riwayat, maksimal 21 baris per halaman.
+
+`unpack_order` menolak pesanan yang barangnya sudah diterima kembali agar stok tidak bertambah dua kali. Tes: `supabase/tests/order-returns.sql`.
+
+`marketplace_returns` menyimpan data retur dari API beserta status aslinya (ADR-031). `stage` dibaca oleh `wms_private.return_stage`. `stage_since` dan `shipped_at` hanya berubah saat posisi paket berubah. `wms_private.return_cases` menggabungkannya dengan pesanan yang batal setelah dipacking, lalu menentukan masalah dan kelompoknya. Batas harinya juga ada di fungsi itu. `return_case_closures` menyimpan kasus yang ditutup. Tabel ini hanya diakses lewat fungsi:
+
+- `get_return_cases(p_bucket, p_offset)` dan `get_return_case_counts()` untuk daftar `missing`, `transit`, `request`, dan `closed`.
+- `close_return_case` dan `reopen_return_case` untuk menutup dan membuka kasus.
+- `get_return_sync_status()` untuk waktu pengambilan terakhir dan galat per toko.
+
+`wms_private.return_sync_jobs` menyimpan antrean per toko dan `wms_private.return_sync_platforms` menentukan marketplace yang boleh dipanggil. Tes: `supabase/tests/marketplace-returns.sql`.
+
 ### Portal seller
 
 Sesuai ADR-012, `store_sellers` menautkan toko ke akun ber-role `seller`. Hanya Super Admin yang mengubahnya melalui `set_store_seller`. Seller membaca data melalui `get_seller_orders`, `get_seller_summary`, dan `get_seller_stock`, yang hanya memuat pesanan dari toko miliknya serta angka stok tersedia. Pesanan tanpa SKU gudang berstatus `not_warehouse` dan tidak dihitung sebagai menunggu packing. Tes: `supabase/tests/seller-portal.sql`.

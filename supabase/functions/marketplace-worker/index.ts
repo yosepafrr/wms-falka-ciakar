@@ -4,6 +4,7 @@ import { processMarketplaceEvents } from '../_shared/marketplace/worker.ts';
 import { processCatalogJobs } from '../_shared/marketplace/catalog-worker.ts';
 import { sendOrderPush } from '../_shared/push.ts';
 import { processOrderPullJobs } from '../_shared/marketplace/order-pull-worker.ts';
+import { processReturnSyncJobs } from '../_shared/marketplace/return-worker.ts';
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') {
@@ -21,6 +22,7 @@ Deno.serve(async (request) => {
       processed,
       pushSent: await sendOrderPush(database),
       orderPullPages,
+      returnSteps: await processReturnSyncJobs(database, deadline),
       catalogProcessed: await processCatalogJobs(database, deadline),
     });
   } catch {

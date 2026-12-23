@@ -42,6 +42,8 @@ export function packingError(message: string | undefined) {
     return 'Barang dari seller belum ditandai diterima.';
   if (message?.includes('Seller item'))
     return 'Isi pesanan sudah berubah. Muat ulang halaman, lalu coba lagi.';
+  if (message?.includes('returned goods'))
+    return 'Barang pesanan ini sudah diterima di Retur, jadi packing-nya tidak bisa dibatalkan.';
   if (message?.includes('already packed'))
     return 'Pesanan ini sudah ditandai dipacking.';
   if (message?.includes('not awaiting'))

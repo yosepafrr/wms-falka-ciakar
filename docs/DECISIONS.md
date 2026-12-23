@@ -236,6 +236,46 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
   - Upah belum dihitung.
 - Contoh: Asep menerima 3 jas. PIC Finishing meloloskan 2 dan mengembalikan 1 karena kancing lepas. Rak bertambah 2, dan Asep kembali memegang 1 jas dengan catatan tersebut.
 
+### ADR-030 — Terima barang retur
+
+- Tanggal: 2026-12-23.
+- Status: Pilihan kondisi barang ditetapkan oleh Rifal. Rincian penerapan menunggu tinjauan Yoseo.
+- Keputusan: pemeriksa memilih kondisi setiap barang yang kembali. Barang bagus masuk stok rak. Barang yang bisa diperbaiki masuk stok finishing. Barang tidak layak jual hanya dicatat dan tidak menambah stok.
+- Rincian penerapan:
+  - Retur dicatat oleh Admin Gudang, Owner, atau Super Admin. Kerusakan wajib ditulis untuk barang yang perlu diperbaiki atau tidak layak jual.
+  - Pesanan bisa diterima kembali jika statusnya dikirim, selesai, atau pengembalian. Pesanan gagal kirim atau batal harus sudah dipacking di WMS. Paket yang belum dikirim memakai **Batalkan packing**.
+  - Jumlahnya mengikuti barang yang keluar dari rak saat packing. Pesanan yang tidak dipacking lewat WMS memakai isi pesanannya, dan WMS mengingatkan untuk opname.
+  - Barang seller dicatat bagus atau tidak layak jual, lalu dikembalikan ke seller. Stok gudang tidak berubah.
+  - Status pesanan di marketplace tidak berubah, dan WMS tidak mengurus pengembalian dana.
+- Contoh: pembeli mengembalikan 3 jas. 1 bagus, 1 kancingnya lepas, dan 1 sobek. Rak bertambah 1, finishing bertambah 1, dan jas yang sobek hanya tercatat.
+
+### ADR-031 — Pantauan paket retur dari marketplace
+
+- Tanggal: 2026-12-23.
+- Status: Kebutuhan ditetapkan oleh Rifal. Batas hari adalah usulan awal yang perlu dikonfirmasi Rifal, Ramdani, dan Yoseo.
+- Konteks: resi retur berbeda dari resi kirim. Paket retur bisa hilang di kurir tanpa diketahui, sedangkan uang pembeli sudah dikembalikan.
+- Keputusan: WMS mengambil data retur dari API marketplace dan membandingkannya dengan paket yang benar-benar diterima di gudang.
+- Rincian penerapan:
+  - WMS hanya membaca. Persetujuan, penolakan, dan klaim retur tetap dilakukan di Seller Center.
+  - Paket masuk **Belum kembali** jika kurir menyatakannya hilang atau gagal diantar, marketplace mencatatnya sampai lebih dari 1 hari tetapi belum diterima, sudah 14 hari sejak dikirim balik, batas tanggapannya kurang dari 2 hari, atau isinya kurang.
+  - Kekurangan hanya dihitung jika seluruh isi pesanan diajukan kembali. Retur sebagian menampilkan isi pengajuan untuk dibandingkan pemeriksa, karena satu barang di marketplace bisa terdiri dari beberapa komponen.
+  - Setiap penerimaan ditautkan ke satu retur. Pesanan dengan dua retur tetap memantau paket yang belum sampai.
+  - Pesanan yang batal setelah dipacking dan tidak punya data retur ikut dipantau sejak perubahan status terakhirnya.
+  - Kasus yang selesai tanpa barang ditutup dengan catatan. Kasus terbuka lagi jika barangnya akhirnya diterima.
+- Pembacaan status (bagian dari BR-03, menurut [Data Definition Shopee](https://open.shopee.com/developer-guide/31) dan [Search Returns TikTok](https://partner.tiktokshop.com/docv2/page/search-returns-202309)):
+
+| Arti di WMS                | Shopee (posisi paket)                          | TikTok Shop                                                      |
+| -------------------------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| Belum dikirim pembeli      | Belum ada, atau nilai yang belum dikenal       | Menunggu persetujuan atau `AWAITING_BUYER_SHIP`, dan nilai asing |
+| Di perjalanan              | `LOGISTICS_PICKUP_DONE`                        | `BUYER_SHIPPED_ITEM`                                             |
+| Sampai menurut marketplace | `LOGISTICS_DELIVERY_DONE`                      | `REJECT_RECEIVE_PACKAGE`                                         |
+| Uang sudah dikembalikan    | Tidak dibedakan                                | `RETURN_OR_REFUND_REQUEST_SUCCESS` dan `..._COMPLETE`            |
+| Hilang atau gagal diantar  | `LOGISTICS_LOST`, `LOGISTICS_DELIVERY_FAILED`  | Tidak disediakan API ini                                         |
+| Tidak dipantau             | Refund saja, atau batal/tutup tanpa pengiriman | `REFUND`, ditolak, batal, atau pembeli boleh menyimpan barangnya |
+
+- Batasan: TikTok tidak memberi tahu kapan paket sampai atau hilang, jadi paket TikTok hanya tertangkap lewat batas tanggapan dan batas 14 hari. Shopee tidak mendokumentasikan nilai posisi untuk retur yang diajukan saat paket masih di jalan, jadi retur itu dianggap di perjalanan.
+- Contoh: pembeli mengirim balik 2 jas pada 1 Desember. Kurir mencatat paket sampai pada 5 Desember, tetapi gudang tidak pernah menscannya. Pada 6 Desember paket masuk **Belum kembali**.
+
 ## Format entri baru
 
 ```markdown

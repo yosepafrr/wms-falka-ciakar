@@ -1,13 +1,14 @@
-import { PackageCheck, Scissors, Warehouse } from 'lucide-react';
+import { PackageCheck, Scissors, Undo2, Warehouse } from 'lucide-react';
 import { NavLink, Outlet, useOutletContext } from 'react-router';
 import type { Profile } from '@/features/auth/RequireProfile';
 import { hasWarehouseAccess } from '@/features/auth/roles';
 
-/** Sub tab menu WMS: antrian packing, produksi, dan stok gudang. */
+/** Sub tab menu WMS: antrian packing, produksi, stok gudang, dan retur. */
 export const wmsTabs = [
   { to: '/wms/packing', label: 'Antrian Packing', Icon: PackageCheck },
   { to: '/wms/production', label: 'Produksi', Icon: Scissors },
   { to: '/wms/stock', label: 'Stok Gudang', Icon: Warehouse },
+  { to: '/wms/returns', label: 'Retur', Icon: Undo2 },
 ] as const;
 
 export function WmsLayout() {

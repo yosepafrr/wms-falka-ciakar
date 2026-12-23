@@ -105,6 +105,14 @@ export const router = createBrowserRouter([
                               ).StockPage,
                             })),
                           },
+                          {
+                            path: 'returns',
+                            Component: lazy(async () => ({
+                              default: (
+                                await import('@/features/returns/ReturnsPage')
+                              ).ReturnsPage,
+                            })),
+                          },
                         ],
                       },
                     ],

@@ -47,6 +47,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-039](#wms-039--tim-produksi-dan-role-pic)                | Tim produksi dan role PIC                | Dalam pengerjaan                                                 | WMS-002, WMS-021, ADR-029                 |
 | [WMS-040](#wms-040--menu-dan-beranda-pic-hanca)               | Menu dan beranda PIC Hanca               | Dalam pengerjaan                                                 | WMS-006, WMS-039                          |
 | [WMS-041](#wms-041--menu-dan-beranda-pic-finishing)           | Menu dan beranda PIC Finishing           | Dalam pengerjaan                                                 | WMS-039, WMS-040                          |
+| [WMS-042](#wms-042--terima-barang-retur)                      | Terima barang retur                      | Dalam pengerjaan                                                 | WMS-019, WMS-026, WMS-041                 |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -558,3 +559,24 @@ PIC Finishing memakai empat menu di bar bawah HP: **BERANDA**, **PERIKSA**, **DI
 - [x] Tampilan sebelumnya dipoles tanpa mengubah layout: ikon tahap, garis tepi sisa waktu, dan warna penekanan. Diperiksa pada 360 × 800, 768 × 1024, 1024 × 768, dan 1280 × 800.
 - [x] Rifal menyetujui hasil polesan pada 23 Desember 2026.
 - [ ] Tinjauan Yoseo.
+
+### WMS-042 — Terima barang retur
+
+Paket retur pembeli dan paket gagal kirim yang sampai kembali di gudang diperiksa per barang, lalu stoknya dicatat (dipilih Rifal, 23 Desember 2026). Lihat [ADR-030](DECISIONS.md#adr-030--terima-barang-retur) dan [panduan database](DATABASE.md#retur).
+
+- [x] Sub tab **Retur** (`/wms/returns`) di menu WMS untuk Admin Gudang, Owner, dan Super Admin. Paket dibuka dari resi, nomor paket, atau nomor pesanan dengan alat scan, kamera, atau ketikan.
+- [x] Setiap barang ditandai **Bagus**, **Perlu diperbaiki**, atau **Tidak layak jual**. Barang yang kembali sebagian bisa diterima bertahap, dan jumlahnya tidak bisa melebihi yang dikirim.
+- [x] Barang retur yang perlu diperbaiki tampil di menu **PERIKSA** PIC Finishing beserta kerusakannya.
+- [x] Penerimaan yang salah catat bisa dibatalkan selama barangnya belum dipakai. Riwayat ada di halaman Retur, detail pesanan, dan riwayat stok.
+- [x] Pada 23 Desember 2026, `supabase/tests/order-returns.sql` dan seluruh tes lain lulus di stack lokal. Alurnya diuji di browser pada 360 × 800, dan form diperiksa juga pada 768 × 1024 dan 1280 × 800.
+- [x] Data retur diambil dari API Shopee dan TikTok Shop setiap jam. Paket bisa dibuka dengan resi retur ([ADR-031](DECISIONS.md#adr-031--pantauan-paket-retur-dari-marketplace)).
+- [x] Pantauan di halaman Retur: **Belum kembali**, **Di perjalanan**, **Belum dikirim pembeli**, **Sudah diterima**, dan **Ditutup**. Paket hilang, tercatat sampai tetapi tidak ada, terlalu lama, dan kurang isi masuk **Belum kembali**.
+- [x] Pada 23 Desember 2026, pantauan lulus `supabase/tests/marketplace-returns.sql`, tes Deno dengan jawaban API tiruan, dan uji browser lokal pada 360 × 800, 768 × 1024, 1024 × 768, dan 1280 × 800.
+- [x] Migrasi `20261223350000` sampai `20261223350200` dan `marketplace-worker` terpasang di Development pada 23 Desember 2026. Worker membaca data retur toko sandbox TikTok tanpa galat. Tokonya belum punya retur.
+- [ ] Pastikan scope `seller.return_refund.basic` juga aktif pada aplikasi TikTok untuk Production sebelum rilis. Toko sandbox di Development sudah menerima permintaannya.
+- [ ] Nyalakan pengambilan data Shopee setelah peringatan keamanan dari Shopee jelas.
+- [ ] Konfirmasi batas 14 hari, 1 hari setelah tercatat sampai, dan 2 hari sebelum batas tanggapan.
+- [ ] Cocokkan hasilnya dengan retur sungguhan di sandbox kedua marketplace.
+- [ ] Coba dengan pesanan sandbox yang sudah dikirim, lalu dengan alat scan di tablet gudang.
+- [ ] Seller belum melihat retur tokonya di portal seller.
+- [ ] Tinjauan Yoseo untuk skema, ADR-030, dan ADR-031.

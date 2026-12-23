@@ -19,6 +19,7 @@ import {
   type OrderPackage,
   type Provider,
   providerMessage,
+  type ReturnProvider,
   type ShipmentOption,
   type ShipmentProvider,
   SyncError,
@@ -152,6 +153,46 @@ const orderListResult = z.object({
   order_list: z.array(z.object({ order_sn: externalId })).default([]),
   more: z.boolean(),
   next_cursor: z.string().max(2048).nullish(),
+});
+
+const returnListResult = z.object({
+  return: z
+    .array(
+      z.object({
+        return_sn: externalId,
+        order_sn: externalId,
+        status: label,
+        create_time: timestamp,
+        update_time: timestamp,
+        reason: lenientLabel,
+        tracking_number: lenientLabel,
+        needs_logistics: z.boolean().nullish(),
+        return_solution: z.number().int().nullish().catch(null),
+        return_refund_request_type: z.number().int().nullish().catch(null),
+        validation_type: lenientLabel,
+        return_seller_due_date: optionalTimestamp,
+        item: z
+          .array(
+            z.object({
+              name: lenientLabel,
+              item_sku: lenientLabel,
+              variation_sku: lenientLabel,
+              amount: z.number().int().positive(),
+            }),
+          )
+          .default([]),
+      }),
+    )
+    .default([]),
+  more: z.boolean(),
+});
+const returnTrackingResult = z.object({
+  reverse_logistics_status: lenientLabel,
+  reverse_logistics_update_time: optionalTimestamp,
+  tracking_number: lenientLabel,
+  validation_type: lenientLabel,
+  post_return_logistics_update_time: optionalTimestamp,
+  rts_tracking_number: lenientLabel,
 });
 
 const catalogStatuses = ['NORMAL', 'UNLIST', 'BANNED', 'REVIEWING'] as const;
@@ -436,6 +477,7 @@ export const shopee: Provider &
   CatalogProvider &
   OrderListProvider &
   LabelProvider &
+  ReturnProvider &
   ShipmentProvider = {
   async authorizationUrl(state) {
     const url = await shopeeUrl('/api/v2/shop/auth_partner');
@@ -592,6 +634,75 @@ export const shopee: Provider &
     return {
       ids: page.order_list.map(({ order_sn }) => order_sn),
       nextCursor: page.more ? (page.next_cursor ?? null) : null,
+    };
+  },
+  async listReturns({ shopId, accessToken }, window, cursor) {
+    const url = await shopeeUrl(
+      '/api/v2/returns/get_return_list',
+      accessToken,
+      shopId,
+    );
+    const page = Number(cursor ?? 0);
+    url.searchParams.set('page_no', String(page));
+    url.searchParams.set('page_size', '100');
+    url.searchParams.set('update_time_from', unixSeconds(window.from));
+    url.searchParams.set('update_time_to', unixSeconds(window.to));
+    const result = validated(returnListResult, await productResponse(url));
+    if (result.more && result.return.length === 0) {
+      throw new SyncError('invalid_provider_response');
+    }
+    return {
+      returns: result.return.map((entry) => ({
+        id: entry.return_sn,
+        orderId: entry.order_sn,
+        status: entry.status,
+        // return_solution 1 berarti hanya uang yang dikembalikan.
+        needsGoods:
+          entry.needs_logistics !== false && entry.return_solution !== 1,
+        // 1: diajukan saat paket masih di jalan. 2: ditolak pembeli di tempat.
+        withCourier: [1, 2].includes(entry.return_refund_request_type ?? 0),
+        viaMarketplace: entry.validation_type === 'warehouse_validation',
+        // Resi menuju gudang Shopee tidak pernah sampai ke gudang kita.
+        trackingNumber:
+          entry.validation_type === 'warehouse_validation'
+            ? null
+            : entry.tracking_number,
+        carrier: null,
+        reason: entry.reason,
+        items: entry.item.map((item) => ({
+          product: item.name,
+          variant: null,
+          sku: item.variation_sku ?? item.item_sku,
+          quantity: item.amount,
+        })),
+        requestedAt: entry.create_time,
+        updatedAt: entry.update_time,
+        respondBy: entry.return_seller_due_date,
+      })),
+      nextCursor: result.more ? String(page + 1) : null,
+    };
+  },
+  async getReturnTracking({ shopId, accessToken }, returnId) {
+    const url = await shopeeUrl(
+      '/api/v2/returns/get_reverse_tracking_info',
+      accessToken,
+      shopId,
+    );
+    url.searchParams.set('return_sn', returnId);
+    const entry = validated(returnTrackingResult, await productResponse(url));
+    const viaMarketplace = entry.validation_type
+      ? entry.validation_type === 'warehouse_validation'
+      : null;
+    return {
+      id: returnId,
+      logisticsStatus: entry.reverse_logistics_status,
+      updatedAt:
+        entry.post_return_logistics_update_time ??
+        entry.reverse_logistics_update_time,
+      trackingNumber: viaMarketplace
+        ? entry.rts_tracking_number
+        : entry.tracking_number,
+      viaMarketplace,
     };
   },
   async getOrder({ shopId, orderId, accessToken }) {

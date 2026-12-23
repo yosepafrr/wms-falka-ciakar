@@ -9,6 +9,7 @@ import {
   label,
   type LabelProvider,
   lenientLabel,
+  type MarketplaceReturn,
   optionalExternalId,
   optionalImageUrl,
   optionalLabel,
@@ -17,6 +18,7 @@ import {
   type OrderPackage,
   type Provider,
   providerMessage,
+  type ReturnProvider,
   type ShipmentProvider,
   SyncError,
   timestamp,
@@ -134,6 +136,69 @@ const orderResult = resultSchema.extend({
   }),
 });
 
+const returnListResult = z.object({
+  return_orders: z
+    .array(
+      z.object({
+        return_id: externalId,
+        order_id: externalId,
+        return_type: label,
+        return_status: label,
+        create_time: timestamp,
+        update_time: timestamp,
+        return_reason_text: lenientLabel,
+        return_tracking_number: lenientLabel,
+        return_provider_name: lenientLabel,
+        can_buyer_keep_item: z.boolean().nullish().catch(null),
+        seller_next_action_response: z
+          .array(z.object({ deadline: optionalTimestamp }))
+          .nullish()
+          .catch(null),
+        return_line_items: z
+          .array(
+            z.object({
+              product_name: lenientLabel,
+              sku_name: lenientLabel,
+              seller_sku: lenientLabel,
+            }),
+          )
+          .nullish()
+          .transform((value) => value ?? []),
+      }),
+    )
+    .nullish()
+    .transform((value) => value ?? []),
+  next_page_token: z.string().max(2048).nullish(),
+});
+
+/** TikTok mengirim satu entri untuk setiap unit, seperti pada pesanan. */
+function returnItems(
+  lines: {
+    product_name: string | null;
+    sku_name: string | null;
+    seller_sku: string | null;
+  }[],
+) {
+  const items = new Map<string, MarketplaceReturn['items'][number]>();
+  for (const line of lines) {
+    const key = JSON.stringify([
+      line.seller_sku,
+      line.product_name,
+      line.sku_name,
+    ]);
+    const item = items.get(key);
+    if (item) item.quantity++;
+    else
+      items.set(key, {
+        product: line.product_name,
+        variant: line.sku_name,
+        sku: line.seller_sku,
+        quantity: 1,
+      });
+  }
+  return [...items.values()];
+}
+
 const productResult = z.object({
   id: externalId,
   title: label,
@@ -212,6 +277,7 @@ export const tiktok: Provider &
   CatalogProvider &
   OrderListProvider &
   LabelProvider &
+  ReturnProvider &
   ShipmentProvider = {
   authorizationUrl(state) {
     const url = new URL(requiredEnv('TIKTOK_AUTHORIZATION_URL'));
@@ -350,6 +416,48 @@ export const tiktok: Provider &
     );
     return {
       ids: page.orders.map(({ id }) => id),
+      nextCursor: page.next_page_token || null,
+    };
+  },
+  async listReturns({ shopCipher, accessToken }, window, cursor) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const body = JSON.stringify({
+      update_time_ge: Number(unixSeconds(window.from)),
+      update_time_lt: Number(unixSeconds(window.to)),
+    });
+    const url = await tiktokUrl(
+      '/return_refund/202309/returns/search',
+      {
+        shop_cipher: shopCipher,
+        page_size: '50',
+        ...(cursor ? { page_token: cursor } : {}),
+      },
+      body,
+    );
+    const page = validated(
+      returnListResult,
+      (await catalogResponse(url, accessToken, body)) ?? {},
+    );
+    return {
+      returns: page.return_orders.map((entry) => ({
+        id: entry.return_id,
+        orderId: entry.order_id,
+        status: entry.return_status,
+        needsGoods:
+          entry.return_type !== 'REFUND' && !entry.can_buyer_keep_item,
+        withCourier: false,
+        viaMarketplace: false,
+        trackingNumber: entry.return_tracking_number,
+        carrier: entry.return_provider_name,
+        reason: entry.return_reason_text,
+        items: returnItems(entry.return_line_items),
+        requestedAt: entry.create_time,
+        updatedAt: entry.update_time,
+        respondBy:
+          (entry.seller_next_action_response ?? [])
+            .flatMap(({ deadline }) => deadline ?? [])
+            .sort()[0] ?? null,
+      })),
       nextCursor: page.next_page_token || null,
     };
   },

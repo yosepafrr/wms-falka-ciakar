@@ -698,7 +698,15 @@ function FinishingRow({ level }: { level: SewerLevel }) {
           <b className="text-lg tabular-nums group-data-pic/pic:text-primary">
             {stockNumber.format(level.quantity)} pcs
           </b>{' '}
-          dijahit oleh {level.sewer_name ?? 'penjahit yang belum dicatat'}
+          {level.sewer_id === null && level.rework === level.quantity
+            ? 'dari retur'
+            : `dijahit oleh ${level.sewer_name ?? 'penjahit yang belum dicatat'}`}
+          {level.rework > 0 && (
+            <span className="mt-1 block rounded-md bg-warning px-2 py-1 text-warning-foreground">
+              {stockNumber.format(level.rework)} pcs barang retur:{' '}
+              {level.rework_note}
+            </span>
+          )}
         </>
       }
     >

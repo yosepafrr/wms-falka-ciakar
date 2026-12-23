@@ -10,6 +10,8 @@ import { SellerItems } from '@/features/packing/SellerItems';
 import { PriorityNotes } from '@/features/packing/PriorityNotes';
 import { priorityNotesSchema } from '@/features/packing/priority';
 import { sellerItemsSchema } from '@/features/packing/packing-format';
+import { ReturnList } from '@/features/returns/ReturnList';
+import { readReturns } from '@/features/returns/returns';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { ArrangeShipmentSheet } from './ArrangeShipmentSheet';
 import { BundleContentsForm } from './BundleContentsForm';
@@ -105,6 +107,34 @@ function PriorityHistory({ orderId }: { orderId: string }) {
   return (
     <Section title="Riwayat prioritas stok">
       <PriorityNotes notes={history.data} />
+    </Section>
+  );
+}
+
+function OrderReturns({ orderId }: { orderId: string }) {
+  const returns = useQuery({
+    queryKey: ['order-detail', orderId, 'returns'],
+    queryFn: ({ signal }) => readReturns({ orderId }, signal),
+  });
+  if (returns.isError)
+    return (
+      <Section title="Barang retur">
+        <p role="alert" className="text-sm text-danger-foreground">
+          Data retur gagal dimuat.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void returns.refetch()}
+        >
+          Coba lagi
+        </Button>
+      </Section>
+    );
+  if (!returns.data?.length) return null;
+  return (
+    <Section title="Barang retur">
+      <ReturnList entries={returns.data} />
     </Section>
   );
 }
@@ -347,6 +377,8 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
           onClose={() => setArranging(null)}
         />
       </Section>
+
+      <OrderReturns orderId={orderId} />
 
       <PriorityHistory orderId={orderId} />
 

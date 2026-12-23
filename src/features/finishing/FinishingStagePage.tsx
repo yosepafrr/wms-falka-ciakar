@@ -58,7 +58,7 @@ const stages: Record<
     title: 'Periksa',
     Icon: ClipboardCheck,
     description:
-      'Barang yang disetor PIC Hanca. Loloskan ke rak, atau kembalikan ke penjahitnya dengan alasan.',
+      'Barang yang disetor PIC Hanca dan barang retur. Loloskan ke rak, atau kembalikan ke penjahitnya dengan alasan.',
     content: <FinishingList />,
   },
   rework: {

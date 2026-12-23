@@ -65,6 +65,18 @@ Gunakan fitur ini saat webhook tidak terkirim, misalnya pada sandbox Shopee, ata
 - Tarik pesanan, pemrosesan event, dan sinkronisasi katalog memakai slot pemrosesan yang sama agar token toko tidak di-refresh bersamaan. Kegagalan dicoba ulang dengan penundaan bertahap hingga enam percobaan, dan alasannya tampil di halaman toko.
 - Untuk TikTok Shop, Search Orders memakai izin `seller.order.info` yang sudah diminta saat otorisasi.
 
+## Data retur
+
+`marketplace-worker` mengambil data retur setiap toko sekali per jam (ADR-031). Pengambilan pertama membaca 45 hari terakhir dalam rentang 15 hari. Worker memakai slot yang sama dengan pesanan dan katalog, dan mendahulukan pesanan. Kegagalan dicoba enam kali, lalu diulang enam jam kemudian. Halaman Retur menampilkan toko yang datanya gagal atau belum diambil.
+
+- Shopee: [`get_return_list`](https://open.shopee.com/documents/v2/v2.returns.get_return_list?module=102&type=1) untuk daftar, lalu `get_reverse_tracking_info` untuk posisi paket yang masih berjalan. Jika barang diperiksa di gudang Shopee dulu, resi yang dipakai adalah resi dari Shopee ke penjual.
+- TikTok Shop: [`/return_refund/202309/returns/search`](https://partner.tiktokshop.com/docv2/page/search-returns-202309) dengan scope `seller.return_refund.basic`. Toko sandbox di Development sudah menerima permintaan ini. Untuk Production, pastikan scope itu aktif di Partner Center. Otorisasi ulang tokonya jika scope baru ditambahkan.
+- Pesanan retur yang belum ada di WMS dimasukkan ke antrean pesanan.
+- Shopee **belum dinyalakan** sampai peringatan keamanan dari Shopee jelas. Untuk menyalakannya, buat migrasi berisi `update wms_private.return_sync_platforms set enabled = true where platform = 'shopee';`.
+- Rincian `return_line_items` TikTok dan penomoran `page_no` Shopee yang dimulai dari 0 belum dipastikan dengan jawaban API sungguhan. Uji di sandbox sebelum dirilis.
+
+Kedua API hanya dibaca. Tes dengan jawaban tiruan ada di `supabase/functions/tests/marketplace-returns.test.ts`.
+
 ## Data pengiriman dan cetak label
 
 - Worker membaca tenggat kirim, catatan pembeli, layanan, kurir, dan paket beserta resinya dari detail pesanan. Resi Shopee diambil lewat `v2.logistics.get_tracking_number`. Data pengiriman yang tidak tersedia tidak menggagalkan pesanan. Pesanan lama terisi setelah disinkronkan ulang.
@@ -97,7 +109,7 @@ Worker mengirim push setiap kali berjalan. Tanpa ketiga secret itu, push dilewat
 
 ## Urutan rilis fitur 22 Desember 2026
 
-1. Terapkan migrasi `20261222090000` sampai `20261223340000`.
+1. Terapkan migrasi `20261222090000` sampai `20261223350200`.
 2. Deploy `marketplace-worker`, `marketplace-authorization`, `shipping-label`, dan `arrange-shipment`.
 3. Pasang secret VAPID, lalu terbitkan frontend.
 

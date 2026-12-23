@@ -198,6 +198,50 @@ export type OrderListProvider = {
   ): Promise<{ ids: string[]; nextCursor: string | null }>;
 };
 
+export type MarketplaceReturn = {
+  id: string;
+  orderId: string;
+  /** Status asli penyedia. Artinya dibaca di database. */
+  status: string;
+  /** False berarti pembeli hanya meminta uang kembali. */
+  needsGoods: boolean;
+  withCourier: boolean;
+  viaMarketplace: boolean;
+  trackingNumber: string | null;
+  carrier: string | null;
+  reason: string | null;
+  items: {
+    product: string | null;
+    variant: string | null;
+    sku: string | null;
+    quantity: number;
+  }[];
+  requestedAt: string;
+  updatedAt: string;
+  respondBy: string | null;
+};
+
+export type ReturnTracking = {
+  id: string;
+  logisticsStatus: string | null;
+  updatedAt: string | null;
+  trackingNumber: string | null;
+  viaMarketplace: boolean | null;
+};
+
+export type ReturnProvider = {
+  listReturns(
+    request: CatalogRequest,
+    window: OrderWindow,
+    cursor: string | null,
+  ): Promise<{ returns: MarketplaceReturn[]; nextCursor: string | null }>;
+  /** Hanya untuk penyedia yang menyediakan posisi paket retur. */
+  getReturnTracking?(
+    request: CatalogRequest,
+    returnId: string,
+  ): Promise<ReturnTracking>;
+};
+
 export function unixSeconds(value: string) {
   return String(Math.floor(Date.parse(value) / 1000));
 }

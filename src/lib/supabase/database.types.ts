@@ -1370,6 +1370,113 @@ export type Database = {
           role: Database['public']['Enums']['profile_role'];
         }[];
       };
+      cancel_order_return: {
+        Args: { p_return_id: string };
+        Returns: undefined;
+      };
+      find_return_orders: {
+        Args: { p_code: string };
+        Returns: {
+          external_order_id: string;
+          id: string;
+          items: Json;
+          marketplace_returns: Json;
+          packed: boolean;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          source_status: string;
+          state: string;
+          status_group: string;
+          store_id: string;
+          store_name: string;
+        }[];
+      };
+      get_order_returns: {
+        Args: { p_offset?: number; p_order_id?: string };
+        Returns: {
+          cancelled_at: string | null;
+          cancelled_by_name: string | null;
+          external_order_id: string;
+          id: string;
+          items: Json;
+          order_id: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          reason: string;
+          received_at: string;
+          received_by_name: string | null;
+          store_name: string;
+        }[];
+      };
+      receive_order_return: {
+        Args: {
+          p_items: Json;
+          p_marketplace_return_id?: string;
+          p_order_id: string;
+          p_reason: string;
+        };
+        Returns: string;
+      };
+      get_return_cases: {
+        Args: { p_bucket: string; p_offset?: number };
+        Returns: {
+          carrier: string | null;
+          closed_at: string | null;
+          closed_by_name: string | null;
+          closure_note: string | null;
+          external_order_id: string;
+          external_return_id: string | null;
+          items: Json;
+          logistics_status: string | null;
+          marketplace_return_id: string | null;
+          order_id: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          problem: string | null;
+          reason: string | null;
+          requested_at: string;
+          respond_by: string | null;
+          shipped_at: string | null;
+          short_quantity: number;
+          source_status: string;
+          stage: string;
+          stage_since: string;
+          store_name: string;
+          tracking_number: string | null;
+        }[];
+      };
+      get_return_case_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          closed: number;
+          missing: number;
+          request: number;
+          transit: number;
+        }[];
+      };
+      get_return_sync_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          enabled: boolean;
+          last_error: string | null;
+          last_success_at: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          store_id: string;
+          store_name: string;
+        }[];
+      };
+      close_return_case: {
+        Args: {
+          p_marketplace_return_id: string | null;
+          p_note: string;
+          p_order_id: string | null;
+        };
+        Returns: undefined;
+      };
+      reopen_return_case: {
+        Args: {
+          p_marketplace_return_id: string | null;
+          p_order_id: string | null;
+        };
+        Returns: undefined;
+      };
       get_finishing_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1519,7 +1626,7 @@ export type Database = {
         | 'pic_hanca'
         | 'pic_finishing';
       stock_movement_kind:
-        'receipt' | 'issue' | 'count' | 'pack' | 'unpack' | 'finish';
+        'receipt' | 'issue' | 'count' | 'pack' | 'unpack' | 'finish' | 'return';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1666,6 +1773,7 @@ export const Constants = {
         'pack',
         'unpack',
         'finish',
+        'return',
       ],
     },
   },

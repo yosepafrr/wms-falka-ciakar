@@ -47,6 +47,7 @@ const kindLabels: Record<MovementKind, string> = {
   pack: 'Packing',
   unpack: 'Batal packing',
   finish: 'Selesai finishing',
+  return: 'Retur',
 };
 const formSchema = z.object({
   quantity: z.coerce
