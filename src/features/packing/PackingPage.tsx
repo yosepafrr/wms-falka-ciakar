@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { PackageCheck, Undo2 } from 'lucide-react';
+import { PackageCheck, Printer, Undo2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { DueBadge } from '@/features/orders/OrderParts';
 import { ProductPhoto } from '@/features/products/ProductPhoto';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
 import { productionStageLabel } from '@/features/production/stages';
@@ -17,10 +18,14 @@ import {
   sellerItemsSchema,
   useInvalidatePacking,
 } from './packing-format';
+import { PrioritizeOrder } from './PrioritizeOrder';
+import { PriorityNotes } from './PriorityNotes';
+import { priorityNotesSchema } from './priority';
 import { ScanPacking } from './ScanPacking';
 import { SellerItems } from './SellerItems';
 
 type Tab = 'queue' | 'packed';
+type QueueView = 'all' | 'ready' | 'not_ready';
 const pageSize = 50;
 const combinedOrdersSchema = z
   .array(
@@ -43,9 +48,11 @@ const packedItemsSchema = z.array(
 function LoadState({
   query,
   empty,
+  emptyText = 'Tidak ada pesanan di sini.',
 }: {
   query: { isPending: boolean; isError: boolean; refetch: () => unknown };
   empty: boolean;
+  emptyText?: string;
 }) {
   if (query.isPending)
     return (
@@ -71,7 +78,7 @@ function LoadState({
   if (empty)
     return (
       <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-        Tidak ada pesanan di sini.
+        {emptyText}
       </p>
     );
   return null;
@@ -109,22 +116,67 @@ function Pager({
   );
 }
 
+const emptyQueueText: Record<QueueView, string> = {
+  all: 'Tidak ada pesanan yang menunggu packing.',
+  ready:
+    'Belum ada pesanan yang barangnya lengkap. Lihat Belum siap untuk mengetahui barang yang kurang.',
+  not_ready: 'Semua pesanan di antrian sudah siap dipacking.',
+};
+
 function PackingQueue() {
+  const [view, setView] = useState<QueueView>('all');
   const [page, setPage] = useState(0);
-  const invalidate = useInvalidatePacking();
-  const queue = useQuery({
-    queryKey: ['packing-queue', page],
+  const counts = useQuery({
+    queryKey: ['packing-counts'],
     async queryFn({ signal }) {
       const { data, error } = await getSupabaseClient()
-        .rpc('get_packing_queue', { p_offset: page * pageSize })
+        .rpc('get_packing_counts')
+        .abortSignal(signal)
+        .single();
+      if (error) throw new Error('Could not read the packing counts.');
+      return data;
+    },
+    refetchInterval: 15_000,
+  });
+  const total = counts.data && {
+    all: counts.data.ready + counts.data.not_ready,
+    ready: counts.data.ready,
+    not_ready: counts.data.not_ready,
+  };
+  const invalidate = useInvalidatePacking();
+  const queue = useQuery({
+    queryKey: ['packing-queue', view, page],
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .rpc('get_packing_queue', {
+          p_offset: page * pageSize,
+          p_view: view,
+        })
         .abortSignal(signal);
       if (error) throw new Error('Could not read the packing queue.');
       return data.map((order) => ({
         ...order,
         items: queueItemsSchema.parse(order.items),
         sellerItems: sellerItemsSchema.parse(order.seller_items),
+        // Prioritas yang dibatalkan hanya tampil di riwayat detail pesanan.
+        priorities: priorityNotesSchema
+          .parse(order.priorities)
+          .filter((note) => !note.cancelledAt),
         combinedOrders: combinedOrdersSchema.parse(order.combined_orders),
       }));
+    },
+    refetchInterval: 15_000,
+  });
+  const orderIds = queue.data?.map((order) => order.id) ?? [];
+  const marks = useQuery({
+    queryKey: ['packing-queue', 'picking-marks', orderIds],
+    enabled: orderIds.length > 0,
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .rpc('get_picking_marks', { p_order_ids: orderIds })
+        .abortSignal(signal);
+      if (error) throw new Error('Could not read the picking marks.');
+      return new Map(data.map((mark) => [mark.order_id, mark]));
     },
     refetchInterval: 15_000,
   });
@@ -150,14 +202,65 @@ function PackingQueue() {
 
   return (
     <>
-      <LoadState query={queue} empty={queue.isSuccess && rows.length === 0} />
+      <div className="space-y-2">
+        <div
+          role="group"
+          aria-label="Saring kesiapan pesanan"
+          className="flex flex-wrap gap-2"
+        >
+          {(
+            [
+              ['all', 'Semua'],
+              ['ready', 'Siap dipacking'],
+              ['not_ready', 'Belum siap'],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              type="button"
+              variant="outline"
+              className={cn(
+                view === value &&
+                  'border-primary bg-accent text-accent-foreground ring-1 ring-primary',
+              )}
+              aria-pressed={view === value}
+              onClick={() => {
+                setView(value);
+                setPage(0);
+              }}
+            >
+              {label}
+              {total && ` (${stockNumber.format(total[value])})`}
+            </Button>
+          ))}
+          <Button asChild variant="outline">
+            <Link to="/wms/picking-list">
+              <Printer aria-hidden />
+              Cetak daftar ambil
+            </Link>
+          </Button>
+        </div>
+        {view === 'not_ready' && (
+          <p className="text-sm text-muted-foreground">
+            Stok disimpan untuk pesanan yang lebih lama. Barang bisa tertulis
+            kurang walau masih ada di rak karena sudah menjadi bagian pesanan
+            lain.
+          </p>
+        )}
+      </div>
+      <LoadState
+        query={queue}
+        empty={queue.isSuccess && rows.length === 0}
+        emptyText={emptyQueueText[view]}
+      />
       {rows.length > 0 && (
         <ul className="space-y-3">
           {rows.map((order) => {
             const stocked = order.short_quantity === 0;
             const received = order.sellerItems.every((item) => item.receivedAt);
-            const ready = stocked && received;
+            const complete = stocked && received;
             const busy = pack.isPending && pack.variables === order.id;
+            const mark = marks.data?.get(order.id);
             return (
               <li
                 key={order.id}
@@ -172,22 +275,39 @@ function PackingQueue() {
                       {platformName(order.platform)} · {order.store_name} ·{' '}
                       {stockDate.format(new Date(order.ordered_at))}
                     </p>
+                    <DueBadge
+                      status={order.due_status}
+                      shipBy={order.ship_by}
+                    />
+                    {mark && (
+                      <Link
+                        to={`/wms/picking-list?sheet=${mark.sheet_id}`}
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm underline underline-offset-4"
+                      >
+                        <Printer aria-hidden className="size-4 shrink-0" />
+                        {mark.changed
+                          ? `Isi berubah setelah dicetak di daftar ambil no. ${mark.sheet_id}`
+                          : `Daftar ambil no. ${mark.sheet_id} dicetak ${stockDate.format(new Date(mark.printed_at))} WIB`}
+                      </Link>
+                    )}
                   </div>
                   <span
                     className={cn(
                       'rounded-md px-3 py-1 text-sm',
-                      ready
+                      order.ready
                         ? 'bg-success text-success-foreground'
                         : stocked
                           ? 'bg-warning text-warning-foreground'
                           : 'bg-danger text-danger-foreground',
                     )}
                   >
-                    {ready
+                    {order.ready
                       ? 'Siap dipacking'
-                      : stocked
-                        ? 'Menunggu barang seller'
-                        : `Kurang ${stockNumber.format(order.short_quantity)} pcs`}
+                      : complete
+                        ? 'Menunggu pesanan satu paket'
+                        : stocked
+                          ? 'Menunggu barang seller'
+                          : `Kurang ${stockNumber.format(order.short_quantity)} pcs`}
                   </span>
                 </div>
                 {order.combinedOrders.length > 0 && (
@@ -234,15 +354,24 @@ function PackingQueue() {
                   ))}
                 </ul>
                 <SellerItems items={order.sellerItems} orderId={order.id} />
-                <Button
-                  type="button"
-                  className="w-full sm:w-auto"
-                  disabled={!ready || pack.isPending}
-                  onClick={() => pack.mutate(order.id)}
-                >
-                  <PackageCheck aria-hidden />
-                  {busy ? 'Menyimpan…' : 'Tandai sudah dipacking'}
-                </Button>
+                <PriorityNotes notes={order.priorities} orderId={order.id} />
+                <div className="flex flex-wrap gap-2">
+                  {!stocked && received && (
+                    <PrioritizeOrder
+                      orderId={order.id}
+                      externalOrderId={order.external_order_id}
+                    />
+                  )}
+                  <Button
+                    type="button"
+                    className="w-full sm:w-auto"
+                    disabled={!complete || pack.isPending}
+                    onClick={() => pack.mutate(order.id)}
+                  >
+                    <PackageCheck aria-hidden />
+                    {busy ? 'Menyimpan…' : 'Tandai sudah dipacking'}
+                  </Button>
+                </div>
               </li>
             );
           })}

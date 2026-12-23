@@ -57,6 +57,7 @@ export function useInvalidatePacking() {
     Promise.all(
       [
         'packing-queue',
+        'packing-counts',
         'packed-orders',
         'stock-levels',
         'stock-movements',

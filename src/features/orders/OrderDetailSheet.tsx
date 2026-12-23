@@ -7,6 +7,8 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { productionStageLabel } from '@/features/production/stages';
 import { readableSku } from '@/features/products/MasterProductPicker';
 import { SellerItems } from '@/features/packing/SellerItems';
+import { PriorityNotes } from '@/features/packing/PriorityNotes';
+import { priorityNotesSchema } from '@/features/packing/priority';
 import { sellerItemsSchema } from '@/features/packing/packing-format';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { ArrangeShipmentSheet } from './ArrangeShipmentSheet';
@@ -71,6 +73,40 @@ function useOrderDetail(orderId: string) {
     },
     refetchInterval: 30_000,
   });
+}
+
+function PriorityHistory({ orderId }: { orderId: string }) {
+  const history = useQuery({
+    queryKey: ['order-detail', orderId, 'priorities'],
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .rpc('get_order_priorities', { p_order_id: orderId })
+        .abortSignal(signal);
+      if (error) throw new Error('Could not read the priority history.');
+      return priorityNotesSchema.parse(data ?? []);
+    },
+  });
+  if (history.isError)
+    return (
+      <Section title="Riwayat prioritas stok">
+        <p role="alert" className="text-sm text-danger-foreground">
+          Riwayat gagal dimuat.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void history.refetch()}
+        >
+          Coba lagi
+        </Button>
+      </Section>
+    );
+  if (!history.data?.length) return null;
+  return (
+    <Section title="Riwayat prioritas stok">
+      <PriorityNotes notes={history.data} />
+    </Section>
+  );
 }
 
 function Section({
@@ -311,6 +347,8 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
           onClose={() => setArranging(null)}
         />
       </Section>
+
+      <PriorityHistory orderId={orderId} />
 
       {order.corrections.length > 0 && (
         <Section title="Riwayat koreksi">

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import webpush from 'npm:web-push@3.6.7';
 import { SyncError } from '../_shared/marketplace/contracts.ts';
 import { shopee } from '../_shared/marketplace/shopee.ts';
@@ -369,6 +370,58 @@ Deno.test('Push messages are summarized for large batches', () => {
   ]);
   assert.equal(many.length, 2);
   assert.equal(many[0].body, '4 pesanan baru perlu dikirim.');
+});
+
+Deno.test('Sellers only receive push from their own stores', async () => {
+  const ownStore = 'a0000000-0000-4000-8000-000000000001';
+  const otherStore = 'a0000000-0000-4000-8000-000000000002';
+  assert.equal(pushMessages([event], 'seller')[0].url, '/seller?view=all');
+  const keys = (await crypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true,
+    ['deriveBits'],
+  )) as CryptoKeyPair;
+  const device = {
+    p256dh: Buffer.from(
+      await crypto.subtle.exportKey('raw', keys.publicKey),
+    ).toString('base64url'),
+    auth: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString(
+      'base64url',
+    ),
+  };
+  await withFetch(
+    ({ url }) =>
+      url.pathname.endsWith('/rpc/claim_push_notifications')
+        ? Response.json({
+            notifications: [
+              { ...event, storeId: ownStore },
+              { ...event, storeId: otherStore },
+              event,
+            ],
+            subscriptions: [],
+            sellerSubscriptions: [
+              {
+                ...device,
+                endpoint: 'https://fcm.googleapis.com/own',
+                storeIds: [ownStore],
+              },
+              {
+                ...device,
+                endpoint: 'https://fcm.googleapis.com/none',
+                storeIds: [],
+              },
+            ],
+          })
+        : new Response(null, { status: 201 }),
+    async (calls) => {
+      assert.equal(await sendOrderPush(marketplaceDatabase()), 1);
+      assert.equal(
+        calls.filter(({ url }) => url.pathname === '/own').length,
+        1,
+      );
+      assert.ok(!calls.some(({ url }) => url.pathname === '/none'));
+    },
+  );
 });
 
 Deno.test('Push is encrypted and expired devices are removed', async () => {

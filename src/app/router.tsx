@@ -72,6 +72,22 @@ export const router = createBrowserRouter([
                       },
                     ],
                   },
+                  {
+                    path: 'wms/picking-list',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/print-lists/PickingListPage')
+                      ).PickingListPage,
+                    })),
+                  },
+                  {
+                    path: 'wms/cutting-list',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/print-lists/CuttingListPage')
+                      ).CuttingListPage,
+                    })),
+                  },
                   // Alamat lama tetap berfungsi.
                   {
                     path: 'packing',

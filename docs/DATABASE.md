@@ -34,7 +34,7 @@ Tes kebijakan tersedia di `supabase/tests/warehouse-stock.sql`.
 
 Sesuai ADR-011, pesanan yang sudah dibayar dan menunggu dikirim (`wms_private.is_awaiting_packing`) mencadangkan stok tetapi belum mengurangi rak. **Tersedia = rak + finishing − cadangan.** `order_packings` mencatat pesanan yang sudah dipacking. `pack_order(order_id)` mengurangi rak dengan mutasi `pack` yang menyimpan `order_id`, dan menolak bila stok rak tidak cukup setelah pesanan yang lebih lama. `unpack_order(order_id)` mengembalikan stok dengan mutasi `unpack`. `get_packing_queue` dan `get_packed_orders` menampilkan antrian dari pesanan terlama. Tes: `supabase/tests/order-packing.sql`.
 
-`get_packing_queue` menyertakan `combined_orders`, yaitu pesanan lain di paket yang sama selain yang batal beserta status packing-nya. Setiap pesanan tetap ditandai dipacking sendiri-sendiri karena stoknya dipotong per pesanan.
+`wms_private.stock_segments` membagi stok menurut giliran pesanan. `order_stock_slots` menyimpan giliran yang ditukar saat pesanan didahulukan (ADR-028), sedangkan `order_priorities` dan `order_priority_sources` menyimpan alasan dan asal stoknya. Tabel itu hanya diakses lewat fungsi. `pack_order` memakai pembagian yang sama. `wms_private.packing_readiness` menentukan pesanan yang siap dipacking. `get_packing_queue` menyaringnya lewat `p_view` (`ready`, `not_ready`, atau semua) dan `get_packing_counts` menghitungnya. `get_packing_queue` menyertakan `combined_orders`, yaitu pesanan lain di paket yang sama selain yang batal beserta status packing-nya. Setiap pesanan tetap ditandai dipacking sendiri-sendiri karena stoknya dipotong per pesanan.
 
 `find_packing_package` mencari paket dari nomor resi, nomor paket, atau nomor pesanan untuk scan label. Fungsi ini hanya membaca data. Penandaan tetap lewat `pack_order`.
 
@@ -55,6 +55,10 @@ Sesuai ADR-014, `wms_private.order_status_group(platform, status, packed)` memet
 Sesuai ADR-013, `production_levels` menyimpan saldo per SKU di tahap `cut` (sudah dipotong, menunggu dijahit), `sewing`, dan `finishing`. `production_movements` mencatat setiap perpindahan tahap. `record_production(p_sku, p_action, p_quantity)` menerima aksi `cut`, `start_sewing`, `finish_sewing`, dan `finish`. Aksi `finish` menambah rak dengan mutasi stok `finish`.
 
 Antrian tidak disimpan. `wms_private.pipeline_allocation()` menghitungnya setiap kali dibaca: setiap baris pesanan dipenuhi berurutan dari pesanan terlama dari rak, finishing, dijahit, dan dipotong, lalu sisanya menjadi kebutuhan potong. Karena itu, pesanan batal otomatis keluar dari antrian dan potongannya beralih ke pesanan berikutnya. `get_production_board` meringkas per SKU, sedangkan `get_sewing_queue` mengurutkan potongan per pesanan. Tes: `supabase/tests/production-queue.sql`.
+
+`get_picking_list` dan `get_cutting_list` menyediakan data cetak A4 dari `packing_readiness` dan `pipeline_allocation`. Keduanya mengikuti akses gudang dan hanya memuat isi yang belum dicetak. Tes: `supabase/tests/print-lists.sql`.
+
+`create_picking_sheet` dan `create_cutting_sheet` menyimpan isi kertas di `print_sheets`. `print_sheet_orders` mencatat isi pesanan saat dicetak, sedangkan `print_sheet_cuts.remaining` menyimpan jumlah per SKU yang sudah dicetak tetapi belum dicatat dipotong. Trigger pada `production_movements` menguranginya saat potong dicatat. `cancel_print_sheet` mengembalikan isinya ke daftar. Ketiga tabel hanya diakses lewat fungsi. Tes: `supabase/tests/print-sheets.sql`.
 
 ### Isi paket
 
@@ -80,7 +84,7 @@ Sesuai ADR-015, `product_components` menyimpan komponen per SKU paket dan hanya 
 
 ### Notifikasi dan realtime
 
-Sesuai ADR-018, trigger `notify_order_change` menulis `order_notifications` yang unik per pesanan dan jenis. `notification_reads` menyimpan batas baca per pengguna. `push_subscriptions` menyimpan perangkat dan hanya menerima host layanan push yang dikenal. `claim_push_notifications` memberikan setiap notifikasi satu kali kepada worker. `orders` dan `order_notifications` masuk publikasi `supabase_realtime`, dan RLS tabel berlaku untuk setiap penerima. Tes: `supabase/tests/order-notifications.sql`.
+Sesuai ADR-018, trigger `notify_order_change` menulis `order_notifications` yang unik per pesanan dan jenis. `notification_reads` menyimpan batas baca per pengguna. `push_subscriptions` menyimpan perangkat dan hanya menerima host layanan push yang dikenal. `claim_push_notifications` memberikan setiap notifikasi satu kali kepada worker. Perangkat seller dikirim terpisah di `sellerSubscriptions` beserta daftar tokonya, dan worker hanya mengirim peristiwa dari toko itu. Seller membaca notifikasi lewat `get_order_notifications`, bukan langsung dari tabel. `orders` dan `order_notifications` masuk publikasi `supabase_realtime`, dan RLS tabel berlaku untuk setiap penerima. Tes: `supabase/tests/order-notifications.sql`.
 
 ## Model konseptual
 

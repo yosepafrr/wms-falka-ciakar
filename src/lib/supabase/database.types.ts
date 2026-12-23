@@ -919,19 +919,121 @@ export type Database = {
           store_name: string;
         }[];
       };
-      get_packing_queue: {
-        Args: { p_offset?: number };
+      cancel_print_sheet: { Args: { p_sheet_id: number }; Returns: undefined };
+      create_cutting_sheet: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      create_picking_sheet: {
+        Args: { p_order_ids: string[] };
+        Returns: number;
+      };
+      get_cutting_marks: {
+        Args: Record<PropertyKey, never>;
+        Returns: { printed_at: string; quantity: number; sku: string }[];
+      };
+      get_picking_marks: {
+        Args: { p_order_ids: string[] };
         Returns: {
+          changed: boolean;
+          order_id: string;
+          printed_at: string;
+          sheet_id: number;
+        }[];
+      };
+      get_print_sheet: {
+        Args: { p_sheet_id: number };
+        Returns: {
+          cancelled_at: string | null;
+          id: number;
+          kind: string;
+          printed_at: string;
+          printed_by_name: string | null;
+          rows: Json;
+        }[];
+      };
+      get_print_sheets: {
+        Args: { p_kind: string };
+        Returns: {
+          cancelled_at: string | null;
+          id: number;
+          open_quantity: number;
+          printed_at: string;
+          printed_by_name: string | null;
+          row_count: number;
+        }[];
+      };
+      get_cutting_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          due_status: string | null;
+          orders: Json;
+          ship_by: string | null;
+          sku: string;
+          to_cut: number;
+        }[];
+      };
+      get_picking_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          buyer_message: string | null;
           combined_orders: Json;
+          due_status: string | null;
           external_order_id: string;
           id: string;
           items: Json;
           ordered_at: string;
           platform: Database['public']['Enums']['marketplace_platform'];
+          replaces_sheet: number | null;
           seller_items: Json;
+          ship_by: string | null;
+          shipping_carrier: string | null;
+          store_name: string;
+          tracking_numbers: string[];
+        }[];
+      };
+      get_packing_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: { not_ready: number; ready: number }[];
+      };
+      get_packing_queue: {
+        Args: { p_offset?: number; p_view?: string };
+        Returns: {
+          combined_orders: Json;
+          due_status: string | null;
+          external_order_id: string;
+          id: string;
+          items: Json;
+          ordered_at: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          priorities: Json;
+          ready: boolean;
+          seller_items: Json;
+          ship_by: string | null;
           short_quantity: number;
           source_status: string;
           store_name: string;
+        }[];
+      };
+      get_priority_preview: { Args: { p_order_id: string }; Returns: Json };
+      get_order_priorities: { Args: { p_order_id: string }; Returns: Json };
+      prioritize_order: {
+        Args: { p_order_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      cancel_order_priority: {
+        Args: { p_order_id: string };
+        Returns: undefined;
+      };
+      get_seller_priority_notes: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          id: string;
+          items: Json;
+          order_id: string;
+          reason: string;
         }[];
       };
       get_production_board: {

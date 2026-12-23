@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router';
+import { Printer } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -146,8 +147,37 @@ function Empty({ children }: { children: ReactNode }) {
   );
 }
 
+function CutMark({
+  needed,
+  mark,
+}: {
+  needed: number;
+  mark?: { quantity: number; printed_at: string };
+}) {
+  if (!mark) return null;
+  const unprinted = needed - mark.quantity;
+  return (
+    <span className="block">
+      {stockNumber.format(mark.quantity)} pcs sudah dicetak di daftar potong (
+      {stockDate.format(new Date(mark.printed_at))} WIB)
+      {unprinted > 0 && `, ${stockNumber.format(unprinted)} pcs belum dicetak`}
+    </span>
+  );
+}
+
 function CutQueue({ rows }: { rows: BoardRow[] }) {
   const queue = rows.filter((row) => row.to_cut > 0);
+  const marks = useQuery({
+    queryKey: ['production-board', 'cutting-marks'],
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .rpc('get_cutting_marks')
+        .abortSignal(signal);
+      if (error) throw new Error('Could not read the cutting marks.');
+      return new Map(data.map((mark) => [mark.sku, mark]));
+    },
+    refetchInterval: 15_000,
+  });
   if (queue.length === 0)
     return (
       <Empty>
@@ -156,28 +186,37 @@ function CutQueue({ rows }: { rows: BoardRow[] }) {
       </Empty>
     );
   return (
-    <ul className="divide-y rounded-2xl border bg-card">
-      {queue.map((row) => (
-        <StageRow
-          key={`${row.sku}-${row.to_cut}`}
-          row={row}
-          suggested={row.to_cut}
-          action="cut"
-          actionLabel="Catat potong"
-          info={
-            <span>
-              Perlu dipotong{' '}
-              <b className="text-lg tabular-nums">
-                {stockNumber.format(row.to_cut)} pcs
-              </b>{' '}
-              <span className="text-muted-foreground">
-                dari total pesanan {stockNumber.format(row.demand)} pcs
+    <div className="space-y-3">
+      <Button asChild variant="outline">
+        <Link to="/wms/cutting-list">
+          <Printer aria-hidden />
+          Cetak daftar potong
+        </Link>
+      </Button>
+      <ul className="divide-y rounded-2xl border bg-card">
+        {queue.map((row) => (
+          <StageRow
+            key={`${row.sku}-${row.to_cut}`}
+            row={row}
+            suggested={row.to_cut}
+            action="cut"
+            actionLabel="Catat potong"
+            info={
+              <span>
+                Perlu dipotong{' '}
+                <b className="text-lg tabular-nums">
+                  {stockNumber.format(row.to_cut)} pcs
+                </b>{' '}
+                <span className="text-muted-foreground">
+                  dari total pesanan {stockNumber.format(row.demand)} pcs
+                </span>
+                <CutMark needed={row.to_cut} mark={marks.data?.get(row.sku)} />
               </span>
-            </span>
-          }
-        />
-      ))}
-    </ul>
+            }
+          />
+        ))}
+      </ul>
+    </div>
   );
 }
 

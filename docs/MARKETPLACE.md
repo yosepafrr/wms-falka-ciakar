@@ -97,7 +97,7 @@ Worker mengirim push setiap kali berjalan. Tanpa ketiga secret itu, push dilewat
 
 ## Urutan rilis fitur 22 Desember 2026
 
-1. Terapkan migrasi `20261222090000` sampai `20261223230000`.
+1. Terapkan migrasi `20261222090000` sampai `20261223280000`.
 2. Deploy `marketplace-worker`, `marketplace-authorization`, `shipping-label`, dan `arrange-shipment`.
 3. Pasang secret VAPID, lalu terbitkan frontend.
 

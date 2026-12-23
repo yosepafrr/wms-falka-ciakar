@@ -38,6 +38,10 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-030](#wms-030--produk-seller-dan-usulan-isi-paket)       | Produk seller dan usulan isi paket       | Dalam pengerjaan                                                 | WMS-027, WMS-029                          |
 | [WMS-031](#wms-031--produk-seller-di-ubah-isi-paket)          | Produk seller di Ubah isi paket          | Dalam pengerjaan                                                 | WMS-028, WMS-030                          |
 | [WMS-032](#wms-032--admin-gudang-mengelola-pesanan)           | Admin Gudang mengelola pesanan           | Dalam pengerjaan                                                 | WMS-002, WMS-009, WMS-028                 |
+| [WMS-033](#wms-033--filter-kesiapan-antrian-packing)          | Filter kesiapan Antrian Packing          | Dalam pengerjaan                                                 | ADR-011                                   |
+| [WMS-034](#wms-034--dahulukan-pesanan)                        | Dahulukan pesanan                        | Dalam pengerjaan                                                 | WMS-033, ADR-028                          |
+| [WMS-035](#wms-035--daftar-ambil-dan-daftar-potong-a4)        | Daftar ambil dan daftar potong A4        | Dalam pengerjaan                                                 | ADR-011, ADR-013, WMS-033                 |
+| [WMS-036](#wms-036--penandaan-cetakan)                        | Penandaan cetakan                        | Dalam pengerjaan                                                 | WMS-035                                   |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -109,10 +113,13 @@ Sampaikan notifikasi saat pesanan pertama kali masuk Daftar Pesanan sesuai WMS-0
 - [x] Webhook berulang dan refresh halaman tidak membuat notifikasi duplikat untuk peristiwa yang sama.
 
 - [x] Lonceng di bilah atas, toast, dan pengiriman Web Push terenkripsi diuji pada stack lokal dan tes Deno. Keputusan ada di [ADR-018](DECISIONS.md#adr-018--notifikasi-pesanan).
-- [ ] Pasang kunci VAPID sesuai [panduan marketplace](MARKETPLACE.md#notifikasi-saat-aplikasi-ditutup), lalu uji push di tablet saat WMS ditutup. Browser uji menolak izin notifikasi, jadi pendaftaran perangkat dan penerimaan push belum diuji.
+- [x] Kunci VAPID terpasang di Development sesuai [panduan marketplace](MARKETPLACE.md#notifikasi-saat-aplikasi-ditutup). Pada 23 Desember 2026, notifikasi **Pesanan masuk** dari pesanan sandbox TikTok Shop diterima di Chrome Windows melalui build lokal.
+- [ ] Uji push di HP dan tablet melalui alamat HTTPS, termasuk membuka pesanan dari notifikasi dan notifikasi **Pesanan dibatalkan**. Pasang pasangan kunci VAPID terpisah untuk Production saat rilis.
 - [x] Pada 22 Desember 2026, 11 pesanan sandbox (2 Shopee, 9 TikTok Shop) ditarik ulang di Development tanpa galat. Pembatalan pesanan yang sebelumnya aktif memunculkan **Pesanan dibatalkan** di lonceng.
 
-Penerima saat ini adalah Admin Gudang, Owner, dan Super Admin. Konfirmasi apakah seller juga perlu menerima notifikasi.
+- [x] Seller menerima notifikasi hanya dari tokonya sendiri. Pembatasan toko, status dibaca, dan pemisahan push lulus tes SQL dan Deno. Lonceng dan toast diperiksa di stack lokal pada 360×800 dan 768×1024.
+- [x] Migrasi `20261223240000` dan `marketplace-worker` terpasang di Development pada 23 Desember 2026. Worker berjalan tanpa galat.
+- [ ] Uji push dengan akun Seller yang terhubung ke toko sandbox.
 
 ### WMS-005 — Daftar pesanan batal
 
@@ -420,4 +427,56 @@ Atur pengiriman, cetak label, dan scan packing sudah terbuka untuk Admin Gudang 
 - [x] Pada 23 Desember 2026, seluruh tes SQL lulus di stack lokal. Dengan akun Admin Gudang dan data contoh, ubah isi paket dan ganti SKU lulus di 768 × 1024, dan scan sampai dipacking lulus di 360 × 800. Tombol atur pengiriman dan cetak label tampil, tetapi pengirimannya ke marketplace tidak diuji.
 - [x] Migrasi `20261223230000_warehouse_admin_corrections.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi sudah diperiksa.
 - [ ] Coba dengan akun Admin Gudang di Development.
+- [ ] Tinjauan Yoseo.
+
+### WMS-033 — Filter kesiapan Antrian Packing
+
+Tab **Menunggu packing** memisahkan pesanan yang barangnya lengkap dan yang belum (permintaan Rifal, 23 Desember 2026). Pembagian stok tetap mengikuti [ADR-011](DECISIONS.md#adr-011--stok-tersedia-dan-cadangan-pesanan).
+
+- [x] Filter **Semua**, **Siap dipacking**, dan **Belum siap** menampilkan jumlah pesanan. Filter dihitung di server untuk seluruh antrian, bukan hanya halaman yang tampil.
+- [x] Pesanan siap jika semua barang gudang tertutup stok rak dan semua barang seller sudah diterima. Pesanan satu paket baru siap setelah pasangannya lengkap.
+- [x] Stok yang sudah menjadi bagian pesanan lama tidak dipakai pesanan baru. `supabase/tests/packing-readiness.sql` memakai contoh 3 in 1 tanpa celana dan pesanan jas saja. Seluruh tes SQL lulus di stack lokal.
+- [x] Uji browser dengan data contoh lulus di 360 × 800 dan 768 × 1024.
+- [x] Migrasi `20261223250000_packing_readiness.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi sudah diperiksa.
+- [x] Mendahulukan pesanan diputuskan di [ADR-028](DECISIONS.md#adr-028--dahulukan-pesanan) dan dikerjakan di WMS-034.
+- [ ] Tinjauan Yoseo.
+
+### WMS-034 — Dahulukan pesanan
+
+Admin dapat memakai stok pesanan lama yang belum lengkap untuk pesanan yang bisa dikirim lebih dulu. Aturannya ada di ADR-028.
+
+- [x] Admin Gudang, Owner, dan Super Admin dapat mendahulukan pesanan dengan alasan wajib dan membatalkannya sebelum dipacking. Guest dan Seller ditolak di server.
+- [x] Stok pesanan yang sudah siap dan giliran pesanan lain tidak berubah. Pesanan lama dapat didahulukan kembali setelah barangnya lengkap.
+- [x] Seller pesanan asal melihat alasan tanpa data toko lain.
+- [x] Pada 23 Desember 2026, `supabase/tests/order-priority.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan akun Admin Gudang dan Seller contoh lulus di 360 × 800. Formulirnya juga diperiksa di 768 × 1024.
+- [x] Migrasi `20261223260000_order_priority.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi dan tabel sudah diperiksa.
+- [ ] Coba dengan pesanan sandbox.
+- [ ] Pesanan yang digabung satu paket belum bisa didahulukan sekaligus jika keduanya belum lengkap.
+- [ ] Tinjauan Yoseo.
+
+### WMS-035 — Daftar ambil dan daftar potong A4
+
+Admin mencetak daftar barang yang diambil dari rak dan daftar barang yang perlu dipotong.
+
+- [x] **Cetak daftar ambil** di Antrian Packing memuat pesanan yang siap dipacking: total per SKU, lalu isi tiap pesanan. Daftar dapat dibatasi ke pesanan yang harus dikirim hari ini atau terlambat, beserta pesanan lain di paket yang sama.
+- [x] **Cetak daftar potong** di Produksi menggabungkan kebutuhan potong per SKU sesuai ADR-013. Barang yang sudah tertutup rak, finishing, jahitan, atau potongan tidak ikut.
+- [x] Mencetak tidak mengubah stok, produksi, atau status pesanan. Seller dan Guest tidak menerima datanya.
+- [x] Pada 23 Desember 2026, `supabase/tests/print-lists.sql` lulus di stack lokal. Hasil cetak ke PDF A4 lewat Chrome diperiksa dengan 37 pesanan contoh. Layar daftar ambil diperiksa di 768 × 1024 dan daftar potong di 360 × 800.
+- [x] Migrasi `20261223270000_print_lists.sql` diterapkan di Development pada 23 Desember 2026.
+- [ ] Cetak di printer A4 gudang.
+- [x] Daftar ambil diperiksa di 1024 × 768.
+- [ ] Tinjauan Yoseo.
+
+### WMS-036 — Penandaan cetakan
+
+Setiap daftar ambil dan daftar potong disimpan sebagai cetakan bernomor. Cetakan berikutnya hanya memuat isi yang belum dicetak.
+
+- [x] Pesanan yang sudah masuk daftar ambil tidak dicetak lagi. Jika barang atau jumlahnya berubah, pesanan muncul kembali dengan keterangan cetakan yang diganti.
+- [x] Daftar potong hanya memuat kekurangan di luar jumlah yang sudah dicetak dan belum dicatat. **Catat potong** melunasi cetakan terlama lebih dulu.
+- [x] Kertas memuat nomor cetakan, waktu cetak sampai menit, nama pencetak, dan kotak centang di tepi kiri. Cetak ulang menambahkan waktunya sendiri.
+- [x] Kertas memakai logo Satu atap dan warna mode terang. Penanda **Terlambat** terisi penuh dan **Hari ini** hanya bergaris agar tetap berbeda di printer hitam putih.
+- [x] Antrian Packing dan Antrian potong menunjukkan yang sudah dicetak. Riwayat menampilkan 20 cetakan terakhir untuk dicetak ulang atau dibatalkan.
+- [x] Pada 23 Desember 2026, `supabase/tests/print-sheets.sql` lulus di stack lokal. Alur cetak, pesanan baru, cetak ulang, dan pembatalan lulus di Chrome dengan akun Admin Gudang. Hasil PDF A4 diperiksa. Layar diperiksa di 360 × 800 dan 1024 × 768.
+- [x] Migrasi `20261223280000_print_sheets.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi dan tabel sudah diperiksa.
+- [ ] Coba dengan pesanan sandbox.
 - [ ] Tinjauan Yoseo.

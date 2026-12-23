@@ -8,6 +8,7 @@ const orderKeys = [
   'order-detail',
   'order-notifications',
   'packing-queue',
+  'packing-counts',
   'packed-orders',
   'production-board',
   'sewing-queue',
@@ -19,9 +20,10 @@ const orderKeys = [
  * Memuat ulang data yang sedang tampil ketika pesanan berubah. Isi siaran tidak dipakai langsung,
  * jadi event ganda atau tidak berurutan tetap menghasilkan data terbaru dari server.
  */
-export function useOrderRealtime() {
+export function useOrderRealtime(enabled: boolean) {
   const queryClient = useQueryClient();
   useEffect(() => {
+    if (!enabled) return;
     const client = getSupabaseClient();
     let timer: number | undefined;
     function refresh() {
@@ -53,5 +55,5 @@ export function useOrderRealtime() {
       window.clearTimeout(timer);
       void client.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [enabled, queryClient]);
 }

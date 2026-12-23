@@ -154,7 +154,10 @@ export function DashboardLayout() {
             {profile.display_name ?? roleLabels[profile.role]}
           </span>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            {hasWarehouseAccess(profile.role) && <NotificationBell />}
+            {(hasWarehouseAccess(profile.role) ||
+              profile.role === 'seller') && (
+              <NotificationBell role={profile.role} />
+            )}
             <ThemeToggle />
             <SignOutButton className="hidden md:inline-flex" />
           </div>

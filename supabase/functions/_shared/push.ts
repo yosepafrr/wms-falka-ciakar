@@ -3,19 +3,26 @@ import webpush from 'npm:web-push@3.6.7';
 import { z } from 'npm:zod@4.6.7';
 import { rpc } from './marketplace/database.ts';
 
+const subscriptionSchema = z.object({
+  endpoint: z.url(),
+  p256dh: z.string(),
+  auth: z.string(),
+});
 const batchSchema = z.object({
   notifications: z.array(
     z.object({
       id: z.uuid(),
       orderId: z.uuid(),
       kind: z.enum(['new_order', 'cancelled']),
+      storeId: z.uuid().optional(),
       externalOrderId: z.string(),
       storeName: z.string(),
     }),
   ),
-  subscriptions: z.array(
-    z.object({ endpoint: z.url(), p256dh: z.string(), auth: z.string() }),
-  ),
+  subscriptions: z.array(subscriptionSchema),
+  sellerSubscriptions: z
+    .array(subscriptionSchema.extend({ storeIds: z.array(z.uuid()) }))
+    .default([]),
 });
 type Notification = z.infer<typeof batchSchema>['notifications'][number];
 
@@ -25,7 +32,12 @@ const titles = {
 } as const;
 
 /** Lebih dari tiga peristiwa sejenis diringkas agar perangkat tidak dibanjiri notifikasi. */
-export function pushMessages(notifications: Notification[]) {
+export function pushMessages(
+  notifications: Notification[],
+  audience: 'warehouse' | 'seller' = 'warehouse',
+) {
+  // Seller tidak memiliki akses ke detail pesanan gudang.
+  const listUrl = audience === 'seller' ? '/seller?view=all' : '/orders';
   return (['new_order', 'cancelled'] as const).flatMap((kind) => {
     const group = notifications.filter((entry) => entry.kind === kind);
     if (group.length > 3) {
@@ -36,7 +48,7 @@ export function pushMessages(notifications: Notification[]) {
             kind === 'new_order'
               ? `${group.length} pesanan baru perlu dikirim.`
               : `${group.length} pesanan dibatalkan.`,
-          url: '/orders',
+          url: listUrl,
           tag: `${kind}:${group[0].id}`,
         },
       ];
@@ -44,7 +56,7 @@ export function pushMessages(notifications: Notification[]) {
     return group.map((entry) => ({
       title: titles[kind],
       body: `${entry.externalOrderId} · ${entry.storeName}`,
-      url: `/orders?order=${entry.orderId}`,
+      url: audience === 'seller' ? listUrl : `/orders?order=${entry.orderId}`,
       tag: entry.id,
     }));
   });
@@ -61,9 +73,26 @@ export async function sendOrderPush(database: SupabaseClient): Promise<number> {
     const next = await rpc(database, 'claim_push_notifications');
     if (next === null) return 0;
     const batch = batchSchema.parse(next);
-    const messages = pushMessages(batch.notifications);
+    const warehouseMessages = pushMessages(batch.notifications);
+    const deliveries = [
+      ...batch.subscriptions.map((device) => ({
+        ...device,
+        messages: warehouseMessages,
+      })),
+      // Seller hanya menerima peristiwa dari tokonya sendiri.
+      ...batch.sellerSubscriptions.map(({ storeIds, ...device }) => ({
+        ...device,
+        messages: pushMessages(
+          batch.notifications.filter(
+            ({ storeId }) =>
+              storeId !== undefined && storeIds.includes(storeId),
+          ),
+          'seller',
+        ),
+      })),
+    ];
     await Promise.all(
-      batch.subscriptions.flatMap(({ endpoint, p256dh, auth }) =>
+      deliveries.flatMap(({ endpoint, p256dh, auth, messages }) =>
         messages.map(async (message) => {
           try {
             const details = webpush.generateRequestDetails(

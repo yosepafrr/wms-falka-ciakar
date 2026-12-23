@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { groupLabels } from '@/features/orders/order-format';
@@ -28,6 +28,10 @@ const itemsSchema = z.array(
   }),
 );
 
+const priorityItemsSchema = z.array(
+  z.object({ product: z.string(), quantity: z.number().int() }),
+);
+
 function SummaryTile({
   value,
   label,
@@ -46,8 +50,19 @@ function SummaryTile({
 }
 
 export function SellerOrdersPage() {
-  const [view, setView] = useState<View>('waiting');
-  const [page, setPage] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const view =
+    views.find(({ value }) => value === params.get('view'))?.value ?? 'waiting';
+  const page = Math.max(0, Math.trunc(Number(params.get('page'))) || 0);
+  function show(nextView: View, nextPage = 0) {
+    setParams(
+      {
+        ...(nextView !== 'waiting' && { view: nextView }),
+        ...(nextPage > 0 && { page: String(nextPage) }),
+      },
+      { replace: true },
+    );
+  }
   const summary = useQuery({
     queryKey: ['seller-summary'],
     async queryFn({ signal }) {
@@ -71,6 +86,20 @@ export function SellerOrdersPage() {
       return data.map((order) => ({
         ...order,
         items: itemsSchema.parse(order.items),
+      }));
+    },
+    refetchInterval: 30_000,
+  });
+  const priorities = useQuery({
+    queryKey: ['seller-orders', 'priorities'],
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .rpc('get_seller_priority_notes')
+        .abortSignal(signal);
+      if (error) throw new Error('Could not read the priority notes.');
+      return data.map((note) => ({
+        ...note,
+        items: priorityItemsSchema.parse(note.items),
       }));
     },
     refetchInterval: 30_000,
@@ -114,10 +143,7 @@ export function SellerOrdersPage() {
                 type="button"
                 variant={view === option.value ? 'default' : 'outline'}
                 aria-pressed={view === option.value}
-                onClick={() => {
-                  setView(option.value);
-                  setPage(0);
-                }}
+                onClick={() => show(option.value)}
               >
                 {option.label}
                 {option.value === 'goods' &&
@@ -219,6 +245,30 @@ export function SellerOrdersPage() {
                         .
                       </p>
                     )}
+                  {priorities.data
+                    ?.filter((note) => note.order_id === order.id)
+                    .map((note) => (
+                      <div
+                        key={note.id}
+                        className="space-y-1 rounded-md border bg-accent p-3 text-sm text-accent-foreground wrap-anywhere"
+                      >
+                        <p className="font-semibold">
+                          Gudang memakai{' '}
+                          {note.items
+                            .map(
+                              (item) =>
+                                `${item.product} ×${stockNumber.format(item.quantity)}`,
+                            )
+                            .join(', ')}{' '}
+                          untuk pesanan lain yang bisa dikirim lebih dulu
+                        </p>
+                        <p>Alasan: {note.reason}</p>
+                        <p className="text-xs">
+                          {stockDate.format(new Date(note.created_at))}. Barang
+                          pengganti masuk kebutuhan produksi gudang.
+                        </p>
+                      </div>
+                    ))}
                   <ul className="divide-y rounded-xl border">
                     {order.items.map((item, index) => (
                       <li
@@ -253,7 +303,7 @@ export function SellerOrdersPage() {
                 type="button"
                 variant="outline"
                 disabled={page === 0}
-                onClick={() => setPage(page - 1)}
+                onClick={() => show(view, page - 1)}
               >
                 Sebelumnya
               </Button>
@@ -261,7 +311,7 @@ export function SellerOrdersPage() {
                 type="button"
                 variant="outline"
                 disabled={!hasNext}
-                onClick={() => setPage(page + 1)}
+                onClick={() => show(view, page + 1)}
               >
                 Berikutnya
               </Button>

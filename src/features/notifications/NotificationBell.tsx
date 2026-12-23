@@ -10,6 +10,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { hasWarehouseAccess, type ProfileRole } from '@/features/auth/roles';
 import { orderDate, platformLabels } from '@/features/orders/order-format';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -20,6 +21,11 @@ const kindLabels = {
   new_order: 'Pesanan masuk',
   cancelled: 'Pesanan dibatalkan',
 } as const;
+
+/** Seller tidak memiliki akses ke detail pesanan gudang, jadi diarahkan ke daftar pesanan tokonya. */
+function notificationPath(isWarehouse: boolean, orderId: string) {
+  return isWarehouse ? `/orders?order=${orderId}` : '/seller?view=all';
+}
 
 function PushSetting() {
   const queryClient = useQueryClient();
@@ -86,8 +92,10 @@ function PushSetting() {
   );
 }
 
-export function NotificationBell() {
-  useOrderRealtime();
+export function NotificationBell({ role }: { role: ProfileRole }) {
+  const isWarehouse = hasWarehouseAccess(role);
+  // Siaran realtime mengikuti RLS gudang. Seller memakai pembaruan berkala.
+  useOrderRealtime(isWarehouse);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -101,7 +109,7 @@ export function NotificationBell() {
       if (error) throw new Error('Could not read notifications.');
       return data;
     },
-    refetchInterval: 60_000,
+    refetchInterval: isWarehouse ? 60_000 : 30_000,
   });
   const { mutate: markRead } = useMutation({
     async mutationFn(through: string) {
@@ -141,11 +149,12 @@ export function NotificationBell() {
           description: row.store_name,
           action: {
             label: 'Buka',
-            onClick: () => void navigate(`/orders?order=${row.order_id}`),
+            onClick: () =>
+              void navigate(notificationPath(isWarehouse, row.order_id)),
           },
         },
       );
-  }, [notifications.data, navigate]);
+  }, [notifications.data, navigate, isWarehouse]);
 
   return (
     <Sheet
@@ -218,7 +227,7 @@ export function NotificationBell() {
                 return (
                   <li key={row.id}>
                     <Link
-                      to={`/orders?order=${row.order_id}`}
+                      to={notificationPath(isWarehouse, row.order_id)}
                       onClick={() => {
                         setOpen(false);
                         if (unread > 0) markRead(rows[0].created_at);
@@ -246,7 +255,7 @@ export function NotificationBell() {
                         </span>
                       </span>
                       {row.unread && (
-                        <span className="shrink-0 rounded-md bg-info px-1.5 py-0.5 text-xs font-semibold text-info-foreground">
+                        <span className="shrink-0 rounded-md bg-accent px-1.5 py-0.5 text-xs font-semibold text-accent-foreground">
                           Baru
                         </span>
                       )}

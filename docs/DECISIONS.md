@@ -108,9 +108,10 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 ### ADR-018 — Notifikasi pesanan
 
 - Tanggal: 2026-12-22.
-- Status: Notifikasi saat aplikasi ditutup ditetapkan oleh Rifal. Penerima diusulkan dan perlu dikonfirmasi.
+- Status: Notifikasi saat aplikasi ditutup ditetapkan oleh Rifal. Penerima, termasuk seller, ditetapkan oleh Rifal pada 2026-12-23.
 - Keputusan: **Pesanan masuk** dikirim sekali ketika pesanan pertama kali berada di Perlu Dikirim, dan **Pesanan dibatalkan** sekali ketika pesanan yang sudah ada beralih ke Dibatalkan. Notifikasi tampil di lonceng, toast, dan Web Push pada perangkat yang mengaktifkannya.
-- Usulan: penerima adalah Admin Gudang, Owner, dan Super Admin. Seller tidak menerima notifikasi.
+- Penerima: Admin Gudang, Owner, dan Super Admin menerima notifikasi semua toko. Seller hanya menerima notifikasi toko yang terhubung ke akunnya, dan riwayat sebelum toko dihubungkan tidak dihitung belum dibaca.
+- Notifikasi seller membuka **Semua pesanan** di portal seller. Lonceng seller diperbarui setiap 30 detik karena siaran realtime mengikuti RLS gudang.
 - Pesanan yang sudah ada saat migrasi tidak memicu push. Lebih dari tiga peristiwa sejenis diringkas menjadi satu push. Peristiwa yang lebih lama dari satu jam tidak dikirim sebagai push.
 - Dampak: isi push memuat nomor pesanan dan nama toko, terenkripsi, dan dikirim lewat layanan push milik penyedia browser. Nama dan catatan pembeli tidak disertakan.
 
@@ -203,6 +204,20 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 - Keputusan: Admin Gudang dapat mengatur pengiriman, mencetak label, scan packing, mengoreksi SKU dan jumlah, serta mengubah isi paket per pesanan. Alasan tetap wajib, dan riwayat mencatat pengoreksinya.
 - Batas: Kelola Produk, isi paket bawaan, persetujuan usulan paket, Toko Marketplace, izin atur pengiriman per toko, dan sinkronisasi manual tetap untuk Owner dan Super Admin.
 - Dampak: seperti pada Owner, memasukkan barang ke isi paket pesanan dapat menandai SKU itu sebagai **Diproses gudang**, dan nama barang seller yang diketik membuat baris Barang seller untuk toko tersebut.
+
+### ADR-028 — Dahulukan pesanan
+
+- Tanggal: 2026-12-23.
+- Status: Ditetapkan oleh Rifal setelah dibahas dengan tim. Melengkapi ADR-011. Urutan siapa cepat dia dapat tetap menjadi aturan bawaan.
+- Konteks: pesanan 3 in 1 yang lebih lama menahan jas selama menunggu celana, sehingga pesanan jas saja ikut terlambat walau barangnya ada.
+- Keputusan: Admin Gudang, Owner, dan Super Admin dapat mendahulukan pesanan dengan alasan wajib, jika pesanan yang stoknya dipakai memang tidak bisa dikirim tepat waktu.
+- Rincian penerapan:
+  - Stok hanya diambil dari pesanan yang belum lengkap. Stok pesanan yang sudah siap dipacking tidak bisa diambil. Jika ada beberapa pilihan, stok diambil dari pesanan dengan batas kirim paling longgar.
+  - Pesanan hanya bisa didahulukan jika sesudahnya langsung siap dipacking. WMS menampilkan pesanan asal, barang yang masih kurang, tahap produksinya, dan batas kirimnya. Admin yang menilai apakah pesanan itu masih bisa dikirim tepat waktu.
+  - Kedua pesanan bertukar giliran untuk barang yang dipindahkan saja. Giliran pesanan lain tidak berubah.
+  - Prioritas dapat dibatalkan sebelum dipacking. Prioritas juga lepas jika pesanannya batal.
+  - Seller pesanan asal melihat barang dan alasannya di portal seller, tanpa nomor pesanan atau nama toko lain. Riwayat lengkap ada di detail pesanan untuk gudang.
+- Contoh: rak berisi 1 jas dan 1 rompi. Pesanan 3 in 1 kurang celana, dan pesanan jas datang kemudian. Setelah pesanan jas didahulukan, pesanan jas siap dipacking dan pesanan 3 in 1 menunggu 1 jas dan 1 celana.
 
 ## Format entri baru
 
