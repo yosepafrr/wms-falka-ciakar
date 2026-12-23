@@ -34,6 +34,6 @@ export function hasFinishingAccess(role: ProfileRole) {
 export function homePath(role: ProfileRole) {
   if (role === 'seller') return '/seller';
   if (role === 'pic_hanca') return '/hanca';
-  if (role === 'pic_finishing') return '/wms/production';
+  if (role === 'pic_finishing') return '/finishing';
   return hasWarehouseAccess(role) ? '/' : '/access-denied';
 }

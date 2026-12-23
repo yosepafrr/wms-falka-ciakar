@@ -30,10 +30,10 @@ export function RequireProduction({ sewingOnly = false }) {
   );
 }
 
-/** Beranda dan menu khusus PIC Hanca. */
-export function RequireHanca() {
+/** Beranda dan menu khusus satu role PIC. */
+export function RequirePic({ role }: { role: 'pic_hanca' | 'pic_finishing' }) {
   const profile = useOutletContext<Profile>();
-  return profile.role === 'pic_hanca' ? (
+  return profile.role === role ? (
     <Outlet context={profile} />
   ) : (
     <Navigate replace to={homePath(profile.role)} />

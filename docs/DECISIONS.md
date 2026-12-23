@@ -228,7 +228,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
   - **PIC Hanca** (hanca: barang yang akan diserahkan ke penjahit) mencatat hasil potong beserta tukang potongnya, menyerahkan potongan ke penjahit yang dipilih, dan mencatat setoran ke finishing.
   - **PIC Finishing** memeriksa barang di finishing. Barang yang lolos masuk rak. Barang yang perlu diperbaiki kembali ke **Sedang dijahit** atas nama penjahit yang sama, dengan alasan wajib.
   - Admin Gudang, Owner, dan Super Admin tetap dapat melakukan semua langkah produksi.
-- Batas: PIC Finishing hanya membuka menu Produksi pada tahapnya. PIC Hanca memakai menu Beranda, Potong, Hanca, Jahit, dan Setor, serta dapat mencetak daftar potong dan daftar jahit. Keduanya tidak mengakses Daftar Pesanan, Antrian Packing, Stok Gudang, atau Tim. Role PIC diberikan Super Admin.
+- Batas: PIC Finishing memakai menu Beranda, Periksa, Diperbaiki, dan Riwayat. PIC Hanca memakai menu Beranda, Potong, Hanca, Jahit, dan Setor, serta dapat mencetak daftar potong dan daftar jahit. Keduanya tidak mengakses Daftar Pesanan, Antrian Packing, Stok Gudang, atau Tim. Role PIC diberikan Super Admin.
 - Dampak:
   - Tukang potong wajib dipilih saat potong dicatat, dan penjahit wajib dipilih saat potongan diserahkan.
   - Barang yang sudah dijahit sebelum daftar tim ada tampil sebagai **Penjahit belum dicatat**.

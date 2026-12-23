@@ -1370,6 +1370,45 @@ export type Database = {
           role: Database['public']['Enums']['profile_role'];
         }[];
       };
+      get_finishing_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          passed_today: number;
+          returned_today: number;
+          reworking: number;
+          waiting: number;
+        }[];
+      };
+      get_finishing_deadlines: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          external_order_id: string;
+          order_id: string;
+          product: string;
+          quantity: number;
+          sewers: string | null;
+          ship_by: string;
+          sku: string;
+          stage: string;
+          store_name: string;
+          variant: string | null;
+        }[];
+      };
+      get_finishing_history: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          display_name: string;
+          id: string;
+          image_url: string | null;
+          note: string | null;
+          passed: boolean;
+          quantity: number;
+          recorded_at: string;
+          recorded_by_name: string | null;
+          sewer_name: string | null;
+          sku: string;
+        }[];
+      };
       get_hanca_deadlines: {
         Args: Record<PropertyKey, never>;
         Returns: {

@@ -305,7 +305,7 @@ export function CutQueue({ rows }: { rows: BoardRow[] }) {
             info={
               <span>
                 Perlu dipotong{' '}
-                <b className="text-lg tabular-nums">
+                <b className="text-lg tabular-nums group-data-pic/pic:text-primary">
                   {stockNumber.format(row.to_cut)} pcs
                 </b>{' '}
                 <span className="text-muted-foreground">
@@ -396,7 +396,7 @@ export function SewQueue({ rows }: { rows: BoardRow[] }) {
               key={`${line.order_id}-${line.sku}`}
               className="flex flex-wrap items-center gap-3 p-4"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-accent-foreground group-data-pic/pic:bg-primary group-data-pic/pic:text-primary-foreground">
                 {index + 1}
               </span>
               <ProductPhoto key={line.image_url} url={line.image_url} />
@@ -554,10 +554,10 @@ export function SewingList({ submit = true }: { submit?: boolean }) {
         >
           <h2
             id={`sewer-${sewerId}`}
-            className="flex flex-wrap items-baseline justify-between gap-x-3 border-b p-4 font-semibold wrap-anywhere"
+            className="flex flex-wrap items-baseline justify-between gap-x-3 rounded-t-2xl border-b p-4 font-semibold wrap-anywhere group-data-pic/pic:bg-accent group-data-pic/pic:text-accent-foreground"
           >
             {rows[0]?.sewer_name ?? noSewer}
-            <span className="text-sm font-normal text-muted-foreground tabular-nums">
+            <span className="text-sm font-normal text-muted-foreground tabular-nums group-data-pic/pic:font-semibold group-data-pic/pic:text-accent-foreground">
               {stockNumber.format(
                 rows.reduce((total, row) => total + row.quantity, 0),
               )}{' '}
@@ -571,7 +571,7 @@ export function SewingList({ submit = true }: { submit?: boolean }) {
                 item={level}
                 info={
                   <>
-                    <b className="text-lg tabular-nums">
+                    <b className="text-lg tabular-nums group-data-pic/pic:text-primary">
                       {stockNumber.format(level.quantity)} pcs
                     </b>{' '}
                     sedang dijahit
@@ -695,7 +695,7 @@ function FinishingRow({ level }: { level: SewerLevel }) {
       item={level}
       info={
         <>
-          <b className="text-lg tabular-nums">
+          <b className="text-lg tabular-nums group-data-pic/pic:text-primary">
             {stockNumber.format(level.quantity)} pcs
           </b>{' '}
           dijahit oleh {level.sewer_name ?? 'penjahit yang belum dicatat'}

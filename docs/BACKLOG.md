@@ -46,6 +46,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-038](#wms-038--daftar-jahit)                             | Daftar jahit                             | Dalam pengerjaan                                                 | WMS-021, WMS-037                          |
 | [WMS-039](#wms-039--tim-produksi-dan-role-pic)                | Tim produksi dan role PIC                | Dalam pengerjaan                                                 | WMS-002, WMS-021, ADR-029                 |
 | [WMS-040](#wms-040--menu-dan-beranda-pic-hanca)               | Menu dan beranda PIC Hanca               | Dalam pengerjaan                                                 | WMS-006, WMS-039                          |
+| [WMS-041](#wms-041--menu-dan-beranda-pic-finishing)           | Menu dan beranda PIC Finishing           | Dalam pengerjaan                                                 | WMS-039, WMS-040                          |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -540,4 +541,20 @@ PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**
 - [x] Rifal menyetujui pemasangan isi beranda dan batas 48 jam pada 23 Desember 2026.
 - [x] Migrasi `20261223320000_hanca_home.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
 - [ ] Waktu pembatalan otomatis belum diambil dari marketplace. WMS baru menyimpan batas kirim. Periksa apakah Shopee dan TikTok Shop mengirim waktu pembatalannya.
+- [ ] Tinjauan Yoseo.
+
+### WMS-041 — Menu dan beranda PIC Finishing
+
+PIC Finishing memakai empat menu di bar bawah HP: **BERANDA**, **PERIKSA**, **DIPERBAIKI**, dan **RIWAYAT**. Di tablet dan komputer, menu yang sama ada di sidebar.
+
+- [x] **PERIKSA** berisi barang yang disetor PIC Hanca, dengan **Lolos, masuk rak** dan **Perlu diperbaiki**.
+- [x] **DIPERBAIKI** menampilkan barang yang dikembalikan dan masih di penjahit, beserta alasannya. **RIWAYAT** menampilkan 50 pemeriksaan terakhir.
+- [x] Beranda menampilkan sapaan, **Target hari ini**, jumlah pekerjaan, dan tiga pemeriksaan terakhir. Jumlah hari ini mengikuti tanggal WIB.
+- [x] **Target hari ini** memuat barang pesanan yang menunggu diperiksa dengan batas kirim kurang dari 48 jam atau sudah lewat.
+- [x] Pada 23 Desember 2026, `supabase/tests/finishing-home.sql` dan seluruh tes lain lulus di stack lokal. Alur PIC Finishing lulus di simulasi HP 360 × 800. Beranda juga diperiksa pada 768 × 1024 dan ukuran komputer.
+- [x] Rifal menyetujui isi beranda pada 23 Desember 2026.
+- [x] Migrasi `20261223340000_finishing_home.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
+- [x] Rancangan layout baru (jalur jahitan, label sisa waktu, tombol jumlah) dicoba pada 23 Desember 2026. Rifal memilih tetap memakai tampilan sebelumnya.
+- [x] Tampilan sebelumnya dipoles tanpa mengubah layout: ikon tahap, garis tepi sisa waktu, dan warna penekanan. Diperiksa pada 360 × 800, 768 × 1024, 1024 × 768, dan 1280 × 800.
+- [x] Rifal menyetujui hasil polesan pada 23 Desember 2026.
 - [ ] Tinjauan Yoseo.

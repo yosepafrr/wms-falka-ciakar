@@ -1,7 +1,9 @@
 import {
+  ClipboardCheck,
   ClipboardList,
   HandHelping,
   Handshake,
+  History,
   House,
   LayoutDashboard,
   Package,
@@ -11,6 +13,7 @@ import {
   Users,
   UsersRound,
   Warehouse,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { SewingMachine } from '@/components/icons/SewingMachine';
@@ -81,7 +84,7 @@ const sellerNavigation: NavigationItem[] = [
   },
 ];
 
-/** Lima menu ini mengisi penuh bar bawah, jadi Keluar ada di Beranda. */
+/** Menu PIC tampil semua di bar bawah, jadi Keluar ada di Beranda. */
 const hancaNavigation: NavigationItem[] = [
   { to: '/hanca', label: 'Beranda', shortLabel: 'BERANDA', Icon: House },
   { to: '/hanca/cut', label: 'Potong', shortLabel: 'POTONG', Icon: Scissors },
@@ -106,11 +109,24 @@ const hancaNavigation: NavigationItem[] = [
 ];
 
 const finishingNavigation: NavigationItem[] = [
+  { to: '/finishing', label: 'Beranda', shortLabel: 'BERANDA', Icon: House },
   {
-    to: '/wms/production',
-    label: 'Produksi',
-    shortLabel: 'Produksi',
-    Icon: Scissors,
+    to: '/finishing/check',
+    label: 'Periksa',
+    shortLabel: 'PERIKSA',
+    Icon: ClipboardCheck,
+  },
+  {
+    to: '/finishing/rework',
+    label: 'Diperbaiki',
+    shortLabel: 'DIPERBAIKI',
+    Icon: Wrench,
+  },
+  {
+    to: '/finishing/history',
+    label: 'Riwayat',
+    shortLabel: 'RIWAYAT',
+    Icon: History,
   },
 ];
 

@@ -36,7 +36,7 @@ export function ProductionPage() {
     allowedTabs.find((option) => option.value === params.get('tab'))?.value ??
     allowedTabs[0]?.value;
   const board = useProductionBoard();
-  // PIC Hanca memakai menu sendiri dengan isi yang sama.
+  // PIC memakai menu sendiri dengan isi yang sama.
   if (role === 'pic_hanca')
     return (
       <Navigate
@@ -44,6 +44,9 @@ export function ProductionPage() {
         to={hancaPaths[params.get('tab') ?? ''] ?? '/hanca/cut'}
       />
     );
+
+  if (role === 'pic_finishing')
+    return <Navigate replace to="/finishing/check" />;
 
   const rows = board.data ?? [];
   const counts: Record<Tab, number> = {

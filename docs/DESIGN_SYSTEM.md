@@ -14,7 +14,7 @@ Tablet menjadi acuan utama. Gunakan abu-abu beton sebagai latar, putih untuk pan
 - Pertahankan fungsi utama setelah rotasi. Jaga konteks daftar ketika detail ditutup. Saat ruang sempit, prioritaskan kolom utama dan sediakan detail untuk kolom tambahan. Jika perlu, batasi gulir horizontal ke kontainer tabel dengan petunjuk yang terlihat.
 - Gunakan header tabel yang tetap terlihat jika membantu membaca daftar panjang. Pastikan header dan bilah aksi tidak menutupi formulir atau fokus, termasuk ketika keyboard layar muncul.
 - Gunakan label input yang persisten, fokus keyboard yang terlihat, dan nama aksesibel untuk tombol ikon. Aksi harus dapat ditemukan tanpa hover. Untuk kuantitas bilangan bulat, sediakan keyboard numerik dan validasi sesuai kontrak domain yang sudah disepakati.
-- Gunakan sidebar mulai lebar 768 CSS px. Simpan pilihan ciut atau lengkap di browser. Saat belum ada pilihan, tampilkan mode ikon di bawah 1024 CSS px agar konten tablet portrait mendapat lebih banyak ruang. Di bawah 768 CSS px, gunakan bar navigasi bawah berisi paling banyak empat menu dan tombol **Lainnya**. Panel **Lainnya** memuat menu sisanya dan tombol **Keluar**, sehingga tombol itu tidak tampil di bar atas ponsel. Konten dan pemberitahuan memberi ruang agar tidak tertutup bar. Pengecualian: PIC Hanca memakai kelima tempat untuk menunya dengan label huruf besar, sehingga tombol Keluar ada di bawah Beranda (WMS-040).
+- Gunakan sidebar mulai lebar 768 CSS px. Simpan pilihan ciut atau lengkap di browser. Saat belum ada pilihan, tampilkan mode ikon di bawah 1024 CSS px agar konten tablet portrait mendapat lebih banyak ruang. Di bawah 768 CSS px, gunakan bar navigasi bawah berisi paling banyak empat menu dan tombol **Lainnya**. Panel **Lainnya** memuat menu sisanya dan tombol **Keluar**, sehingga tombol itu tidak tampil di bar atas ponsel. Konten dan pemberitahuan memberi ruang agar tidak tertutup bar. Pengecualian: menu PIC Hanca dan PIC Finishing tampil semua dengan label huruf besar, sehingga tombol Keluar ada di bawah Beranda (WMS-040 dan WMS-041).
 
 ## Token semantik mode terang dan gelap
 
@@ -85,6 +85,10 @@ Berikan transisi halus pada setiap komponen frontend yang memiliki interaksi ata
 - Untuk dialog, drawer, menu, dan notifikasi, gunakan fade atau pergeseran pendek sekitar 180–240 ms saat tampil dan ditutup. Utamakan `opacity` dan `transform` untuk gerakan agar tata letak tetap stabil. Hindari `transition-all`, animasi dekoratif berulang, dan animasi muncul ulang pada setiap baris saat data diperbarui.
 - Hormati `prefers-reduced-motion` dengan meniadakan atau mempersingkat gerakan non-esensial. Indikator fokus, status, dan umpan balik tetap terlihat. Pastikan animasi tidak menunda aksi, perpindahan fokus, atau pembacaan informasi.
 - Perubahan lebar sidebar memakai transisi 280 ms. Ikon tetap di posisi yang sama dan label muncul bertahap setelah sidebar mulai melebar. Tombol di tengah vertikal tepi sidebar memakai lingkaran 36 CSS px dengan area sentuh 44 CSS px. Halaman dasbor muncul dengan fade singkat saat berpindah rute. Penyegaran data pada rute yang sama tidak memicu animasi masuk halaman.
+
+## Menu PIC
+
+Menu PIC Hanca dan PIC Finishing memakai ikon tahap yang sama di bar navigasi, judul halaman, dan kotak **Pekerjaan sekarang**. Kotak yang isinya 0 pcs tampil redup. Garis tepi **Target hari ini** memakai `danger-foreground` jika kurang dari 24 jam atau lewat, dan `tape` untuk sisanya, selalu bersama label sisa waktu. Penekanan warna di halaman kerja hanya berlaku di dalam penanda `data-pic`, sehingga halaman Produksi role lain tidak berubah.
 
 ## Komponen bersama
 

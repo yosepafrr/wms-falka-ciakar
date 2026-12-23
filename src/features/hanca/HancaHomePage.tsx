@@ -1,129 +1,33 @@
-import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, CircleCheck } from 'lucide-react';
-import { Link, useOutletContext } from 'react-router';
-import { OperationalDate } from '@/app/OperationalDate';
-import { Button } from '@/components/ui/button';
-import type { Profile } from '@/features/auth/RequireProfile';
-import { SignOutButton } from '@/features/auth/SignOutButton';
+import { HandHelping, Scissors, ShoppingBasket } from 'lucide-react';
+import { SewingMachine } from '@/components/icons/SewingMachine';
+import {
+  LoadError,
+  PicHome,
+  Section,
+  TodayTarget,
+  WorkCounts,
+  type DeadlineStages,
+} from '@/features/production/PicHome';
 import {
   BoardStatus,
   useProductionBoard,
   useSewerLevels,
 } from '@/features/production/ProductionLists';
-import { stockDate, stockNumber } from '@/features/stock/stock-format';
+import { stockNumber } from '@/features/stock/stock-format';
 import { teamQuery } from '@/features/team/team';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import type { Database } from '@/lib/supabase/database.types';
 import { cn } from '@/lib/utils';
 
-type Deadline =
-  Database['public']['Functions']['get_hanca_deadlines']['Returns'][number];
-
-const stageInfo: Record<string, { label: string; to: string }> = {
+const stageInfo: DeadlineStages = {
   cut: { label: 'Belum dipotong', to: '/hanca/cut' },
   sew: { label: 'Belum diserahkan ke penjahit', to: '/hanca/handover' },
-  sewing: { label: 'Sedang dijahit', to: '/hanca/submit' },
+  sewing: {
+    label: 'Sedang dijahit',
+    to: '/hanca/submit',
+    sewers: 'SKU ini dipegang',
+  },
 };
-
-const hour = 3_600_000;
-
-/** Sisa waktu dalam kata, dibulatkan ke bawah agar tidak terkesan lebih longgar. */
-function remainingText(shipBy: string, now: number) {
-  const left = Date.parse(shipBy) - now;
-  const minutes = Math.floor(Math.abs(left) / 60_000);
-  const hours = Math.floor(minutes / 60);
-  const amount =
-    hours >= 24
-      ? `${Math.floor(hours / 24)} hari ${hours % 24} jam`
-      : hours > 0
-        ? `${hours} jam`
-        : `${minutes} menit`;
-  return left < 0 ? `Lewat ${amount}` : `Sisa ${amount}`;
-}
-
-function DeadlineRow({ row, now }: { row: Deadline; now: number }) {
-  const stage = stageInfo[row.stage];
-  const left = Date.parse(row.ship_by) - now;
-  return (
-    <li>
-      <Link
-        to={stage?.to ?? '/hanca/cut'}
-        className="flex items-center gap-3 p-4 -outline-offset-2 transition-colors duration-150 hover:bg-muted motion-reduce:transition-none"
-      >
-        <span className="min-w-0 flex-1 space-y-1 wrap-anywhere">
-          <span className="flex flex-wrap items-center gap-2 text-sm">
-            <span
-              className={cn(
-                'rounded-md px-2 py-0.5 font-semibold',
-                left < 24 * hour
-                  ? 'bg-danger text-danger-foreground'
-                  : 'bg-warning text-warning-foreground',
-              )}
-            >
-              {remainingText(row.ship_by, now)}
-            </span>
-            <span className="font-medium">{stage?.label}</span>
-          </span>
-          <span className="block font-semibold">
-            {row.product}
-            {row.variant ? ` · ${row.variant}` : ''}{' '}
-            <span className="tabular-nums">
-              ×{stockNumber.format(row.quantity)}
-            </span>
-          </span>
-          {row.sewers && (
-            <span className="block text-sm">SKU ini dipegang {row.sewers}</span>
-          )}
-          <span className="block text-xs text-muted-foreground">
-            Batas kirim {stockDate.format(new Date(row.ship_by))} WIB · Pesanan{' '}
-            {row.external_order_id} · {row.store_name}
-          </span>
-        </span>
-        <ChevronRight
-          aria-hidden
-          className="size-5 shrink-0 text-muted-foreground"
-        />
-      </Link>
-    </li>
-  );
-}
-
-function Section({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id} className="space-y-2">
-      <h2 id={id} className="font-semibold">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function LoadError({
-  children,
-  onRetry,
-}: {
-  children: ReactNode;
-  onRetry: () => unknown;
-}) {
-  return (
-    <div role="alert" className="space-y-3 rounded-xl border bg-card p-4">
-      <p className="text-sm text-danger-foreground">{children}</p>
-      <Button type="button" variant="outline" onClick={() => void onRetry()}>
-        Coba lagi
-      </Button>
-    </div>
-  );
-}
 
 function Deadlines() {
   const deadlines = useQuery({
@@ -138,42 +42,10 @@ function Deadlines() {
     refetchInterval: 30_000,
   });
   return (
-    <Section id="hanca-deadlines" title="Target hari ini">
-      <p className="text-sm text-muted-foreground">
-        Dahulukan jahitan ini supaya pesanannya tidak batal otomatis. Batas
-        kirimnya sudah lewat atau tinggal kurang dari 48 jam.
-      </p>
-      {deadlines.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat batas kirim…
-        </p>
-      )}
-      {deadlines.isError && (
-        <LoadError onRetry={deadlines.refetch}>
-          Batas kirim gagal dimuat. Periksa koneksi Anda, lalu coba lagi.
-        </LoadError>
-      )}
-      {deadlines.data?.length === 0 && (
-        <p className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm">
-          <CircleCheck
-            aria-hidden
-            className="size-5 shrink-0 text-success-foreground"
-          />
-          Tidak ada barang yang mendesak.
-        </p>
-      )}
-      {deadlines.data && deadlines.data.length > 0 && (
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
-          {deadlines.data.map((row) => (
-            <DeadlineRow
-              key={`${row.order_id}-${row.sku}-${row.stage}`}
-              row={row}
-              now={deadlines.dataUpdatedAt}
-            />
-          ))}
-        </ul>
-      )}
-    </Section>
+    <TodayTarget deadlines={deadlines} stages={stageInfo}>
+      Dahulukan jahitan ini supaya pesanannya tidak batal otomatis. Batas
+      kirimnya sudah lewat atau tinggal kurang dari 48 jam.
+    </TodayTarget>
   );
 }
 
@@ -183,46 +55,35 @@ function StageCounts() {
   const sum = (pick: (row: (typeof rows)[number]) => number) =>
     rows.reduce((total, row) => total + pick(row), 0);
   const items = [
-    { to: '/hanca/cut', label: 'Perlu dipotong', total: sum((r) => r.to_cut) },
+    {
+      to: '/hanca/cut',
+      label: 'Perlu dipotong',
+      total: sum((r) => r.to_cut),
+      Icon: Scissors,
+    },
     {
       to: '/hanca/handover',
       label: 'Siap diserahkan',
       total: sum((r) => r.cut - r.surplus_cut),
+      Icon: ShoppingBasket,
     },
     {
       to: '/hanca/sewing',
       label: 'Sedang dijahit',
       total: sum((r) => r.sewing),
+      Icon: SewingMachine,
     },
     {
       to: '/hanca/submit',
       label: 'Menunggu diperiksa',
       total: sum((r) => r.finishing),
+      Icon: HandHelping,
     },
   ];
   return (
     <Section id="hanca-counts" title="Pekerjaan sekarang">
       <BoardStatus board={board} />
-      {board.data && (
-        <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-4">
-          {items.map(({ to, label, total }) => (
-            <li key={to} className="bg-card">
-              <Link
-                to={to}
-                className="block h-full p-4 -outline-offset-2 transition-colors duration-150 hover:bg-muted motion-reduce:transition-none"
-              >
-                <span className="block text-2xl leading-7 font-semibold tabular-nums">
-                  {stockNumber.format(total)}{' '}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    pcs
-                  </span>
-                </span>
-                <span className="block text-sm">{label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {board.data && <WorkCounts items={items} />}
     </Section>
   );
 }
@@ -248,7 +109,11 @@ function Rework() {
             <p className="text-base font-semibold">
               {level.display_name} ×{stockNumber.format(level.rework)}
             </p>
-            <p>{level.rework_note}</p>
+            <p className="text-warning-foreground">
+              <span className="rounded-md bg-warning box-decoration-clone px-2 py-0.5">
+                {level.rework_note}
+              </span>
+            </p>
             <p className="text-muted-foreground">
               Perlu diperbaiki {level.sewer_name ?? 'penjahitnya'}
             </p>
@@ -286,7 +151,14 @@ function SewerLoad() {
               className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 wrap-anywhere"
             >
               <span className="font-medium">{sewer.name}</span>
-              <span className="shrink-0 text-sm tabular-nums">
+              <span
+                className={cn(
+                  'shrink-0 text-sm tabular-nums',
+                  sewer.sewing > 0
+                    ? 'font-semibold text-primary'
+                    : 'text-muted-foreground',
+                )}
+              >
                 {sewer.sewing > 0
                   ? `${stockNumber.format(sewer.sewing)} pcs`
                   : 'Tidak memegang barang'}
@@ -300,23 +172,12 @@ function SewerLoad() {
 }
 
 export function HancaHomePage() {
-  const { display_name: name } = useOutletContext<Profile>();
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-semibold wrap-anywhere">
-            Halo !! {name}
-          </h1>
-          <p className="text-sm text-muted-foreground">Akun : PIC HANCA</p>
-        </div>
-        <OperationalDate />
-      </div>
+    <PicHome account="PIC HANCA">
       <Deadlines />
       <StageCounts />
       <Rework />
       <SewerLoad />
-      <SignOutButton className="w-full md:hidden" />
-    </div>
+    </PicHome>
   );
 }

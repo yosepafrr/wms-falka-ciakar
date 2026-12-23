@@ -3,7 +3,7 @@ import { createBrowserRouter, Navigate, Outlet } from 'react-router';
 import { RequireProfile } from '@/features/auth/RequireProfile';
 import { RequireManagement } from '@/features/auth/RequireManagement';
 import {
-  RequireHanca,
+  RequirePic,
   RequireProduction,
   RequireSeller,
   RequireWarehouse,
@@ -133,7 +133,7 @@ export const router = createBrowserRouter([
                 ],
               },
               {
-                element: <RequireHanca />,
+                element: <RequirePic role="pic_hanca" />,
                 children: [
                   {
                     path: 'hanca',
@@ -147,6 +147,27 @@ export const router = createBrowserRouter([
                     Component: lazy(async () => ({
                       default: (await import('@/features/hanca/HancaStagePage'))
                         .HancaStagePage,
+                    })),
+                  },
+                ],
+              },
+              {
+                element: <RequirePic role="pic_finishing" />,
+                children: [
+                  {
+                    path: 'finishing',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/finishing/FinishingHomePage')
+                      ).FinishingHomePage,
+                    })),
+                  },
+                  {
+                    path: 'finishing/:stage',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/finishing/FinishingStagePage')
+                      ).FinishingStagePage,
                     })),
                   },
                 ],

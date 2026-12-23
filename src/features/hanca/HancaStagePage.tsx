@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
+import {
+  HandHelping,
+  Scissors,
+  ShoppingBasket,
+  type LucideIcon,
+} from 'lucide-react';
 import { Navigate, useParams } from 'react-router';
+import { SewingMachine } from '@/components/icons/SewingMachine';
+import { PicPageTitle } from '@/features/production/PicHome';
 import {
   BoardStatus,
   CutQueue,
@@ -47,30 +55,35 @@ const stages: Record<
   string,
   {
     title: string;
+    Icon: LucideIcon;
     description: string;
     content: (rows: BoardRow[]) => ReactNode;
   }
 > = {
   cut: {
     title: 'Potong',
+    Icon: Scissors,
     description:
       'Barang yang perlu dipotong. Pilih tukang potongnya saat hasilnya dicatat.',
     content: (rows) => <CutQueue rows={rows} />,
   },
   handover: {
     title: 'Hanca',
+    Icon: ShoppingBasket,
     description:
       'Potongan yang siap diserahkan, urut dari pesanan yang didahulukan. Pilih penjahitnya, lalu tekan Serahkan.',
     content: (rows) => <SewQueue rows={rows} />,
   },
   sewing: {
     title: 'Jahit',
+    Icon: SewingMachine,
     description:
       'Barang yang sedang dipegang tiap penjahit. Kalau sudah selesai, catat di menu Setor.',
     content: () => <SewingList submit={false} />,
   },
   submit: {
     title: 'Setor ke PIC Finishing',
+    Icon: HandHelping,
     description:
       'Terima jahitan dari penjahit, lalu serahkan ke PIC Finishing untuk diperiksa.',
     content: () => (
@@ -89,11 +102,12 @@ export function HancaStagePage() {
   if (!page) return <Navigate replace to="/hanca" />;
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">{page.title}</h1>
-        <p className="text-sm text-muted-foreground">{page.description}</p>
-      </div>
+    <div data-pic="" className="group/pic space-y-5">
+      <PicPageTitle
+        Icon={page.Icon}
+        title={page.title}
+        description={page.description}
+      />
       <BoardStatus board={board} />
       {board.data && page.content(board.data)}
     </div>

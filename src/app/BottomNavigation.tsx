@@ -55,8 +55,8 @@ export function BottomNavigation({ role }: { role: ProfileRole }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
   const items = navigationFor(role);
-  // PIC Hanca memakai kelima tempat. Tombol Keluar-nya ada di Beranda.
-  const showMore = role !== 'pic_hanca';
+  // Menu PIC tampil semua. Tombol Keluar-nya ada di Beranda.
+  const showMore = role !== 'pic_hanca' && role !== 'pic_finishing';
   const visible = showMore ? items.slice(0, maxItems) : items;
   const more = showMore ? items.slice(maxItems) : [];
 
