@@ -30,7 +30,10 @@ export function hasFinishingAccess(role: ProfileRole) {
   return role === 'pic_finishing' || hasWarehouseAccess(role);
 }
 
-/** PIC hanya bekerja di menu Produksi. */
-export function isProductionPic(role: ProfileRole) {
-  return role === 'pic_hanca' || role === 'pic_finishing';
+/** Halaman pertama setelah masuk. */
+export function homePath(role: ProfileRole) {
+  if (role === 'seller') return '/seller';
+  if (role === 'pic_hanca') return '/hanca';
+  if (role === 'pic_finishing') return '/wms/production';
+  return hasWarehouseAccess(role) ? '/' : '/access-denied';
 }

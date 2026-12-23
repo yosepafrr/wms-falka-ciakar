@@ -1,20 +1,20 @@
 import {
   ClipboardList,
+  HandHelping,
   Handshake,
+  House,
   LayoutDashboard,
   Package,
   Scissors,
+  ShoppingBasket,
   Store,
   Users,
   UsersRound,
   Warehouse,
   type LucideIcon,
 } from 'lucide-react';
-import {
-  hasManagementAccess,
-  isProductionPic,
-  type ProfileRole,
-} from '@/features/auth/roles';
+import { SewingMachine } from '@/components/icons/SewingMachine';
+import { hasManagementAccess, type ProfileRole } from '@/features/auth/roles';
 
 export type NavigationItem = {
   to: string;
@@ -81,7 +81,31 @@ const sellerNavigation: NavigationItem[] = [
   },
 ];
 
-const picNavigation: NavigationItem[] = [
+/** Lima menu ini mengisi penuh bar bawah, jadi Keluar ada di Beranda. */
+const hancaNavigation: NavigationItem[] = [
+  { to: '/hanca', label: 'Beranda', shortLabel: 'BERANDA', Icon: House },
+  { to: '/hanca/cut', label: 'Potong', shortLabel: 'POTONG', Icon: Scissors },
+  {
+    to: '/hanca/handover',
+    label: 'Hanca',
+    shortLabel: 'HANCA',
+    Icon: ShoppingBasket,
+  },
+  {
+    to: '/hanca/sewing',
+    label: 'Jahit',
+    shortLabel: 'JAHIT',
+    Icon: SewingMachine,
+  },
+  {
+    to: '/hanca/submit',
+    label: 'Setor',
+    shortLabel: 'SETOR',
+    Icon: HandHelping,
+  },
+];
+
+const finishingNavigation: NavigationItem[] = [
   {
     to: '/wms/production',
     label: 'Produksi',
@@ -92,7 +116,8 @@ const picNavigation: NavigationItem[] = [
 
 export function navigationFor(role: ProfileRole) {
   if (role === 'seller') return sellerNavigation;
-  if (isProductionPic(role)) return picNavigation;
+  if (role === 'pic_hanca') return hancaNavigation;
+  if (role === 'pic_finishing') return finishingNavigation;
   return navigation.filter(({ to }) => {
     if (to === '/' || to === '/orders' || to === '/wms') return true;
     if (to === '/users' || to === '/sellers') return role === 'super_admin';

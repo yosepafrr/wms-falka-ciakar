@@ -1370,6 +1370,21 @@ export type Database = {
           role: Database['public']['Enums']['profile_role'];
         }[];
       };
+      get_hanca_deadlines: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          external_order_id: string;
+          order_id: string;
+          product: string;
+          quantity: number;
+          sewers: string | null;
+          ship_by: string;
+          sku: string;
+          stage: string;
+          store_name: string;
+          variant: string | null;
+        }[];
+      };
       get_sewer_levels: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1430,6 +1445,10 @@ export type Database = {
       };
       set_store_seller: {
         Args: { p_seller_id?: string; p_store_id: string };
+        Returns: undefined;
+      };
+      set_wms_user_name: {
+        Args: { p_name: string; p_user_id: string };
         Returns: undefined;
       };
       set_wms_user_role: {

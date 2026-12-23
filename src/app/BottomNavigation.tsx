@@ -12,7 +12,7 @@ import { SignOutButton } from '@/features/auth/SignOutButton';
 import { cn } from '@/lib/utils';
 import { matchesExactly, navigationFor } from './navigation';
 
-/** Tempat kelima selalu dipakai Lainnya, yang juga memuat tombol Keluar. */
+/** Tempat kelima dipakai Lainnya, yang juga memuat tombol Keluar. */
 const maxItems = 4;
 const tabletMediaQuery = '(min-width: 48rem)';
 
@@ -55,8 +55,10 @@ export function BottomNavigation({ role }: { role: ProfileRole }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
   const items = navigationFor(role);
-  const visible = items.slice(0, maxItems);
-  const more = items.slice(maxItems);
+  // PIC Hanca memakai kelima tempat. Tombol Keluar-nya ada di Beranda.
+  const showMore = role !== 'pic_hanca';
+  const visible = showMore ? items.slice(0, maxItems) : items;
+  const more = showMore ? items.slice(maxItems) : [];
 
   useEffect(() => {
     const media = window.matchMedia(tabletMediaQuery);
@@ -82,49 +84,51 @@ export function BottomNavigation({ role }: { role: ProfileRole }) {
             </NavLink>
           </li>
         ))}
-        <li className="min-w-0 flex-1">
-          <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-            <SheetTrigger className={itemClass}>
-              <ItemContent
-                Icon={Ellipsis}
-                label="Lainnya"
-                active={more.some(({ to }) => to === pathname)}
-              />
-            </SheetTrigger>
-            <SheetContent
-              side="bottom"
-              aria-describedby={undefined}
-              className="gap-2 rounded-t-2xl px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
-            >
-              <SheetTitle className="flex min-h-11 items-center">
-                Menu lainnya
-              </SheetTitle>
-              {more.length > 0 && (
-                <ul>
-                  {more.map(({ to, label, Icon }) => (
-                    <li key={to}>
-                      <NavLink
-                        to={to}
-                        end={matchesExactly(to)}
-                        onClick={() => setMoreOpen(false)}
-                        className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none transition-colors duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary motion-reduce:transition-none aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
-                      >
-                        <Icon aria-hidden className="size-5 shrink-0" />
-                        {label}
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className={cn(more.length > 0 && 'border-t pt-2')}>
-                <SignOutButton
-                  variant="ghost"
-                  className="min-h-12 w-full justify-start gap-3 rounded-lg px-3 has-[>svg]:px-3 [&_svg]:size-5!"
+        {showMore && (
+          <li className="min-w-0 flex-1">
+            <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+              <SheetTrigger className={itemClass}>
+                <ItemContent
+                  Icon={Ellipsis}
+                  label="Lainnya"
+                  active={more.some(({ to }) => to === pathname)}
                 />
-              </div>
-            </SheetContent>
-          </Sheet>
-        </li>
+              </SheetTrigger>
+              <SheetContent
+                side="bottom"
+                aria-describedby={undefined}
+                className="gap-2 rounded-t-2xl px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              >
+                <SheetTitle className="flex min-h-11 items-center">
+                  Menu lainnya
+                </SheetTitle>
+                {more.length > 0 && (
+                  <ul>
+                    {more.map(({ to, label, Icon }) => (
+                      <li key={to}>
+                        <NavLink
+                          to={to}
+                          end={matchesExactly(to)}
+                          onClick={() => setMoreOpen(false)}
+                          className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none transition-colors duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:bg-secondary motion-reduce:transition-none aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
+                        >
+                          <Icon aria-hidden className="size-5 shrink-0" />
+                          {label}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className={cn(more.length > 0 && 'border-t pt-2')}>
+                  <SignOutButton
+                    variant="ghost"
+                    className="min-h-12 w-full justify-start gap-3 rounded-lg px-3 has-[>svg]:px-3 [&_svg]:size-5!"
+                  />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </li>
+        )}
       </ul>
     </nav>
   );

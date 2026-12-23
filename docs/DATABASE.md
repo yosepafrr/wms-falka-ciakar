@@ -58,6 +58,10 @@ Antrian tidak disimpan. `wms_private.pipeline_allocation()` menghitungnya setiap
 
 Sesuai ADR-029, `team_members` menyimpan nama penjahit dan tukang potong. `sewer_levels` merinci saldo tahap `sewing` dan `finishing` per penjahit, dan jumlahnya selalu sama dengan `production_levels`. Aksi `rework` mengembalikan barang dari `finishing` ke `sewing` dengan alasan. `production_movements` mencatat pelaksana dan alasannya. Akses diperiksa oleh `wms_private.can_manage_sewing()` untuk PIC Hanca dan `wms_private.can_manage_finishing()` untuk PIC Finishing. Tes: `supabase/tests/team.sql`.
 
+`get_hanca_deadlines()` mengisi beranda PIC Hanca: barang pesanan yang belum selesai dijahit dengan `ship_by` lewat atau kurang dari 48 jam, beserta tahap dan penjahit yang memegang SKU itu. Jahitan tidak terikat ke satu pesanan. PIC Hanca juga dapat membaca tahap `finishing` dari `get_sewer_levels()`. Tes: `supabase/tests/hanca-home.sql`.
+
+`set_wms_user_name(p_user_id, p_name)` mengisi `profiles.display_name`, hanya untuk Super Admin. Nama kosong menghapusnya. Tes: `supabase/tests/user-names.sql`.
+
 `get_picking_list` dan `get_cutting_list` menyediakan data cetak A4 dari `packing_readiness` dan `pipeline_allocation`. Keduanya mengikuti akses gudang dan hanya memuat isi yang belum dicetak. Tes: `supabase/tests/print-lists.sql`.
 
 `create_picking_sheet`, `create_cutting_sheet`, dan `create_sewing_sheet` menyimpan isi kertas di `print_sheets`. `print_sheet_orders` mencatat isi pesanan saat dicetak, sedangkan `print_sheet_cuts.remaining` menyimpan jumlah per SKU yang sudah dicetak tetapi belum dicatat dipotong (daftar potong) atau mulai dijahit (daftar jahit). Trigger pada `production_movements` menguranginya saat tahap itu dicatat. `cancel_print_sheet` mengembalikan isinya ke daftar. `print_sheet_checks` menyimpan centang per cetakan dan SKU, ditambah pesanan untuk daftar jahit, lewat `set_print_sheet_check` tanpa mengubah stok atau produksi. Semua tabel ini hanya diakses lewat fungsi. Tes: `supabase/tests/print-sheets.sql`, `supabase/tests/print-sheet-checks.sql`, dan `supabase/tests/sewing-list.sql`.

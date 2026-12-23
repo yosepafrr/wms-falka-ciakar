@@ -4,19 +4,16 @@ import {
   hasFinishingAccess,
   hasSewingAccess,
   hasWarehouseAccess,
-  isProductionPic,
+  homePath,
 } from './roles';
 
 /** Halaman operasional gudang. Seller dan PIC diarahkan ke halamannya sendiri. */
 export function RequireWarehouse() {
   const profile = useOutletContext<Profile>();
-  if (profile.role === 'seller') return <Navigate replace to="/seller" />;
-  if (isProductionPic(profile.role))
-    return <Navigate replace to="/wms/production" />;
   return hasWarehouseAccess(profile.role) ? (
     <Outlet context={profile} />
   ) : (
-    <Navigate replace to="/access-denied" />
+    <Navigate replace to={homePath(profile.role)} />
   );
 }
 
@@ -30,6 +27,16 @@ export function RequireProduction({ sewingOnly = false }) {
     <Outlet context={profile} />
   ) : (
     <Navigate replace to="/access-denied" />
+  );
+}
+
+/** Beranda dan menu khusus PIC Hanca. */
+export function RequireHanca() {
+  const profile = useOutletContext<Profile>();
+  return profile.role === 'pic_hanca' ? (
+    <Outlet context={profile} />
+  ) : (
+    <Navigate replace to={homePath(profile.role)} />
   );
 }
 
