@@ -4,7 +4,7 @@ insert into auth.users (id, email) values
   ('b8000000-0000-4000-8000-000000000001', 'contents-owner@fixture.invalid'),
   ('b8000000-0000-4000-8000-000000000002', 'contents-admin@fixture.invalid');
 update public.profiles set role = 'owner' where id = 'b8000000-0000-4000-8000-000000000001';
-update public.profiles set role = 'warehouse_admin' where id = 'b8000000-0000-4000-8000-000000000002';
+update public.profiles set role = 'seller' where id = 'b8000000-0000-4000-8000-000000000002';
 
 insert into public.marketplace_stores (id, platform, external_shop_id, display_name) values
   ('b8000000-0000-4000-8000-0000000000a1', 'shopee', 'contents-shop', 'Toko Isi Paket');
@@ -35,7 +35,7 @@ do $$
 begin
   perform public.correct_order_item('b8000000-0000-4000-8000-0000000000b1', (select bundle from keys), 'x', 'CTN-SET', 2,
     '[{"sku":"CTN-JAS","quantity":2}]');
-  raise exception 'Warehouse admin can change bundle contents';
+  raise exception 'Seller can change bundle contents';
 exception when insufficient_privilege then null;
 end;
 $$;

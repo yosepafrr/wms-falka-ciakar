@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { MasterProductPicker } from '@/features/products/MasterProductPicker';
+import {
+  MasterProductPicker,
+  readableSku,
+} from '@/features/products/MasterProductPicker';
 import type { OrderItem } from './order-format';
 import { reasonSchema, useOrderCorrection } from './order-correction';
 
@@ -64,9 +67,12 @@ export function CorrectionForm({
           ' Isi paket yang sudah diubah akan kembali ke isi bawaan.'}
       </p>
       <p className="text-sm wrap-anywhere">
-        SKU yang dikerjakan: <strong>{sku || 'belum dipilih'}</strong>
+        SKU yang dikerjakan:{' '}
+        <strong>{readableSku(sku) || 'belum dipilih'}</strong>
       </p>
       <MasterProductPicker
+        orderId={orderId}
+        withBundles
         label="Ganti dengan produk"
         exclude={sku ? [sku] : []}
         onPick={(product) => setSku(product.sku)}

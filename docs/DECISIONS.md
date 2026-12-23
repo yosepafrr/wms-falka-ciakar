@@ -91,7 +91,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 ### ADR-016 — Koreksi produk pesanan
 
 - Tanggal: 2026-12-22.
-- Status: Ditetapkan oleh Rifal.
+- Status: Ditetapkan oleh Rifal. Sejak ADR-027, Admin Gudang juga dapat mengoreksi.
 - Keputusan: Owner dan Super Admin dapat mengganti SKU dan jumlah satu baris pesanan. Alasan wajib diisi. Koreksi hanya berlaku di WMS dan tidak dikirim ke marketplace.
 - Data asli tetap di `orders.items`. Perhitungan gudang memakai `orders.work_items`, yang disusun ulang dari data asli dan koreksi terakhir setiap kali pesanan disinkronkan.
 - Koreksi ditolak setelah pesanan dipacking, dikirim, selesai, atau batal. Koreksi dapat dikembalikan ke data asli. Semua perubahan tercatat beserta pengoreksi, waktu, dan alasan.
@@ -163,7 +163,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 ### ADR-024 — Isi paket khusus per pesanan
 
 - Tanggal: 2026-12-23.
-- Status: Ditetapkan oleh Rifal. Melengkapi ADR-015 dan ADR-016.
+- Status: Ditetapkan oleh Rifal. Melengkapi ADR-015 dan ADR-016. Sejak ADR-027, Admin Gudang juga dapat mengubah isi paket.
 - Keputusan: Owner dan Super Admin dapat mengganti, menambah, atau menghapus barang di dalam paket untuk satu baris pesanan, misalnya celana nomor 35 pada paket ukuran L. Alasan wajib diisi. Isi paket di Produk Master, pesanan lain, dan data marketplace tidak berubah.
 - Jumlah yang disimpan adalah total untuk seluruh paket di baris itu. Karena itu, pesanan 2 paket dapat berisi celana 33 ×1 dan celana 35 ×1.
 - Stok, packing, scan, dan produksi memakai isi khusus. Isi itu bertahan saat pesanan disinkronkan ulang dan saat isi paket di Produk Master diubah. Batas waktunya sama dengan koreksi lain: sebelum pesanan dipacking.
@@ -195,6 +195,14 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
   - Barang seller di dalam paket dikenali dari namanya. WMS membuatkan SKU `nama@kode-toko`.
   - Saat mengubah isi paket satu pesanan (ADR-024), Owner atau Super Admin dapat memilih produk yang ditandai seller toko itu atau mengetik nama barangnya. WMS membuat baris Produk Master yang terikat ke toko tersebut, jadi pendaftaran manual tidak diperlukan.
 - Dampak: menyetujui usulan langsung mengubah kebutuhan pesanan toko itu yang belum dipacking. Marketplace tidak berubah.
+
+### ADR-027 — Admin Gudang mengelola pesanan
+
+- Tanggal: 2026-12-23.
+- Status: Ditetapkan oleh Rifal. Mengubah batas role di ADR-016 dan ADR-024.
+- Keputusan: Admin Gudang dapat mengatur pengiriman, mencetak label, scan packing, mengoreksi SKU dan jumlah, serta mengubah isi paket per pesanan. Alasan tetap wajib, dan riwayat mencatat pengoreksinya.
+- Batas: Kelola Produk, isi paket bawaan, persetujuan usulan paket, Toko Marketplace, izin atur pengiriman per toko, dan sinkronisasi manual tetap untuk Owner dan Super Admin.
+- Dampak: seperti pada Owner, memasukkan barang ke isi paket pesanan dapat menandai SKU itu sebagai **Diproses gudang**, dan nama barang seller yang diketik membuat baris Barang seller untuk toko tersebut.
 
 ## Format entri baru
 

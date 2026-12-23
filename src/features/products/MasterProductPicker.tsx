@@ -32,6 +32,7 @@ export function MasterProductPicker({
   autoFocus = false,
   source = 'master',
   orderId,
+  withBundles = false,
   onPick,
 }: {
   label: string;
@@ -39,6 +40,8 @@ export function MasterProductPicker({
   autoFocus?: boolean;
   source?: 'master' | 'warehouse';
   orderId?: string;
+  /** Untuk mengganti SKU: hanya produk yang sudah terdaftar, termasuk paket. */
+  withBundles?: boolean;
   onPick: (product: PickedProduct) => void;
 }) {
   const id = useId();
@@ -49,7 +52,13 @@ export function MasterProductPicker({
     return () => window.clearTimeout(timer);
   }, [input]);
   const products = useQuery({
-    queryKey: ['master-products', 'picker', orderId ?? source, search],
+    queryKey: [
+      'master-products',
+      'picker',
+      orderId ?? source,
+      withBundles,
+      search,
+    ],
     enabled: search.length > 0,
     async queryFn({ signal }): Promise<PickedProduct[]> {
       if (orderId) {
@@ -57,6 +66,7 @@ export function MasterProductPicker({
           .rpc('find_order_products', {
             p_order_id: orderId,
             p_search: search,
+            p_with_bundles: withBundles,
           })
           .abortSignal(signal);
         if (found.error) throw new Error('Could not search products.');
@@ -146,7 +156,7 @@ export function MasterProductPicker({
           ))}
         </ul>
       )}
-      {orderId && search && products.isSuccess && (
+      {orderId && !withBundles && search && products.isSuccess && (
         <Button
           type="button"
           variant="outline"

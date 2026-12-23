@@ -23,7 +23,7 @@ function correctionError(message: string) {
   if (message.includes('undle'))
     return 'Isi paket tidak sesuai. Paket tidak bisa berisi paket lain.';
   if (message.includes('access'))
-    return 'Hanya Owner dan Super Admin yang dapat mengoreksi produk.';
+    return 'Akun Anda tidak memiliki izin untuk mengubah produk pesanan.';
   return 'Koreksi gagal disimpan. Periksa koneksi Anda, lalu coba lagi.';
 }
 

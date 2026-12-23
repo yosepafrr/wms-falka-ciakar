@@ -950,7 +950,11 @@ export type Database = {
         }[];
       };
       find_order_products: {
-        Args: { p_order_id: string; p_search: string };
+        Args: {
+          p_order_id: string;
+          p_search: string;
+          p_with_bundles?: boolean;
+        };
         Returns: { display_name: string; kind: string; sku: string }[];
       };
       find_warehouse_products: {

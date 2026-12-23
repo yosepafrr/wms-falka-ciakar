@@ -2,7 +2,8 @@ begin;
 
 insert into auth.users (id, email) values
   ('b2000000-0000-4000-8000-000000000001', 'correct-owner@fixture.invalid'),
-  ('b2000000-0000-4000-8000-000000000002', 'correct-admin@fixture.invalid');
+  ('b2000000-0000-4000-8000-000000000002', 'correct-admin@fixture.invalid'),
+  ('b2000000-0000-4000-8000-000000000003', 'correct-guest@fixture.invalid');
 update public.profiles set role = 'owner' where id = 'b2000000-0000-4000-8000-000000000001';
 update public.profiles set role = 'warehouse_admin' where id = 'b2000000-0000-4000-8000-000000000002';
 
@@ -24,16 +25,25 @@ create temporary table line_keys on commit drop as
 grant select on line_keys to authenticated;
 
 set local role authenticated;
-set local request.jwt.claim.sub = 'b2000000-0000-4000-8000-000000000002';
+set local request.jwt.claim.sub = 'b2000000-0000-4000-8000-000000000003';
 do $$
 begin
   begin
     perform public.correct_order_item('b2000000-0000-4000-8000-0000000000b1', (select line_key from line_keys where n = 1), 'x', 'COR-L', 1);
-    raise exception 'Warehouse admin can correct orders';
+    raise exception 'Guest can correct orders';
   exception when insufficient_privilege then null;
   end;
-  if (select can_correct from public.get_order_detail('b2000000-0000-4000-8000-0000000000b1')) then
-    raise exception 'Warehouse admin sees the correction action';
+  if exists (select 1 from public.get_order_detail('b2000000-0000-4000-8000-0000000000b1')) then
+    raise exception 'Guest can read an order';
+  end if;
+end;
+$$;
+
+set local request.jwt.claim.sub = 'b2000000-0000-4000-8000-000000000002';
+do $$
+begin
+  if not (select can_correct from public.get_order_detail('b2000000-0000-4000-8000-0000000000b1')) then
+    raise exception 'Warehouse admin does not see the correction action';
   end if;
 end;
 $$;

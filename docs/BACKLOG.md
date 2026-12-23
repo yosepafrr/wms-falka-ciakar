@@ -37,6 +37,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-029](#wms-029--barang-seller-dalam-pesanan-gudang)       | Barang seller dalam pesanan gudang       | Dalam pengerjaan                                                 | WMS-028                                   |
 | [WMS-030](#wms-030--produk-seller-dan-usulan-isi-paket)       | Produk seller dan usulan isi paket       | Dalam pengerjaan                                                 | WMS-027, WMS-029                          |
 | [WMS-031](#wms-031--produk-seller-di-ubah-isi-paket)          | Produk seller di Ubah isi paket          | Dalam pengerjaan                                                 | WMS-028, WMS-030                          |
+| [WMS-032](#wms-032--admin-gudang-mengelola-pesanan)           | Admin Gudang mengelola pesanan           | Dalam pengerjaan                                                 | WMS-002, WMS-009, WMS-028                 |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -61,7 +62,7 @@ Migrasi WMS-002 menambahkan `guest` dan `super_admin` serta menerapkan batas aks
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Super Admin  | Semua fitur dan halaman, termasuk halaman khusus untuk mengubah role pengguna, misalnya dari Guest menjadi Owner.                        |
 | Owner        | Semua fitur operasional, termasuk Kelola Produk dan koreksi produk pesanan. Halaman dan aksi khusus Super Admin dibatasi ke Super Admin. |
-| Admin Gudang | Dasbor tanpa koneksi toko, Daftar Pesanan, dan WMS.                                                                                      |
+| Admin Gudang | Dasbor tanpa koneksi toko, Daftar Pesanan termasuk atur pengiriman, cetak label, dan koreksi produk, serta WMS.                          |
 | Guest        | Halaman sambutan saja. Contoh copy yang diusulkan, “Halo! Selamat Datang, sayang sekali kamu guest, gabisa ngapa-ngapain wkwk :p”.       |
 
 - [x] Pengguna baru menjadi Guest dan tidak memperoleh akses ke data operasional atau endpoint bisnis.
@@ -167,7 +168,7 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 ### WMS-009 — Koreksi produk pesanan oleh owner
 
 - [x] Owner dan Super Admin dapat mengoreksi produk dalam pesanan sesuai ruang lingkup yang disetujui.
-- [x] Admin Gudang dan Guest tidak dapat mengubah produk pesanan lewat UI ataupun backend.
+- [x] Guest dan Seller tidak dapat mengubah produk pesanan lewat UI ataupun backend. Admin Gudang semula juga dibatasi, lalu diizinkan lewat WMS-032.
 - [x] Uji dampak koreksi terhadap SKU, komponen BOM, ketersediaan stok, dan daftar produksi.
 
 - [x] Koreksi, pengembalian ke data asli, riwayat, dan penolakan tanpa alasan diuji di browser. Ketahanan saat sinkronisasi ulang diuji di `supabase/tests/order-corrections.sql`. Aturan ada di [ADR-016](DECISIONS.md#adr-016--koreksi-produk-pesanan).
@@ -408,4 +409,15 @@ Pembeli dapat meminta barang gudang diganti barang seller, misalnya rompi digant
 - [x] Pada 23 Desember 2026, `supabase/tests/order-seller-products.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus untuk formulir di 360 × 800 dan 768 × 1024, serta Antrian Packing di 1280 × 800.
 - [x] Migrasi `20261223220000_order_seller_products.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi sudah diperiksa.
 - [ ] Coba dengan pesanan sandbox.
+- [ ] Tinjauan Yoseo.
+
+### WMS-032 — Admin Gudang mengelola pesanan
+
+Atur pengiriman, cetak label, dan scan packing sudah terbuka untuk Admin Gudang sejak awal. Tugas ini membuka koreksi produk dan isi paket. Aturannya ada di ADR-027.
+
+- [x] Admin Gudang dapat mengoreksi SKU dan jumlah serta mengubah isi paket per pesanan. Guest dan Seller tetap ditolak.
+- [x] Admin Gudang tetap tidak dapat membaca atau mengubah Produk Master secara langsung, dan `/products` tetap ditolak.
+- [x] Pada 23 Desember 2026, seluruh tes SQL lulus di stack lokal. Dengan akun Admin Gudang dan data contoh, ubah isi paket dan ganti SKU lulus di 768 × 1024, dan scan sampai dipacking lulus di 360 × 800. Tombol atur pengiriman dan cetak label tampil, tetapi pengirimannya ke marketplace tidak diuji.
+- [x] Migrasi `20261223230000_warehouse_admin_corrections.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi sudah diperiksa.
+- [ ] Coba dengan akun Admin Gudang di Development.
 - [ ] Tinjauan Yoseo.

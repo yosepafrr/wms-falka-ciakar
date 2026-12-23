@@ -1,9 +1,11 @@
 begin;
 
 insert into auth.users (id, email) values
-  ('bc000000-0000-4000-8000-000000000001', 'pick-owner@fixture.invalid'), ('bc000000-0000-4000-8000-000000000002', 'pick-admin@fixture.invalid');
+  ('bc000000-0000-4000-8000-000000000001', 'pick-owner@fixture.invalid'), ('bc000000-0000-4000-8000-000000000002', 'pick-seller@fixture.invalid'),
+  ('bc000000-0000-4000-8000-000000000003', 'pick-admin@fixture.invalid');
 update public.profiles set role = 'owner' where id = 'bc000000-0000-4000-8000-000000000001';
-update public.profiles set role = 'warehouse_admin' where id = 'bc000000-0000-4000-8000-000000000002';
+update public.profiles set role = 'seller' where id = 'bc000000-0000-4000-8000-000000000002';
+update public.profiles set role = 'warehouse_admin' where id = 'bc000000-0000-4000-8000-000000000003';
 insert into public.marketplace_stores (id, platform, external_shop_id, display_name) values
   ('bc000000-0000-4000-8000-0000000000a1', 'shopee', 'pick-a', 'Toko A'), ('bc000000-0000-4000-8000-0000000000a2', 'shopee', 'pick-b', 'Toko B');
 insert into public.master_products (sku, display_name, process_in_warehouse) values
@@ -36,7 +38,7 @@ set local request.jwt.claim.sub = 'bc000000-0000-4000-8000-000000000002';
 do $$
 begin
   if exists (select 1 from public.find_order_products('bc000000-0000-4000-8000-0000000000b1', 'pck')) then
-    raise exception 'Warehouse admin can search products to correct';
+    raise exception 'Seller can search products to correct';
   end if;
 end;
 $$;
@@ -85,6 +87,36 @@ begin
     raise exception 'Goods of another store were used';
   exception when no_data_found then null;
   end;
+end;
+$$;
+
+-- Admin Gudang mengubah pesanan yang sama tanpa akses ke Produk Master.
+set local request.jwt.claim.sub = 'bc000000-0000-4000-8000-000000000003';
+do $$
+declare
+  v_key text := (select items->0->>'lineKey' from public.get_order_detail('bc000000-0000-4000-8000-0000000000b1'));
+begin
+  if exists (select 1 from public.master_products) then
+    raise exception 'Warehouse admin can read the product master';
+  end if;
+  update public.master_products set display_name = 'x' where sku = 'pck-jas';
+  if found then
+    raise exception 'Warehouse admin can edit the product master';
+  end if;
+  begin
+    perform public.set_product_components('pck-3in1', '[{"sku":"pck-jas","quantity":2}]');
+    raise exception 'Warehouse admin can edit default bundle contents';
+  exception when insufficient_privilege then null;
+  end;
+  if (select string_agg(sku, ',' order by sku) from public.find_order_products('bc000000-0000-4000-8000-0000000000b2', 'pck', true))
+    <> 'pck-3in1,pck-jas,pck-rompi' then
+    raise exception 'SKU search is wrong';
+  end if;
+  perform public.correct_order_item('bc000000-0000-4000-8000-0000000000b1', v_key, 'Kembali ke rompi', 'pck-3in1', 1,
+    '[{"sku":"pck-jas","quantity":1},{"sku":"pck-rompi","quantity":1}]');
+  if (select jsonb_array_length(items) from public.get_packing_queue() where external_order_id = 'pick-1') <> 2 then
+    raise exception 'Warehouse admin correction was not applied';
+  end if;
 end;
 $$;
 
