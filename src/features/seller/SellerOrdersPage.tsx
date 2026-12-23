@@ -2,16 +2,19 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { groupLabels } from '@/features/orders/order-format';
 import { ProductPhoto } from '@/features/products/ProductPhoto';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
 import { productionStageLabel } from '@/features/production/stages';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
+import { SellerGoods, useSellerGoods } from './SellerGoods';
 
-type View = 'waiting' | 'packed' | 'all';
+type View = 'waiting' | 'goods' | 'packed' | 'all';
 const pageSize = 50;
 const views: { value: View; label: string }[] = [
   { value: 'waiting', label: 'Menunggu packing' },
+  { value: 'goods', label: 'Kirim ke gudang' },
   { value: 'packed', label: 'Sudah dipacking' },
   { value: 'all', label: 'Semua pesanan' },
 ];
@@ -59,6 +62,7 @@ export function SellerOrdersPage() {
   });
   const orders = useQuery({
     queryKey: ['seller-orders', view, page],
+    enabled: view !== 'goods',
     async queryFn({ signal }) {
       const { data, error } = await getSupabaseClient()
         .rpc('get_seller_orders', { p_view: view, p_offset: page * pageSize })
@@ -71,6 +75,7 @@ export function SellerOrdersPage() {
     },
     refetchInterval: 30_000,
   });
+  const goodsCount = useSellerGoods(0).data?.length ?? 0;
   const rows = orders.data?.slice(0, pageSize) ?? [];
   const hasNext = (orders.data?.length ?? 0) > pageSize;
   const noStore = summary.isSuccess && summary.data.store_count === 0;
@@ -78,9 +83,7 @@ export function SellerOrdersPage() {
   return (
     <div className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Pesanan Toko Saya
-        </h1>
+        <h1 className="text-2xl font-semibold">Pesanan Toko Saya</h1>
         <p className="text-sm text-muted-foreground">
           Pantau pesanan yang sudah dibayar: mana yang masih menunggu packing di
           gudang dan mana yang sudah dipacking.
@@ -117,10 +120,14 @@ export function SellerOrdersPage() {
                 }}
               >
                 {option.label}
+                {option.value === 'goods' &&
+                  goodsCount > 0 &&
+                  ` (${goodsCount > pageSize ? `${pageSize}+` : goodsCount})`}
               </Button>
             ))}
           </nav>
-          {orders.isPending && (
+          {view === 'goods' && <SellerGoods />}
+          {view !== 'goods' && orders.isPending && (
             <p role="status" className="text-sm text-muted-foreground">
               Memuat pesanan…
             </p>
@@ -186,7 +193,7 @@ export function SellerOrdersPage() {
                             : 'Menunggu packing'
                           : order.packing_status === 'not_warehouse'
                             ? 'Tidak diproses gudang'
-                            : `Status ${order.source_status}`}
+                            : (groupLabels[order.status_group] ?? 'Lainnya')}
                     </span>
                   </div>
                   {order.packing_status === 'not_warehouse' && (

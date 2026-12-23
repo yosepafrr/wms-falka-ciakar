@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { PackageCheck, Undo2 } from 'lucide-react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -8,20 +9,29 @@ import { ProductPhoto } from '@/features/products/ProductPhoto';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
 import { productionStageLabel } from '@/features/production/stages';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { cn } from '@/lib/utils';
+import {
+  packingError,
+  platformName,
+  queueItemsSchema,
+  sellerItemsSchema,
+  useInvalidatePacking,
+} from './packing-format';
+import { ScanPacking } from './ScanPacking';
+import { SellerItems } from './SellerItems';
 
 type Tab = 'queue' | 'packed';
 const pageSize = 50;
-const queueItemsSchema = z.array(
-  z.object({
-    sku: z.string(),
-    product: z.string(),
-    variant: z.string().nullable(),
-    imageUrl: z.string().nullable(),
-    quantity: z.number().int(),
-    short: z.number().int(),
-    stage: z.string().optional(),
-  }),
-);
+const combinedOrdersSchema = z
+  .array(
+    z.object({
+      id: z.string(),
+      externalOrderId: z.string(),
+      packed: z.boolean(),
+    }),
+  )
+  // Database yang belum memakai migrasi terbaru tidak mengirim kolom ini.
+  .default([]);
 const packedItemsSchema = z.array(
   z.object({
     sku: z.string(),
@@ -29,32 +39,6 @@ const packedItemsSchema = z.array(
     quantity: z.number().int(),
   }),
 );
-
-function platformName(platform: 'shopee' | 'tiktok') {
-  return platform === 'shopee' ? 'Shopee' : 'TikTok Shop';
-}
-
-function packingError(message: string | undefined) {
-  if (message?.includes('not enough'))
-    return 'Stok rak belum cukup, atau masih dipakai pesanan yang lebih lama. Pack pesanan lama lebih dulu atau catat barang masuk.';
-  if (message?.includes('already packed'))
-    return 'Pesanan ini sudah ditandai dipacking.';
-  if (message?.includes('not awaiting'))
-    return 'Status pesanan sudah berubah dan tidak lagi menunggu dikirim. Muat ulang antrian.';
-  if (message?.includes('access'))
-    return 'Akun Anda tidak memiliki akses packing.';
-  return 'Perubahan gagal disimpan. Periksa koneksi Anda, lalu coba lagi.';
-}
-
-function useInvalidatePacking() {
-  const queryClient = useQueryClient();
-  return () =>
-    Promise.all(
-      ['packing-queue', 'packed-orders', 'stock-levels', 'stock-movements'].map(
-        (key) => queryClient.invalidateQueries({ queryKey: [key] }),
-      ),
-    );
-}
 
 function LoadState({
   query,
@@ -138,6 +122,8 @@ function PackingQueue() {
       return data.map((order) => ({
         ...order,
         items: queueItemsSchema.parse(order.items),
+        sellerItems: sellerItemsSchema.parse(order.seller_items),
+        combinedOrders: combinedOrdersSchema.parse(order.combined_orders),
       }));
     },
     refetchInterval: 15_000,
@@ -168,7 +154,9 @@ function PackingQueue() {
       {rows.length > 0 && (
         <ul className="space-y-3">
           {rows.map((order) => {
-            const ready = order.short_quantity === 0;
+            const stocked = order.short_quantity === 0;
+            const received = order.sellerItems.every((item) => item.receivedAt);
+            const ready = stocked && received;
             const busy = pack.isPending && pack.variables === order.id;
             return (
               <li
@@ -186,17 +174,42 @@ function PackingQueue() {
                     </p>
                   </div>
                   <span
-                    className={
+                    className={cn(
+                      'rounded-md px-3 py-1 text-sm',
                       ready
-                        ? 'rounded-full bg-success px-3 py-1 text-sm text-success-foreground'
-                        : 'rounded-full bg-danger px-3 py-1 text-sm text-danger-foreground'
-                    }
+                        ? 'bg-success text-success-foreground'
+                        : stocked
+                          ? 'bg-warning text-warning-foreground'
+                          : 'bg-danger text-danger-foreground',
+                    )}
                   >
                     {ready
                       ? 'Siap dipacking'
-                      : `Kurang ${stockNumber.format(order.short_quantity)} pcs`}
+                      : stocked
+                        ? 'Menunggu barang seller'
+                        : `Kurang ${stockNumber.format(order.short_quantity)} pcs`}
                   </span>
                 </div>
+                {order.combinedOrders.length > 0 && (
+                  <div className="rounded-md bg-warning px-3 pt-2 text-sm text-warning-foreground wrap-anywhere">
+                    <p className="font-semibold">
+                      Satukan dalam satu paket dengan pesanan:
+                    </p>
+                    <ul className="flex flex-wrap gap-x-4">
+                      {order.combinedOrders.map((other) => (
+                        <li key={other.id} className="flex items-center gap-1">
+                          <Link
+                            to={`/orders?order=${other.id}`}
+                            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                          >
+                            {other.externalOrderId}
+                          </Link>
+                          {other.packed && <span>(sudah dipacking)</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <ul className="divide-y rounded-xl border">
                   {order.items.map((item) => (
                     <li key={item.sku} className="flex items-center gap-3 p-3">
@@ -220,6 +233,7 @@ function PackingQueue() {
                     </li>
                   ))}
                 </ul>
+                <SellerItems items={order.sellerItems} orderId={order.id} />
                 <Button
                   type="button"
                   className="w-full sm:w-auto"
@@ -334,14 +348,13 @@ export function PackingPage() {
   return (
     <div className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Antrian Packing
-        </h1>
+        <h1 className="text-2xl font-semibold">Antrian Packing</h1>
         <p className="text-sm text-muted-foreground">
           Pesanan yang sudah dibayar dan menunggu dikirim, diurutkan dari yang
           paling lama. Stok rak berkurang saat pesanan ditandai sudah dipacking.
         </p>
       </div>
+      <ScanPacking />
       <nav aria-label="Tampilan packing" className="flex flex-wrap gap-2">
         {(
           [

@@ -1,15 +1,23 @@
 import { z } from 'npm:zod@4.6.7';
 import {
+  buyerMessage,
   catalogPrice,
   type CatalogProvider,
   externalId,
   fetchPayload,
+  fetchPdf,
   label,
+  type LabelProvider,
+  lenientLabel,
   optionalExternalId,
   optionalImageUrl,
   optionalLabel,
+  optionalTimestamp,
   type OrderListProvider,
+  type OrderPackage,
   type Provider,
+  providerMessage,
+  type ShipmentProvider,
   SyncError,
   timestamp,
   unixSeconds,
@@ -99,8 +107,20 @@ const orderResult = resultSchema.extend({
         status: label,
         create_time: timestamp,
         update_time: timestamp,
+        rts_sla_time: optionalTimestamp,
+        buyer_message: buyerMessage,
+        delivery_option_name: lenientLabel,
+        shipping_provider: lenientLabel,
+        tracking_number: lenientLabel,
+        packages: z
+          .array(z.object({ id: externalId }))
+          .nullish()
+          .catch(null),
         line_items: z.array(
           z.object({
+            package_id: optionalExternalId,
+            tracking_number: lenientLabel,
+            shipping_provider_name: lenientLabel,
             product_id: optionalExternalId,
             sku_id: optionalExternalId,
             product_name: label,
@@ -163,12 +183,36 @@ async function catalogResponse(url: URL, accessToken: string, body?: string) {
     body,
   });
   if (validated(resultSchema, response).code !== 0) {
-    throw new SyncError('provider_rejected');
+    throw new SyncError('provider_rejected', providerMessage(response));
   }
   return validated(z.object({ data: z.unknown() }), response).data;
 }
 
-export const tiktok: Provider & CatalogProvider & OrderListProvider = {
+type TikTokOrder = z.infer<typeof orderResult>['data']['orders'][number];
+
+function orderPackages(order: TikTokOrder): OrderPackage[] {
+  const ids = new Set([
+    ...(order.packages ?? []).map(({ id }) => id),
+    ...order.line_items.flatMap(({ package_id }) => package_id ?? []),
+  ]);
+  return Array.from(ids, (id) => {
+    const item = order.line_items.find((entry) => entry.package_id === id);
+    return {
+      id,
+      // Resi tingkat pesanan hanya dipakai jika paketnya satu.
+      trackingNumber:
+        item?.tracking_number ??
+        (ids.size === 1 ? order.tracking_number : null),
+      carrier: item?.shipping_provider_name ?? order.shipping_provider,
+    };
+  });
+}
+
+export const tiktok: Provider &
+  CatalogProvider &
+  OrderListProvider &
+  LabelProvider &
+  ShipmentProvider = {
   authorizationUrl(state) {
     const url = new URL(requiredEnv('TIKTOK_AUTHORIZATION_URL'));
     if (
@@ -339,6 +383,52 @@ export const tiktok: Provider & CatalogProvider & OrderListProvider = {
         variantId: item.sku_id,
         imageUrl: item.sku_image,
       })),
+      shipping: {
+        shipBy: order.rts_sla_time,
+        buyerMessage: order.buyer_message,
+        shippingService: order.delivery_option_name,
+        shippingCarrier: order.shipping_provider,
+        packages: orderPackages(order),
+      },
     };
+  },
+  async getShipmentOptions() {
+    // Di Indonesia, cara serah barang diatur per gudang di Seller Center.
+    return [
+      {
+        method: 'default',
+        address: null,
+        date: null,
+        time: null,
+        recommended: true,
+      },
+    ];
+  },
+  async arrangeShipment({ shopCipher, accessToken, packageId }) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const body = '{}';
+    const url = await tiktokUrl(
+      `/fulfillment/202309/packages/${encodeURIComponent(packageId)}/ship`,
+      { shop_cipher: shopCipher },
+      body,
+    );
+    await catalogResponse(url, accessToken, body);
+  },
+  async getLabel({ shopCipher, accessToken, packageId }) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const url = await tiktokUrl(
+      `/fulfillment/202309/packages/${encodeURIComponent(packageId)}/shipping_documents`,
+      {
+        shop_cipher: shopCipher,
+        // Daftar isi paket ikut dicetak agar petugas tahu barang yang dikemas, termasuk pada paket gabungan.
+        document_type: 'SHIPPING_LABEL_AND_PACKING_SLIP',
+        document_size: 'A6',
+      },
+    );
+    const { doc_url } = validated(
+      z.object({ doc_url: z.url({ protocol: /^https$/ }) }),
+      await catalogResponse(url, accessToken),
+    );
+    return await fetchPdf(new URL(doc_url));
   },
 };

@@ -37,6 +37,12 @@ export const timestamp = z
   .min(0)
   .max(9_999_999_999)
   .transform((seconds) => new Date(seconds * 1000).toISOString());
+// Nilai 0 berarti penyedia belum menetapkan tenggat.
+export const optionalTimestamp = z
+  .union([z.literal(0).transform(() => null), timestamp])
+  .nullish()
+  .catch(null)
+  .transform((value) => value ?? null);
 export const label = z.string().trim().min(1).max(500);
 export const optionalLabel = z
   .string()
@@ -44,6 +50,18 @@ export const optionalLabel = z
   .max(500)
   .nullish()
   .transform((value) => value || null);
+
+// Keterangan tambahan tidak boleh menggagalkan penyimpanan pesanan.
+export const lenientLabel = z
+  .string()
+  .nullish()
+  .catch(null)
+  .transform((value) => value?.trim().slice(0, 500) || null);
+export const buyerMessage = z
+  .string()
+  .nullish()
+  .catch(null)
+  .transform((value) => value?.trim().slice(0, 2000) || null);
 
 export const tokenSchema = z.object({
   accessToken: z.string().min(1),
@@ -71,6 +89,19 @@ export type Order = {
     variantId: string | null;
     imageUrl: string | null;
   }[];
+  shipping: {
+    shipBy: string | null;
+    buyerMessage: string | null;
+    shippingService: string | null;
+    shippingCarrier: string | null;
+    packages: OrderPackage[];
+  };
+};
+
+export type OrderPackage = {
+  id: string;
+  trackingNumber: string | null;
+  carrier: string | null;
 };
 
 export type SnapshotRequest = {
@@ -78,6 +109,45 @@ export type SnapshotRequest = {
   shopCipher: string | null;
   orderId: string;
   accessToken: string;
+};
+
+export type LabelRequest = SnapshotRequest & {
+  packageId: string;
+  trackingNumber: string | null;
+};
+
+export type LabelProvider = {
+  getLabel(request: LabelRequest): Promise<Uint8Array<ArrayBuffer>>;
+};
+
+export const shipmentChoice = z.discriminatedUnion('method', [
+  // Cara serah barang mengikuti pengaturan toko di marketplace.
+  z.object({ method: z.literal('default') }),
+  z.object({ method: z.literal('dropoff') }),
+  z.object({
+    method: z.literal('pickup'),
+    addressId: externalId.nullable(),
+    pickupTimeId: z.string().min(1).max(200).nullable(),
+  }),
+]);
+export type ShipmentChoice = z.infer<typeof shipmentChoice>;
+
+export type ShipmentOption = ShipmentChoice & {
+  address: string | null;
+  date: string | null;
+  time: string | null;
+  recommended: boolean;
+};
+
+export type ShipmentRequest = SnapshotRequest & { packageId: string };
+
+export type ShipmentProvider = {
+  /** Kosong berarti paket ini memerlukan isian yang hanya tersedia di Seller Center. */
+  getShipmentOptions(request: ShipmentRequest): Promise<ShipmentOption[]>;
+  arrangeShipment(
+    request: ShipmentRequest,
+    choice: ShipmentChoice,
+  ): Promise<void>;
 };
 
 export type Connection = { accountId: string; tokens: Tokens; shops: Shop[] };
@@ -145,16 +215,25 @@ export class SyncError extends Error {
       | 'provider_rejected'
       | 'invalid_provider_response'
       | 'order_not_ready'
-      | 'authorization_changed',
+      | 'authorization_changed'
+      | 'label_not_ready',
+    /** Alasan dari marketplace untuk ditampilkan kepada operator. */
+    readonly detail: string | null = null,
   ) {
     super(reason);
   }
 }
 
-export async function fetchPayload(
-  url: URL,
-  init: RequestInit = {},
-): Promise<unknown> {
+export function providerMessage(payload: unknown) {
+  return (
+    z
+      .object({ message: lenientLabel })
+      .safeParse(payload)
+      .data?.message?.slice(0, 300) ?? null
+  );
+}
+
+async function fetchProvider(url: URL, init: RequestInit) {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -166,17 +245,42 @@ export async function fetchPayload(
     throw new SyncError('provider_unavailable');
   }
   if (!response.ok) {
+    if (response.status === 429 || response.status >= 500) {
+      throw new SyncError('provider_unavailable');
+    }
     throw new SyncError(
-      response.status === 429 || response.status >= 500
-        ? 'provider_unavailable'
-        : 'provider_rejected',
+      'provider_rejected',
+      providerMessage(await response.json().catch(() => null)),
     );
   }
+  return response;
+}
+
+export async function fetchPayload(
+  url: URL,
+  init: RequestInit = {},
+): Promise<unknown> {
+  const response = await fetchProvider(url, init);
   try {
     return parsePayload(await response.text());
   } catch {
     throw new SyncError('invalid_provider_response');
   }
+}
+
+/** Mengunduh dokumen label dan menolak respons yang bukan PDF. */
+export async function fetchPdf(url: URL, init: RequestInit = {}) {
+  const response = await fetchProvider(url, init);
+  let bytes: Uint8Array<ArrayBuffer>;
+  try {
+    bytes = new Uint8Array(await response.arrayBuffer());
+  } catch {
+    throw new SyncError('provider_unavailable');
+  }
+  if (new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') {
+    throw new SyncError('provider_rejected');
+  }
+  return bytes;
 }
 
 export function validated<T>(schema: z.ZodType<T>, payload: unknown): T {

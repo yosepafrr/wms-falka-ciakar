@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,6 +62,7 @@ function useRecordProduction() {
           'packing-queue',
           'stock-levels',
           'stock-movements',
+          'dashboard-summary',
         ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       );
       toast.success(actionMessages[value.action]);
@@ -338,7 +340,9 @@ function PoolList({
 }
 
 export function ProductionPage() {
-  const [tab, setTab] = useState<Tab>('cut');
+  const [params, setParams] = useSearchParams();
+  const tab =
+    tabs.find((option) => option.value === params.get('tab'))?.value ?? 'cut';
   const board = useQuery({
     queryKey: ['production-board'],
     queryFn: ({ signal }) => fetchBoard(signal),
@@ -355,9 +359,7 @@ export function ProductionPage() {
   return (
     <div className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Produksi
-        </h1>
+        <h1 className="text-2xl font-semibold">Produksi</h1>
         <p className="text-sm text-muted-foreground">
           Pesanan yang tidak tertutup stok rak atau finishing otomatis masuk
           antrian. Potong digabung per SKU, jahit mengikuti prioritas pesanan
@@ -371,7 +373,7 @@ export function ProductionPage() {
             type="button"
             variant={tab === option.value ? 'default' : 'outline'}
             aria-pressed={tab === option.value}
-            onClick={() => setTab(option.value)}
+            onClick={() => setParams({ tab: option.value }, { replace: true })}
           >
             {option.label}
             {board.isSuccess && (

@@ -1,6 +1,6 @@
 # Sistem desain
 
-Tablet menjadi acuan utama. Gunakan krem hangat sebagai latar, navy untuk aksi utama dan penekanan, serta warna status hanya ketika membawa informasi operasional. Baseline awal memakai Inter dengan fallback sans-serif sistem, teks isi 16 px, input 16 px, dan skala jarak 4, 8, 12, 16, 24, serta 32 px. Gunakan angka tabular dan perataan kanan untuk kolom kuantitas.
+Tablet menjadi acuan utama. Gunakan abu-abu beton sebagai latar, putih untuk panel, navy untuk aksi utama dan penekanan, serta warna status hanya ketika membawa informasi operasional ([ADR-019](DECISIONS.md#adr-019--tampilan-gaya-seller-center)). Huruf memakai Barlow yang disajikan dari aplikasi, dengan fallback sans-serif sistem, teks isi 16 px, input 16 px, dan skala jarak 4, 8, 12, 16, 24, serta 32 px. Gunakan angka tabular dan perataan kanan untuk kolom kuantitas.
 
 ## Tablet portrait dan landscape
 
@@ -8,13 +8,13 @@ Tablet menjadi acuan utama. Gunakan krem hangat sebagai latar, navy untuk aksi u
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | 768 × 1024 dan 800 × 1280 | Portrait. Sidebar mulai dalam mode ikon dan bisa diperluas. Judul, pencarian, dan aksi utama dapat digunakan saat filter terbuka.             |
 | 1024 × 768 dan 1280 × 800 | Landscape. Sidebar mulai dalam mode lengkap dan bisa diciutkan. Periksa ruang untuk tabel, aksi baris, dan form pada layar yang lebih pendek. |
-| 360 × 800 dan 1440 × 900  | Ponsel menggunakan drawer. Desktop menggunakan sidebar yang bisa diciutkan.                                                                   |
+| 360 × 800 dan 1440 × 900  | Ponsel menggunakan bar navigasi bawah. Desktop menggunakan sidebar yang bisa diciutkan.                                                       |
 
 - Target sentuh kontrol utama minimal 44 × 44 CSS px, termasuk area klik tombol ikon. Targetkan tinggi baris 48–56 px. Beri jarak antaraksi yang rawan salah tekan.
 - Pertahankan fungsi utama setelah rotasi. Jaga konteks daftar ketika detail ditutup. Saat ruang sempit, prioritaskan kolom utama dan sediakan detail untuk kolom tambahan. Jika perlu, batasi gulir horizontal ke kontainer tabel dengan petunjuk yang terlihat.
 - Gunakan header tabel yang tetap terlihat jika membantu membaca daftar panjang. Pastikan header dan bilah aksi tidak menutupi formulir atau fokus, termasuk ketika keyboard layar muncul.
 - Gunakan label input yang persisten, fokus keyboard yang terlihat, dan nama aksesibel untuk tombol ikon. Aksi harus dapat ditemukan tanpa hover. Untuk kuantitas bilangan bulat, sediakan keyboard numerik dan validasi sesuai kontrak domain yang sudah disepakati.
-- Gunakan sidebar mulai lebar 768 CSS px. Simpan pilihan ciut atau lengkap di browser. Saat belum ada pilihan, tampilkan mode ikon di bawah 1024 CSS px agar konten tablet portrait mendapat lebih banyak ruang. Drawer ditutup saat beralih ke lebar tablet.
+- Gunakan sidebar mulai lebar 768 CSS px. Simpan pilihan ciut atau lengkap di browser. Saat belum ada pilihan, tampilkan mode ikon di bawah 1024 CSS px agar konten tablet portrait mendapat lebih banyak ruang. Di bawah 768 CSS px, gunakan bar navigasi bawah berisi paling banyak empat menu dan tombol **Lainnya**. Panel **Lainnya** memuat menu sisanya dan tombol **Keluar**, sehingga tombol itu tidak tampil di bar atas ponsel. Konten dan pemberitahuan memberi ruang agar tidak tertutup bar.
 
 ## Token semantik mode terang dan gelap
 
@@ -22,37 +22,39 @@ Definisikan token di stylesheet global dan hubungkan ke Tailwind serta shadcn/ui
 
 Tabel berikut berisi nilai dasar mode terang. Mode gelap memakai palet navy pada `data-theme="dark"` dengan nama token yang sama. Gunakan token yang tersedia agar komponen menyesuaikan tema. Uji keterbacaan dan indikator fokus di kedua mode.
 
-| Token                                    | Nilai awal            | Penggunaan                                        |
-| ---------------------------------------- | --------------------- | ------------------------------------------------- |
-| `background` / `foreground`              | `#F6F1E7` / `#1D2939` | Latar aplikasi dan teks utama                     |
-| `card` / `card-foreground`               | `#FFFCF6` / `#1D2939` | Kartu dan panel                                   |
-| `popover` / `popover-foreground`         | `#FFFCF6` / `#1D2939` | Menu dan panel mengambang                         |
-| `primary` / `primary-foreground`         | `#172B46` / `#FFF9EE` | Aksi utama                                        |
-| `primary-hover`                          | `#243D5D`             | Aksi utama saat hover dengan `primary-foreground` |
-| `secondary` / `secondary-foreground`     | `#EAE1D1` / `#24344A` | Aksi sekunder                                     |
-| `muted` / `muted-foreground`             | `#F0E8DB` / `#526074` | Permukaan tenang dan teks pendukung               |
-| `accent` / `accent-foreground`           | `#E5EAF0` / `#203A58` | Pilihan aktif atau penekanan ringan               |
-| `border` / `input`                       | `#D8D0C2` / `#7D7569` | Garis dekoratif dan batas kontrol                 |
-| `ring` / `ring-inverse`                  | `#304F78` / `#FFF9EE` | Indikator fokus pada permukaan terang atau navy   |
-| `success` / `success-foreground`         | `#E5F1E9` / `#24543B` | Status berhasil                                   |
-| `warning` / `warning-foreground`         | `#FBEDCF` / `#694800` | Perlu perhatian                                   |
-| `danger` / `danger-foreground`           | `#F9E5E4` / `#842C32` | Status galat                                      |
-| `destructive` / `destructive-foreground` | `#842C32` / `#FFF9EE` | Aksi destruktif                                   |
-| `info` / `info-foreground`               | `#E6EDF6` / `#254567` | Informasi operasional                             |
+| Token                                     | Nilai awal                        | Penggunaan                                                                                                  |
+| ----------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `background` / `foreground`               | `#EDF0F2` / `#1B2733`             | Latar aplikasi dan teks utama                                                                               |
+| `card` / `card-foreground`                | `#FFFFFF` / `#1B2733`             | Kartu dan panel                                                                                             |
+| `popover` / `popover-foreground`          | `#FFFFFF` / `#1B2733`             | Menu dan panel mengambang                                                                                   |
+| `primary` / `primary-foreground`          | `#1B3A5C` / `#FFFFFF`             | Aksi utama                                                                                                  |
+| `primary-hover`                           | `#274D77`                         | Aksi utama saat hover dengan `primary-foreground`                                                           |
+| `secondary` / `secondary-foreground`      | `#E1E7EC` / `#22364A`             | Aksi sekunder                                                                                               |
+| `muted` / `muted-foreground`              | `#EFF3F5` / `#52616D`             | Permukaan tenang dan teks pendukung                                                                         |
+| `accent` / `accent-foreground`            | `#E2EBF5` / `#1B3A5C`             | Pilihan aktif atau penekanan ringan                                                                         |
+| `border` / `input`                        | `#D5DDE3` / `#768490`             | Garis dekoratif dan batas kontrol                                                                           |
+| `ring` / `ring-inverse`                   | `#2F6299` / `#FFFFFF`             | Indikator fokus pada permukaan terang atau navy                                                             |
+| `success` / `success-foreground`          | `#DFF1E6` / `#1C573A`             | Status berhasil                                                                                             |
+| `warning` / `warning-foreground`          | `#FBEAC8` / `#694608`             | Perlu perhatian                                                                                             |
+| `tape`                                    | `#B57A26`                         | Garis penanda pekerjaan yang menunggu                                                                       |
+| `chart-shopee` / `chart-tiktok`           | `#D4572A` / `#2F6299`             | Warna tetap platform pada grafik. Mode gelap `#E0703F` / `#4F8FD0`                                          |
+| `logo-wall` / `logo-roof` / `logo-parcel` | `#1B3A5C` / `#2F7FC4` / `#D99536` | Khusus logo ([ADR-022](DECISIONS.md#adr-022--logo-satu-atap)). Mode gelap `#F3F7FA` / `#7FB6EA` / `#E8AB4F` |
+| `danger` / `danger-foreground`            | `#FBE4E2` / `#8A2929`             | Status galat                                                                                                |
+| `destructive` / `destructive-foreground`  | `#8A2929` / `#FFFFFF`             | Aksi destruktif                                                                                             |
 
 ### Kontras
 
 Target WCAG 2.2 AA adalah 4,5:1 untuk teks biasa, 3:1 untuk teks besar, dan 3:1 untuk batas atau indikator visual yang diperlukan untuk mengenali kontrol. Hitung ulang untuk warna yang benar-benar dirender, termasuk hover, fokus, dan opacity. [Kontras teks WCAG](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [Kontras nonteks WCAG](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
 
-| Pasangan                                                  |                   Rasio perkiraan |
-| --------------------------------------------------------- | --------------------------------: |
-| Teks utama pada latar aplikasi                            |                           13,06:1 |
-| Teks tombol utama pada navy, default / hover              |                 13,63:1 / 10,54:1 |
-| Teks pendukung pada `muted`                               |                            5,26:1 |
-| Batas `input` pada latar aplikasi / panel                 |                   4,04:1 / 4,44:1 |
-| `ring` pada latar aplikasi / panel                        |                   7,42:1 / 8,15:1 |
-| `ring-inverse` pada `primary`                             |                           13,63:1 |
-| Teks `success`, `warning`, `danger`, `info` pada latarnya | 7,52:1 / 7,17:1 / 7,27:1 / 8,38:1 |
+| Pasangan                                          |          Rasio perkiraan |
+| ------------------------------------------------- | -----------------------: |
+| Teks utama pada latar aplikasi                    |                  13,25:1 |
+| Teks tombol utama pada navy, default / hover      |         11,63:1 / 8,70:1 |
+| Teks pendukung pada `muted`                       |                   5,72:1 |
+| Batas `input` pada latar aplikasi / panel         |          3,35:1 / 3,84:1 |
+| `ring` pada latar aplikasi / panel                |          5,49:1 / 6,31:1 |
+| `ring-inverse` pada `primary`                     |                  11,63:1 |
+| Teks `success`, `warning`, `danger` pada latarnya | 7,22:1 / 7,14:1 / 7,12:1 |
 
 Gunakan `ring-inverse` jika fokus bersentuhan dengan permukaan navy, atau beri offset terang untuk `ring` pada tombol yang berada di permukaan terang. Sertakan label pada setiap status, misalnya “Sinkronisasi tertunda”, dan ikon bila membantu. Nama serta warna status operasional mengikuti pemetaan yang disepakati tim.
 

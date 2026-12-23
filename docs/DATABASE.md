@@ -34,19 +34,53 @@ Tes kebijakan tersedia di `supabase/tests/warehouse-stock.sql`.
 
 Sesuai ADR-011, pesanan yang sudah dibayar dan menunggu dikirim (`wms_private.is_awaiting_packing`) mencadangkan stok tetapi belum mengurangi rak. **Tersedia = rak + finishing − cadangan.** `order_packings` mencatat pesanan yang sudah dipacking. `pack_order(order_id)` mengurangi rak dengan mutasi `pack` yang menyimpan `order_id`, dan menolak bila stok rak tidak cukup setelah pesanan yang lebih lama. `unpack_order(order_id)` mengembalikan stok dengan mutasi `unpack`. `get_packing_queue` dan `get_packed_orders` menampilkan antrian dari pesanan terlama. Tes: `supabase/tests/order-packing.sql`.
 
+`get_packing_queue` menyertakan `combined_orders`, yaitu pesanan lain di paket yang sama selain yang batal beserta status packing-nya. Setiap pesanan tetap ditandai dipacking sendiri-sendiri karena stoknya dipotong per pesanan.
+
+`find_packing_package` mencari paket dari nomor resi, nomor paket, atau nomor pesanan untuk scan label. Fungsi ini hanya membaca data. Penandaan tetap lewat `pack_order`.
+
 ### Portal seller
 
 Sesuai ADR-012, `store_sellers` menautkan toko ke akun ber-role `seller`. Hanya Super Admin yang mengubahnya melalui `set_store_seller`. Seller membaca data melalui `get_seller_orders`, `get_seller_summary`, dan `get_seller_stock`, yang hanya memuat pesanan dari toko miliknya serta angka stok tersedia. Pesanan tanpa SKU gudang berstatus `not_warehouse` dan tidak dihitung sebagai menunggu packing. Tes: `supabase/tests/seller-portal.sql`.
 
 ### Kelompok status pesanan
 
-Sesuai ADR-014, `wms_private.order_status_group(platform, status, packed)` memetakan status asli Shopee dan TikTok Shop ke kelompok Daftar Pesanan. `get_order_list(p_tab, p_processed, p_platform, p_store_id, p_search, p_warehouse_only, p_sort, p_offset)` mengembalikan maksimal 21 pesanan per halaman. Tab `to_ship` menggabungkan kelompok `ready` (belum atur pengiriman), `arranged` (sudah atur pengiriman), dan `packed`. `p_processed` memilih `pending`, `done`, atau `packed`. Pencarian mencocokkan ID pesanan atau isi barang. `get_order_group_counts(p_platform, p_store_id, p_search, p_warehouse_only)` mengembalikan jumlah per kelompok dengan filter yang sama. Keduanya hanya untuk Admin Gudang, Owner, dan Super Admin. Tes: `supabase/tests/order-status-groups.sql`.
+Sesuai ADR-014, `wms_private.order_status_group(platform, status, packed)` memetakan status asli Shopee dan TikTok Shop ke kelompok Daftar Pesanan. `get_order_list(p_tab, p_processed, p_platform, p_store_id, p_search, p_warehouse_only, p_sort, p_offset, p_attention)` mengembalikan maksimal 21 pesanan per halaman. Tab `to_ship` menggabungkan kelompok `ready` (belum atur pengiriman), `arranged` (sudah atur pengiriman), dan `packed`. `p_processed` memilih `pending`, `done`, atau `packed`. Pencarian mencocokkan ID pesanan atau isi barang. `get_order_group_counts(p_platform, p_store_id, p_search, p_warehouse_only, p_attention)` mengembalikan jumlah per kelompok dengan filter yang sama. Keduanya hanya untuk Admin Gudang, Owner, dan Super Admin. Tes: `supabase/tests/order-status-groups.sql`.
+
+### Dasbor
+
+`get_dashboard_summary()` mengembalikan satu objek JSON untuk Admin Gudang, Owner, dan Super Admin: jumlah per tahap kirim, pesanan yang perlu perhatian, saldo produksi, lima SKU dengan kekurangan stok rak terbesar, pesanan masuk 7 hari terakhir menurut tanggal WIB tanpa yang batal, dan ringkasan toko. `stores` bernilai `null` untuk Admin Gudang, dan seluruh hasil `null` untuk role lain. `wms_private.matches_attention` menjadi aturan tunggal bagi angka dasbor dan `p_attention` di Daftar Pesanan: `overdue`, `today`, `unprinted`, dan `message`. Tes: `supabase/tests/dashboard-summary.sql`.
 
 ### Produksi
 
 Sesuai ADR-013, `production_levels` menyimpan saldo per SKU di tahap `cut` (sudah dipotong, menunggu dijahit), `sewing`, dan `finishing`. `production_movements` mencatat setiap perpindahan tahap. `record_production(p_sku, p_action, p_quantity)` menerima aksi `cut`, `start_sewing`, `finish_sewing`, dan `finish`. Aksi `finish` menambah rak dengan mutasi stok `finish`.
 
 Antrian tidak disimpan. `wms_private.pipeline_allocation()` menghitungnya setiap kali dibaca: setiap baris pesanan dipenuhi berurutan dari pesanan terlama dari rak, finishing, dijahit, dan dipotong, lalu sisanya menjadi kebutuhan potong. Karena itu, pesanan batal otomatis keluar dari antrian dan potongannya beralih ke pesanan berikutnya. `get_production_board` meringkas per SKU, sedangkan `get_sewing_queue` mengurutkan potongan per pesanan. Tes: `supabase/tests/production-queue.sql`.
+
+### Isi paket
+
+Sesuai ADR-015, `product_components` menyimpan komponen per SKU paket dan hanya diubah lewat `set_product_components(p_bundle_sku, p_components)`. `wms_private.warehouse_lines(items)` memecah paket menjadi komponen dan menjadi sumber tunggal kebutuhan stok, packing, dan produksi. Varian baris paket tidak diteruskan ke komponen. Tes: `supabase/tests/product-bundles.sql`.
+
+### Koreksi, pengiriman, dan label
+
+- `orders.items` adalah data asli marketplace. `orders.work_items` adalah hasil koreksi yang dijaga trigger dan dipakai semua perhitungan gudang. `order_item_corrections` menyimpan riwayat, dan `correct_order_item` menambahkannya. Baris dikenali dari ID produk, ID varian, SKU, dan nama varian. Bila identitas itu berubah di marketplace, koreksinya tidak lagi berlaku.
+- Isi paket khusus (ADR-024) disimpan di `order_item_corrections.components` dan diteruskan sebagai `contents` pada baris `work_items`, dengan jumlah yang sudah mencakup seluruh paket. `warehouse_lines` dan `items_with_components` memakai `contents` bila ada, lalu `product_components` bila tidak. Kunci `contents` dari data marketplace dibuang. Tes: `supabase/tests/order-bundle-contents.sql`.
+- Barang seller (ADR-025) ditandai `master_products.supplied_by_seller`. `warehouse_lines` mengabaikannya, sedangkan `seller_lines` mengembalikan barang seller dan baris di luar SKU gudang. Penerimaan disimpan di `order_seller_receipts` lewat `set_seller_item_received` dan diperiksa oleh `pack_order`. Seller membaca `get_seller_goods` untuk tokonya sendiri. Tes: `supabase/tests/seller-goods.sql`.
+- Penandaan seller disimpan di `seller_products` dan usulan isi paket di `bundle_proposals` (ADR-026). Seller hanya mengubahnya lewat `set_seller_products`, `propose_bundle`, dan `withdraw_bundle_proposal` untuk tokonya sendiri. `review_bundle_proposal` membuat baris Produk Master dengan `seller_store_id`. Setiap baris `orders.work_items` membawa `storeId` agar SKU milik satu toko tidak berlaku di toko lain. Tes: `supabase/tests/seller-products.sql`.
+- `find_order_products` mencari barang gudang dan barang seller dari toko pesanan. `correct_order_item` menerima `{"sellerSku"}` untuk produk bertanda dan `{"name"}` untuk nama yang diketik, lalu mengubahnya menjadi SKU milik toko itu. Tes: `supabase/tests/order-seller-products.sql`.
+- `orders` menyimpan `ship_by`, `buyer_message`, `shipping_service`, `shipping_carrier`, dan `packages`. Worker mengirimnya melalui parameter opsional `p_details` pada `complete_marketplace_event`, sehingga worker lama tetap berjalan setelah migrasi. `wms_private.due_status` menghitung penanda tenggat.
+- `label_prints` mencatat setiap dokumen label yang dibuka per paket lewat `mark_label_printed` ([ADR-021](DECISIONS.md#adr-021--cetak-label-massal-dan-status-cetak-otomatis)). `wms_private.packages_with_prints` menghitung cetakan dari semua pesanan di toko yang sama dengan ID paket yang sama, dan `combinedOrders` memuat pesanan lain di paket itu selain yang batal. `get_label_request` dan `request_order_refresh` hanya untuk `service_role`.
+- `get_order_detail(p_order_id)` memuat detail, ketersediaan komponen, dan riwayat koreksi. Tes: `supabase/tests/order-corrections.sql` dan `supabase/tests/order-shipping.sql`.
+
+### Atur pengiriman
+
+- `store_shipping_permissions` menyimpan riwayat izin per toko dan baris terakhir yang berlaku. Toko tanpa baris berarti tidak diizinkan. `set_store_shipping` hanya untuk Owner dan Super Admin, sedangkan `get_shipping_stores` mengembalikan toko yang diizinkan kepada role gudang.
+- `shipment_arrangements` mencatat setiap permintaan dengan hasil `pending`, `succeeded`, `failed`, atau `unknown`. Browser tidak dapat membaca kedua tabel secara langsung.
+- `begin_shipment` memeriksa role, izin, dan status di dalam satu transaksi, lalu mengunci per toko dan paket. Permintaan untuk paket yang sama ditolak selama 10 menit kecuali yang sebelumnya `failed`.
+- `finish_shipment` menyimpan hasil dan mengantrekan pembaruan semua pesanan di paket. Kedua fungsi ini dan `get_shipment_request` hanya untuk `service_role`.
+
+### Notifikasi dan realtime
+
+Sesuai ADR-018, trigger `notify_order_change` menulis `order_notifications` yang unik per pesanan dan jenis. `notification_reads` menyimpan batas baca per pengguna. `push_subscriptions` menyimpan perangkat dan hanya menerima host layanan push yang dikenal. `claim_push_notifications` memberikan setiap notifikasi satu kali kepada worker. `orders` dan `order_notifications` masuk publikasi `supabase_realtime`, dan RLS tabel berlaku untuk setiap penerima. Tes: `supabase/tests/order-notifications.sql`.
 
 ## Model konseptual
 

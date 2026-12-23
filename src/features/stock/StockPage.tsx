@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,8 +14,10 @@ import { stockDate, stockNumber } from './stock-format';
 const pageSize = 50;
 
 export function StockPage() {
-  const [input, setInput] = useState('');
-  const [search, setSearch] = useState('');
+  // Dasbor membuka halaman ini dengan SKU yang kurang.
+  const [params] = useSearchParams();
+  const [input, setInput] = useState(params.get('q') ?? '');
+  const [search, setSearch] = useState(input.trim());
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<StockItem>();
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -37,9 +40,7 @@ export function StockPage() {
   return (
     <div className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Stok Gudang
-        </h1>
+        <h1 className="text-2xl font-semibold">Stok Gudang</h1>
         <p className="text-sm text-muted-foreground">
           Di rak adalah barang fisik. Dipesan adalah pesanan sudah dibayar yang
           belum dipacking. Tersedia adalah angka yang masih bisa dijual seller.

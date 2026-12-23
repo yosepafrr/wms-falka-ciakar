@@ -81,6 +81,7 @@ export async function processMarketplaceEvents(
           p_ordered_at: order.orderedAt,
           p_source_updated_at: order.updatedAt,
           p_items: order.items,
+          p_details: order.shipping,
         })) === true
       ) {
         count++;

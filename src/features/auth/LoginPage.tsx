@@ -148,7 +148,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <Brand />
             <ThemeToggle />
           </div>
-          <h1 className="mt-6 text-2xl font-semibold tracking-tight">
+          <h1 className="mt-6 text-2xl font-semibold">
             {submitted
               ? 'Periksa email Anda'
               : isRegistration

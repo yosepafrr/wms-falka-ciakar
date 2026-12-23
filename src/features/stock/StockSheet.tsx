@@ -60,6 +60,8 @@ const formSchema = z.object({
 function saveErrorMessage(message: string | undefined) {
   if (message?.includes('below zero'))
     return 'Jumlah keluar melebihi stok di rak. Periksa jumlahnya atau lakukan opname.';
+  if (message?.includes('by component'))
+    return 'SKU ini adalah paket. Catat barang masuk pada komponennya.';
   if (message?.includes('not found'))
     return 'SKU ini tidak lagi diproses gudang. Muat ulang halaman.';
   if (message?.includes('access'))

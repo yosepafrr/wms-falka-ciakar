@@ -28,13 +28,13 @@ Hubungkan repository GitHub di **Workers & Pages → Create application → From
 
 Workers Builds menginstal dependensi pnpm dari lockfile sebelum menjalankan perintah build. Masukkan URL dan publishable key Supabase di **Settings → Build → Build variables and secrets** atau pada formulir build awal. Untuk pengujian pertama gunakan proyek Supabase Development. Verifikasi nilai yang digunakan setiap build sebelum menghubungkan aplikasi ke Supabase production. [Pengaturan Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
-Workers Static Assets menyajikan `index.html` saat browser membuka rute React seperti `/login` langsung. `_headers` meminta validasi ulang untuk `sw.js` dan manifest. Berkas Vite dengan nama berhash di `/assets/` dapat disimpan lebih lama di cache HTTP. Setelah deployment, uji login dan muat ulang rute internal dari URL HTTPS. [Perilaku fallback SPA](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/) · [Header aset statis Workers](https://developers.cloudflare.com/workers/static-assets/headers/)
+Workers Static Assets menyajikan `index.html` saat browser membuka rute React seperti `/login` langsung. `_headers` meminta validasi ulang untuk `sw.js`, `push-sw.js`, dan manifest. Berkas Vite dengan nama berhash di `/assets/` dapat disimpan lebih lama di cache HTTP. Setelah deployment, uji login dan muat ulang rute internal dari URL HTTPS. [Perilaku fallback SPA](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/) · [Header aset statis Workers](https://developers.cloudflare.com/workers/static-assets/headers/)
 
 ## Menyiapkan Pages lewat GitHub Actions
 
 Gunakan proyek Pages Direct Upload `wms-falka-ciakar` yang melayani `wms-falka-ciakar-pages.pages.dev`. Untuk memeriksa nama yang dipakai pada argumen `--project-name`, jalankan `npx --yes wrangler@4.171.1 pages project list` dan lihat kolom **Project Name**. [Panduan Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/)
 
-Buka **Settings → Secrets and variables → Actions → Secrets** pada repositori GitHub. Simpan keempat nilai berikut dengan **New repository secret** sebelum mengirim workflow ke `main`.
+Buka **Settings → Secrets and variables → Actions → Secrets** pada repositori GitHub. Simpan nilai berikut dengan **New repository secret** sebelum mengirim workflow ke `main`.
 
 | Nama                            | Jenis di GitHub | Nilai                                                                                        |
 | ------------------------------- | --------------- | -------------------------------------------------------------------------------------------- |
@@ -42,8 +42,9 @@ Buka **Settings → Secrets and variables → Actions → Secrets** pada reposit
 | `CLOUDFLARE_API_TOKEN`          | Secret          | Token dengan izin **Account → Cloudflare Pages → Edit**, dibatasi ke akun Cloudflare proyek. |
 | `VITE_SUPABASE_URL`             | Secret          | URL dasar HTTPS proyek Supabase. Gunakan Development untuk pengujian awal.                   |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Secret          | Publishable key `sb_publishable_` dari proyek yang sama.                                     |
+| `VITE_VAPID_PUBLIC_KEY`         | Secret          | Opsional. Kunci publik VAPID untuk notifikasi saat aplikasi ditutup.                         |
 
-Kedua nilai `VITE_*` tetap masuk ke aset frontend yang dapat dibaca browser. Simpan hanya URL proyek dan publishable key di kedua kolom itu.
+Semua nilai `VITE_*` masuk ke aset frontend yang dapat dibaca browser. Simpan hanya URL proyek, publishable key, dan kunci publik VAPID di kolom itu.
 
 [Workflow Pages](../.github/workflows/deploy-pages.yml) berjalan saat ada push ke `main` dan dapat dijalankan manual dari tab **Actions** pada branch tersebut. Workflow memasang dependensi dari lockfile, menjalankan lint dan build yang mencakup pengecekan TypeScript, lalu mengunggah `dist` ke Pages. Wrangler dijalankan dari direktori sementara agar konfigurasi Worker di akar repositori tidak dipakai untuk Pages. [Panduan Cloudflare Pages dengan GitHub Actions](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)
 
@@ -52,3 +53,5 @@ Setelah deployment pertama berhasil, tambahkan `wms.finesheet.id` di **Custom do
 ## Batas cache service worker
 
 Precache mencakup JavaScript dan CSS build, ikon tab, manifest, dan halaman offline statis. Navigasi mengambil halaman dari jaringan. Workbox menampilkan halaman offline saat permintaan navigasi gagal karena jaringan. Permintaan API, respons autentikasi, profil, dan data pesanan berjalan melalui jaringan dan berada di luar Cache Storage service worker.
+
+`public/push-sw.js` diimpor oleh service worker untuk menampilkan notifikasi pesanan dan membuka pesanan saat notifikasi diklik. Lihat [penyiapan VAPID](MARKETPLACE.md#notifikasi-saat-aplikasi-ditutup).

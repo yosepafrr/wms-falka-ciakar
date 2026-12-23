@@ -150,9 +150,7 @@ export function UserManagementPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-        Kelola Pengguna
-      </h1>
+      <h1 className="text-2xl font-semibold">Kelola Pengguna</h1>
       {users.isPending && <LoadingState />}
       {users.isError && (
         <div className="space-y-3">

@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Copy,
-  ImageIcon,
+  MessageSquareText,
   PackageOpen,
+  Printer,
   RefreshCw,
   Search,
-  Store,
+  Truck,
+  X,
 } from 'lucide-react';
-import { useOutletContext } from 'react-router';
+import { useOutletContext, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -18,27 +20,28 @@ import type { Profile } from '@/features/auth/RequireProfile';
 import { hasManagementAccess } from '@/features/auth/roles';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
+import { ArrangeShipmentSheet } from './ArrangeShipmentSheet';
+import { OrderDetailSheet } from './OrderDetailSheet';
+import { DueBadge, GroupBadge, OrderItemInfo } from './OrderParts';
+import { PackageLabels } from './PackageLabels';
+import { PrintLabelsSheet } from './PrintLabelsSheet';
+import { StageTrack } from './StageTrack';
+import {
+  attentionLabels,
+  canArrangeShipment,
+  canPrintLabel,
+  itemsSchema,
+  orderDate,
+  orderNumber,
+  packagesSchema,
+  platformLabels,
+  stages,
+  type Attention,
+  type PackageTarget,
+  type Processed,
+} from './order-format';
 
 const pageSize = 20;
-const number = new Intl.NumberFormat('id-ID');
-const orderDate = new Intl.DateTimeFormat('id-ID', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Jakarta',
-});
-const itemsSchema = z.array(
-  z.object({
-    product: z.string(),
-    variant: z.string().nullable(),
-    sku: z.string().nullable(),
-    quantity: z.number().int().positive(),
-    imageUrl: z
-      .url({ protocol: /^https$/, hostname: z.regexes.domain })
-      .nullish()
-      .catch(null),
-  }),
-);
-
 /** Tab dari kelompok status marketplace (ADR-014). */
 const tabs = [
   { value: 'all', label: 'Semua', groups: [] },
@@ -57,61 +60,26 @@ const tabs = [
 ] as const;
 type Tab = (typeof tabs)[number]['value'];
 
-const processedOptions = [
-  { value: 'all', label: 'Semua', group: null },
-  { value: 'pending', label: 'Perlu Diproses', group: 'ready' },
-  { value: 'done', label: 'Telah Diproses', group: 'arranged' },
-  { value: 'packed', label: 'Sudah Dipacking', group: 'packed' },
-] as const;
-type Processed = (typeof processedOptions)[number]['value'];
-
 const platformOptions = [
-  { value: 'all', label: 'Semua' },
+  { value: 'all', label: 'Semua platform' },
   { value: 'shopee', label: 'Shopee' },
   { value: 'tiktok', label: 'TikTok Shop' },
 ] as const;
 type Platform = (typeof platformOptions)[number]['value'];
 
 const sortOptions = [
-  { value: 'newest', label: 'Tanggal pesanan (terbaru ke terlama)' },
-  { value: 'oldest', label: 'Tanggal pesanan (terlama ke terbaru)' },
+  { value: 'newest', label: 'Pesanan terbaru' },
+  { value: 'oldest', label: 'Pesanan terlama' },
+  { value: 'deadline', label: 'Batas kirim terdekat' },
 ] as const;
 type Sort = (typeof sortOptions)[number]['value'];
-
-const groupLabels: Record<string, string> = {
-  unpaid: 'Belum Bayar',
-  ready: 'Perlu Diproses',
-  arranged: 'Telah Diproses',
-  packed: 'Sudah Dipacking',
-  shipped: 'Dikirim',
-  completed: 'Selesai',
-  failed: 'Pengantaran Gagal',
-  returned: 'Pengembalian',
-  cancelled: 'Dibatalkan',
-  other: 'Lainnya',
-};
-const groupTone: Record<string, string> = {
-  unpaid: 'bg-muted text-muted-foreground',
-  ready: 'bg-accent text-accent-foreground',
-  arranged: 'bg-accent text-accent-foreground',
-  packed: 'bg-success text-success-foreground',
-  shipped: 'bg-accent text-accent-foreground',
-  completed: 'bg-success text-success-foreground',
-  failed: 'bg-danger text-danger-foreground',
-  returned: 'bg-danger text-danger-foreground',
-  cancelled: 'bg-danger text-danger-foreground',
-  other: 'bg-muted text-muted-foreground',
-};
-const platformLabels: Record<string, string> = {
-  shopee: 'Shopee',
-  tiktok: 'TikTok Shop',
-};
 
 type Filters = {
   platform: Platform;
   storeId: string;
   search: string;
   forProcessing: boolean;
+  attention?: Attention;
 };
 
 function filterArgs(filters: Filters) {
@@ -120,6 +88,7 @@ function filterArgs(filters: Filters) {
     ...(filters.storeId === 'all' ? {} : { p_store_id: filters.storeId }),
     ...(filters.search ? { p_search: filters.search } : {}),
     p_warehouse_only: filters.forProcessing,
+    ...(filters.attention ? { p_attention: filters.attention } : {}),
   };
 }
 
@@ -144,6 +113,7 @@ async function getOrders(
   return data.map((order) => ({
     ...order,
     items: itemsSchema.parse(order.items),
+    packages: packagesSchema.parse(order.packages),
   }));
 }
 type Order = Awaited<ReturnType<typeof getOrders>>[number];
@@ -156,32 +126,34 @@ async function getCounts(filters: Filters, signal: AbortSignal) {
   return new Map(data.map((row) => [row.status_group, row.total]));
 }
 
-function OrderItemThumbnail({ imageUrl }: { imageUrl?: string | null }) {
-  const [failed, setFailed] = useState(false);
+const isArrangeable = (order: Order) =>
+  canArrangeShipment(order.source_status) && order.packages.length > 0;
 
-  return (
-    <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted text-muted-foreground">
-      {imageUrl && !failed ? (
-        <img
-          alt=""
-          src={imageUrl}
-          width={48}
-          height={48}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="size-full object-cover"
-        />
-      ) : (
-        <ImageIcon aria-hidden className="size-5" />
-      )}
-    </div>
-  );
+const isPrintable = (order: Order) =>
+  canPrintLabel(order.source_status) && order.packages.length > 0;
+const isSelectable = (order: Order) =>
+  isArrangeable(order) || isPrintable(order);
+
+/** Paket gabungan cukup diproses sekali walau beberapa pesanannya dipilih. */
+function packageTargets(orders: Order[]): PackageTarget[] {
+  const targets = new Map<string, PackageTarget>();
+  for (const order of orders)
+    for (const item of order.packages) {
+      const key = `${order.store_id}:${item.id}`;
+      if (!targets.has(key))
+        targets.set(key, {
+          orderId: order.id,
+          externalOrderId: order.external_order_id,
+          platform: order.platform,
+          storeName: order.store_name,
+          item,
+        });
+    }
+  return [...targets.values()];
 }
 
 function CountBadge({ value, active }: { value?: number; active: boolean }) {
-  if (value === undefined) return null;
+  if (!value) return null;
   return (
     <span
       className={cn(
@@ -191,12 +163,22 @@ function CountBadge({ value, active }: { value?: number; active: boolean }) {
           : 'bg-muted text-muted-foreground',
       )}
     >
-      {number.format(value)}
+      {orderNumber.format(value)}
     </span>
   );
 }
 
-function OrderDetail({ order }: { order: Order }) {
+function OrderHeader({
+  order,
+  selected,
+  onSelect,
+  onOpen,
+}: {
+  order: Order;
+  selected: boolean;
+  onSelect: (id: string, selected: boolean) => void;
+  onOpen: (id: string) => void;
+}) {
   async function copyId() {
     try {
       await navigator.clipboard.writeText(order.external_order_id);
@@ -207,33 +189,58 @@ function OrderDetail({ order }: { order: Order }) {
   }
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center gap-1">
-        <span className="font-semibold break-all text-primary">
-          {order.external_order_id}
-        </span>
+    <div className="flex flex-wrap items-center gap-x-4 border-b bg-muted px-4 py-1 sm:flex-nowrap sm:px-5">
+      <div className="flex min-w-0 grow basis-full flex-wrap items-center gap-x-3 sm:shrink sm:basis-0 sm:flex-nowrap">
+        <div className="flex shrink-0 items-center">
+          {isSelectable(order) && (
+            <label className="-ml-3 grid size-11 cursor-pointer place-items-center">
+              <input
+                type="checkbox"
+                className="size-5 accent-primary"
+                aria-label={`Pilih pesanan ${order.external_order_id}`}
+                checked={selected}
+                onChange={(event) => onSelect(order.id, event.target.checked)}
+              />
+            </label>
+          )}
+          <span className="font-semibold break-all tabular-nums">
+            {order.external_order_id}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0 text-muted-foreground"
+            aria-label={`Salin ID pesanan ${order.external_order_id}`}
+            onClick={() => void copyId()}
+          >
+            <Copy aria-hidden />
+          </Button>
+        </div>
+        <p className="min-w-0 truncate text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {platformLabels[order.platform] ?? order.platform}
+          </span>{' '}
+          {order.store_name}
+        </p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <time
+          dateTime={order.ordered_at}
+          className="text-sm text-muted-foreground tabular-nums"
+        >
+          {orderDate.format(new Date(order.ordered_at))}
+        </time>
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-9 shrink-0"
-          aria-label={`Salin ID pesanan ${order.external_order_id}`}
-          onClick={() => void copyId()}
+          className="text-primary"
+          aria-label={`Detail pesanan ${order.external_order_id}`}
+          onClick={() => onOpen(order.id)}
         >
-          <Copy aria-hidden className="size-4" />
+          Lihat detail
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        <time dateTime={order.ordered_at}>
-          {orderDate.format(new Date(order.ordered_at))}
-        </time>
-      </p>
-      <p className="text-xs text-muted-foreground">
-        {order.store_name}{' '}
-        <strong className="font-semibold text-foreground">
-          {platformLabels[order.platform] ?? order.platform}
-        </strong>
-      </p>
     </div>
   );
 }
@@ -248,22 +255,8 @@ function OrderItems({ order }: { order: Order }) {
   return (
     <ul className="space-y-3">
       {order.items.map((item, index) => (
-        <li key={index} className="flex items-start gap-3 text-sm">
-          <OrderItemThumbnail key={item.imageUrl} imageUrl={item.imageUrl} />
-          <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 font-medium wrap-anywhere">
-              {item.product}
-            </p>
-            <p className="mt-0.5 text-muted-foreground wrap-anywhere">
-              {item.variant ?? 'Tanpa varian'}{' '}
-              <strong className="font-semibold text-foreground tabular-nums">
-                ×{number.format(item.quantity)}
-              </strong>
-            </p>
-            <p className="text-xs text-muted-foreground wrap-anywhere">
-              {item.sku ? `SKU ${item.sku}` : 'SKU belum tersedia'}
-            </p>
-          </div>
+        <li key={item.lineKey ?? index}>
+          <OrderItemInfo item={item} />
         </li>
       ))}
     </ul>
@@ -272,22 +265,57 @@ function OrderItems({ order }: { order: Order }) {
 
 function OrderStatus({ order }: { order: Order }) {
   return (
-    <div className="space-y-1">
-      <span
-        className={cn(
-          'inline-block rounded-md px-2 py-0.5 text-xs font-semibold',
-          groupTone[order.status_group] ?? 'bg-muted text-muted-foreground',
-        )}
-      >
-        {groupLabels[order.status_group] ?? 'Lainnya'}
-      </span>
-      <p className="text-xs text-muted-foreground break-all">
-        {order.source_status}
-      </p>
+    <div className="space-y-1.5">
+      <GroupBadge group={order.status_group} />
+      <DueBadge status={order.due_status} shipBy={order.ship_by} />
       {order.packed_at && (
         <p className="text-xs text-muted-foreground">
           Dipacking {orderDate.format(new Date(order.packed_at))}
         </p>
+      )}
+      {order.has_buyer_message && (
+        <p className="inline-flex items-center gap-1 rounded-md bg-warning px-2 py-0.5 text-xs font-semibold text-warning-foreground">
+          <MessageSquareText aria-hidden className="size-3.5" />
+          Ada catatan pembeli
+        </p>
+      )}
+    </div>
+  );
+}
+
+function OrderShipping({
+  order,
+  onArrange,
+}: {
+  order: Order;
+  onArrange: (orders: Order[]) => void;
+}) {
+  const service = [order.shipping_service, order.shipping_carrier].filter(
+    Boolean,
+  );
+  return (
+    <div className="space-y-2">
+      {/* Kurir sudah tertulis di setiap paket. */}
+      {order.packages.length === 0 && (
+        <p className="text-sm text-muted-foreground wrap-anywhere">
+          {service.join(', ') || 'Pengiriman belum tersedia'}
+        </p>
+      )}
+      <PackageLabels
+        orderId={order.id}
+        packages={order.packages}
+        canPrint={canPrintLabel(order.source_status)}
+      />
+      {isArrangeable(order) && (
+        <Button
+          type="button"
+          variant="outline"
+          aria-label={`Atur pengiriman ${order.external_order_id}`}
+          onClick={() => onArrange([order])}
+        >
+          <Truck aria-hidden />
+          Atur pengiriman
+        </Button>
       )}
     </div>
   );
@@ -321,7 +349,7 @@ function SyncButton({ storeId }: { storeId: string }) {
       }
       toast.success(
         failed
-          ? `Sinkronisasi 3 hari terakhir dijadwalkan untuk ${number.format(total - failed)} dari ${number.format(total)} toko.`
+          ? `Sinkronisasi 3 hari terakhir dijadwalkan untuk ${orderNumber.format(total - failed)} dari ${orderNumber.format(total)} toko.`
           : 'Sinkronisasi pesanan 3 hari terakhir dijadwalkan. Pesanan baru muncul setelah selesai diproses.',
       );
       await queryClient.invalidateQueries({ queryKey: ['order-pull-status'] });
@@ -349,7 +377,6 @@ function SyncButton({ storeId }: { storeId: string }) {
 export function OrderList() {
   const { role } = useOutletContext<Profile>();
   const [tab, setTab] = useState<Tab>('to_ship');
-  const [processed, setProcessed] = useState<Processed>('all');
   const [platform, setPlatform] = useState<Platform>('all');
   const [storeId, setStoreId] = useState('all');
   const [searchInput, setSearchInput] = useState('');
@@ -357,6 +384,44 @@ export function OrderList() {
   const [forProcessing, setForProcessing] = useState(false);
   const [sort, setSort] = useState<Sort>('newest');
   const [page, setPage] = useState(0);
+  const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
+  const [arranging, setArranging] = useState<PackageTarget[] | null>(null);
+  const [printing, setPrinting] = useState<PackageTarget[] | null>(null);
+  // Pesanan yang dibuka tersimpan di alamat agar bisa dituju dari notifikasi.
+  const [params, setParams] = useSearchParams();
+  const openId = params.get('order');
+  // Tahap dan saringan perhatian ada di alamat agar bisa dituju dari dasbor.
+  const processed: Processed =
+    stages.find((stage) => stage.value === params.get('stage'))?.value ?? 'all';
+  const attentionParam = params.get('attention');
+  const attention =
+    attentionParam && Object.hasOwn(attentionLabels, attentionParam)
+      ? (attentionParam as Attention)
+      : undefined;
+  function setFilterParams(values: { stage?: Processed; attention?: null }) {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (values.stage === 'all') next.delete('stage');
+        else if (values.stage) next.set('stage', values.stage);
+        if (values.attention === null) next.delete('attention');
+        return next;
+      },
+      { replace: true },
+    );
+    setPage(0);
+  }
+  function openOrder(id: string | null) {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (id) next.set('order', id);
+        else next.delete('order');
+        return next;
+      },
+      { replace: true },
+    );
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -366,7 +431,10 @@ export function OrderList() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const filters: Filters = { platform, storeId, search, forProcessing };
+  const baseFilters: Filters = { platform, storeId, search, forProcessing };
+  const filters: Filters = attention
+    ? { ...baseFilters, attention }
+    : baseFilters;
   const stores = useQuery({
     queryKey: ['order-stores'],
     async queryFn({ signal }) {
@@ -386,24 +454,34 @@ export function OrderList() {
     refetchInterval: 15_000,
   });
   const counts = useQuery({
+    queryKey: ['marketplace-order-counts', baseFilters],
+    queryFn: ({ signal }) => getCounts(baseFilters, signal),
+    refetchInterval: 15_000,
+  });
+  // Tab menghitung semua pesanan, sedangkan tahap mengikuti saringan perhatian.
+  const stageCounts = useQuery({
     queryKey: ['marketplace-order-counts', filters],
     queryFn: ({ signal }) => getCounts(filters, signal),
     refetchInterval: 15_000,
   });
 
-  const countOf = (groups: readonly string[]) =>
-    counts.data
-      ? groups.length === 0
-        ? [...counts.data.values()].reduce((sum, value) => sum + value, 0)
-        : groups.reduce((sum, group) => sum + (counts.data.get(group) ?? 0), 0)
-      : undefined;
+  const countIn =
+    (data: Map<string, number> | undefined) => (groups: readonly string[]) =>
+      data
+        ? groups.length === 0
+          ? [...data.values()].reduce((sum, value) => sum + value, 0)
+          : groups.reduce((sum, group) => sum + (data.get(group) ?? 0), 0)
+        : undefined;
+  const countOf = countIn(counts.data);
+  const stageCountOf = countIn(stageCounts.data);
   const activeTab = tabs.find((option) => option.value === tab) ?? tabs[0];
   const activeTotal =
-    tab === 'to_ship' && processed !== 'all'
-      ? countOf([
-          processedOptions.find((option) => option.value === processed)
-            ?.group ?? 'ready',
-        ])
+    tab === 'to_ship'
+      ? stageCountOf(
+          stages
+            .filter((stage) => processed === 'all' || stage.value === processed)
+            .map((stage) => stage.group),
+        )
       : countOf(activeTab.groups);
   const visibleTabs = tabs.filter(
     (option) =>
@@ -411,8 +489,27 @@ export function OrderList() {
   );
   const current = orders.data?.slice(0, pageSize) ?? [];
   const hasNext = (orders.data?.length ?? 0) > pageSize;
+  // Hanya pesanan yang sedang tampil yang ikut diproses.
+  const selectable = current.filter(isSelectable);
+  const selected = selectable.filter((order) => selection.has(order.id));
+  const toArrange = packageTargets(selected.filter(isArrangeable));
+  const toPrint = packageTargets(selected.filter(isPrintable));
+  function select(id: string, checked: boolean) {
+    setSelection((value) => {
+      const next = new Set(value);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+  /** Pesanan yang masih menunggu aksi lain tetap terpilih setelah panel ditutup. */
+  function keepSelected(isRemaining: (order: Order) => boolean) {
+    setSelection(
+      new Set(selected.filter(isRemaining).map((order) => order.id)),
+    );
+  }
   const storeOptions = [
-    { value: 'all', label: 'Semua Toko' },
+    { value: 'all', label: 'Semua toko' },
     ...(stores.data ?? []).map((store) => ({
       value: store.id,
       label: `${store.display_name} · ${platformLabels[store.platform] ?? store.platform}`,
@@ -428,47 +525,14 @@ export function OrderList() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Daftar Pesanan
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Kelola dan pantau status pesanan dari semua marketplace.
-          </p>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
-          {hasManagementAccess(role) && <SyncButton storeId={storeId} />}
-          <div className="relative min-w-56 flex-1 lg:flex-none">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              aria-label="Cari ID pesanan atau produk"
-              placeholder="Cari ID atau produk…"
-              className="min-h-11 pl-9 lg:w-72"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <Store aria-hidden className="size-4 text-muted-foreground" />
-            <Select
-              aria-label="Pilih toko"
-              className="min-w-48 max-w-72"
-              value={storeId}
-              options={storeOptions}
-              onValueChange={resetPage(setStoreId)}
-            />
-          </div>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Daftar Pesanan</h1>
+        {hasManagementAccess(role) && <SyncButton storeId={storeId} />}
       </div>
 
       <nav
         aria-label="Status pesanan"
-        className="-mx-1 flex flex-wrap gap-x-1 border-b"
+        className="flex flex-wrap gap-x-1 border-b"
       >
         {visibleTabs.map((option) => {
           const active = tab === option.value;
@@ -479,11 +543,10 @@ export function OrderList() {
               aria-pressed={active}
               onClick={() => {
                 setTab(option.value);
-                setProcessed('all');
-                setPage(0);
+                setFilterParams({ stage: 'all', attention: null });
               }}
               className={cn(
-                '-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
+                '-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-2.5 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
                 active
                   ? 'border-primary text-primary'
                   : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -496,94 +559,134 @@ export function OrderList() {
         })}
       </nav>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
-          <div
-            role="group"
-            aria-label="Platform"
-            className="flex flex-wrap items-center gap-2"
-          >
-            <span className="w-28 text-sm text-muted-foreground">Platform</span>
-            {platformOptions.map((option) => (
-              <Button
-                key={option.value}
-                type="button"
-                variant={platform === option.value ? 'default' : 'outline'}
-                aria-pressed={platform === option.value}
-                onClick={() => resetPage(setPlatform)(option.value)}
-              >
-                {option.label}
-              </Button>
-            ))}
-          </div>
-          {tab === 'to_ship' && (
-            <div
-              role="group"
-              aria-label="Status packing"
-              className="flex flex-wrap items-center gap-2"
-            >
-              <span className="w-28 text-sm text-muted-foreground">
-                Status pesanan
-              </span>
-              {processedOptions.map((option) => {
-                const active = processed === option.value;
-                return (
-                  <Button
-                    key={option.value}
-                    type="button"
-                    variant={active ? 'default' : 'outline'}
-                    aria-pressed={active}
-                    onClick={() => resetPage(setProcessed)(option.value)}
-                  >
-                    {option.label}
-                    <span className="rounded-md bg-background/20 px-1.5 text-xs tabular-nums">
-                      {countOf(
-                        option.group
-                          ? [option.group]
-                          : ['ready', 'arranged', 'packed'],
-                      ) ?? ''}
-                    </span>
-                  </Button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant={forProcessing ? 'default' : 'outline'}
-            aria-pressed={forProcessing}
-            onClick={() => resetPage(setForProcessing)(!forProcessing)}
-          >
-            Hanya SKU gudang
-          </Button>
-          <Select
-            aria-label="Urutkan pesanan"
-            className="min-w-72"
-            value={sort}
-            options={sortOptions}
-            onValueChange={(value: Sort) => resetPage(setSort)(value)}
+      {tab === 'to_ship' && (
+        <StageTrack
+          value={processed}
+          countOf={stageCountOf}
+          onChange={(stage) => setFilterParams({ stage })}
+        />
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-60 flex-1">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label="Cari ID pesanan, produk, atau resi"
+            placeholder="Cari ID, produk, atau resi"
+            className="bg-card pl-9"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
           />
         </div>
+        <Select
+          aria-label="Pilih toko"
+          className="max-w-56"
+          value={storeId}
+          options={storeOptions}
+          onValueChange={resetPage(setStoreId)}
+        />
+        <Select
+          aria-label="Pilih platform"
+          value={platform}
+          options={platformOptions}
+          onValueChange={(value: Platform) => resetPage(setPlatform)(value)}
+        />
+        <Select
+          aria-label="Urutkan pesanan"
+          value={sort}
+          options={sortOptions}
+          onValueChange={(value: Sort) => resetPage(setSort)(value)}
+        />
+        <Button
+          type="button"
+          variant={forProcessing ? 'default' : 'outline'}
+          aria-pressed={forProcessing}
+          onClick={() => resetPage(setForProcessing)(!forProcessing)}
+        >
+          Hanya SKU gudang
+        </Button>
       </div>
 
-      <section
-        aria-labelledby="orders-heading"
-        className="overflow-hidden rounded-2xl border bg-card"
-      >
-        <div className="flex items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
+      <section aria-labelledby="orders-heading" className="space-y-3">
+        <div className="flex min-h-11 flex-wrap items-center gap-2">
           <h2 id="orders-heading" className="text-base font-semibold">
             {activeTab.label === 'Semua'
               ? 'Semua Pesanan'
               : `Pesanan ${activeTab.label}`}
           </h2>
           {activeTotal !== undefined && (
-            <span className="rounded-md bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground tabular-nums">
-              {number.format(activeTotal)} pesanan
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {orderNumber.format(activeTotal)} pesanan
             </span>
           )}
+          {attention && (
+            <Button
+              type="button"
+              variant="outline"
+              aria-label={`Hapus saringan ${attentionLabels[attention]}`}
+              onClick={() => setFilterParams({ attention: null })}
+            >
+              {attentionLabels[attention]}
+              <X aria-hidden />
+            </Button>
+          )}
         </div>
+        {selectable.length > 0 && (
+          <div
+            className={cn(
+              'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-1.5 sm:px-5',
+              selected.length > 0 && 'sticky top-2 z-10 shadow-md',
+            )}
+          >
+            <label className="-ml-3 flex min-h-11 cursor-pointer items-center gap-3 pl-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="size-5 accent-primary"
+                checked={selected.length === selectable.length}
+                ref={(input) => {
+                  if (input)
+                    input.indeterminate =
+                      selected.length > 0 &&
+                      selected.length < selectable.length;
+                }}
+                onChange={(event) =>
+                  setSelection(
+                    new Set(
+                      event.target.checked
+                        ? selectable.map((order) => order.id)
+                        : [],
+                    ),
+                  )
+                }
+              />
+              {selected.length > 0
+                ? `${orderNumber.format(selected.length)} pesanan dipilih`
+                : 'Pilih semua di halaman ini'}
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {toArrange.length > 0 && (
+                <Button type="button" onClick={() => setArranging(toArrange)}>
+                  <Truck aria-hidden />
+                  Atur pengiriman {orderNumber.format(toArrange.length)} paket
+                </Button>
+              )}
+              {toPrint.length > 0 && (
+                <Button
+                  type="button"
+                  variant={toArrange.length > 0 ? 'outline' : 'default'}
+                  onClick={() => setPrinting(toPrint)}
+                >
+                  <Printer aria-hidden />
+                  Cetak {orderNumber.format(toPrint.length)} label
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
         {orders.isPending && (
           <p role="status" className="p-5 text-sm text-muted-foreground">
             Memuat pesanan…
@@ -604,7 +707,7 @@ export function OrderList() {
           </div>
         )}
         {orders.isSuccess && current.length === 0 && (
-          <div className="flex min-h-56 flex-col items-center justify-center gap-3 px-5 py-8 text-center">
+          <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-lg border bg-card px-5 py-8 text-center">
             <div className="grid size-12 place-items-center rounded-xl bg-accent text-accent-foreground">
               <PackageOpen aria-hidden className="size-6" />
             </div>
@@ -616,54 +719,34 @@ export function OrderList() {
           </div>
         )}
         {current.length > 0 && (
-          <>
-            <table className="hidden w-full text-left lg:table">
-              <thead className="bg-muted/60 text-xs font-semibold text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-6 py-3">
-                    Detail Pesanan
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Produk
-                  </th>
-                  <th scope="col" className="px-6 py-3">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y align-top">
-                {current.map((order) => (
-                  <tr key={order.id}>
-                    <td className="w-64 px-6 py-4">
-                      <OrderDetail order={order} />
-                    </td>
-                    <td className="px-4 py-4">
-                      <OrderItems order={order} />
-                    </td>
-                    <td className="w-48 px-6 py-4">
-                      <OrderStatus order={order} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <ul className="divide-y lg:hidden">
-              {current.map((order) => (
-                <li key={order.id} className="space-y-3 px-5 py-4 sm:px-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <OrderDetail order={order} />
-                    <OrderStatus order={order} />
-                  </div>
+          <ul className="space-y-3">
+            {current.map((order) => (
+              <li
+                key={order.id}
+                className="overflow-hidden rounded-lg border bg-card"
+              >
+                <OrderHeader
+                  order={order}
+                  selected={selection.has(order.id)}
+                  onSelect={select}
+                  onOpen={openOrder}
+                />
+                <div className="grid gap-4 p-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_10rem_14rem] xl:grid-cols-[minmax(0,1fr)_13rem_18rem]">
                   <OrderItems order={order} />
-                </li>
-              ))}
-            </ul>
-          </>
+                  <OrderStatus order={order} />
+                  <OrderShipping
+                    order={order}
+                    onArrange={(chosen) => setArranging(packageTargets(chosen))}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
         {(hasNext || page > 0) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
-              Halaman {number.format(page + 1)}
+              Halaman {orderNumber.format(page + 1)}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -686,6 +769,24 @@ export function OrderList() {
           </div>
         )}
       </section>
+      <ArrangeShipmentSheet
+        targets={arranging}
+        onClose={() => {
+          setArranging(null);
+          keepSelected(isPrintable);
+        }}
+      />
+      <PrintLabelsSheet
+        targets={printing}
+        onClose={() => {
+          setPrinting(null);
+          keepSelected(isArrangeable);
+        }}
+      />
+      <OrderDetailSheet
+        orderId={openId && z.uuid().safeParse(openId).success ? openId : null}
+        onClose={() => openOrder(null)}
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { marketplaceDatabase } from '../_shared/marketplace/database.ts';
 import { validInternalSecret } from '../_shared/marketplace/security.ts';
 import { processMarketplaceEvents } from '../_shared/marketplace/worker.ts';
 import { processCatalogJobs } from '../_shared/marketplace/catalog-worker.ts';
+import { sendOrderPush } from '../_shared/push.ts';
 import { processOrderPullJobs } from '../_shared/marketplace/order-pull-worker.ts';
 
 Deno.serve(async (request) => {
@@ -18,6 +19,7 @@ Deno.serve(async (request) => {
     const orderPullPages = await processOrderPullJobs(database, deadline);
     return Response.json({
       processed,
+      pushSent: await sendOrderPush(database),
       orderPullPages,
       catalogProcessed: await processCatalogJobs(database, deadline),
     });

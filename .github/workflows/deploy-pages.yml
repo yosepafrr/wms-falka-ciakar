@@ -38,6 +38,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
         run: |
           if [[ ! "$VITE_SUPABASE_URL" =~ ^https://[^/?#@[:space:]]+/?$ ]]; then
             echo '::error::VITE_SUPABASE_URL harus berisi URL dasar HTTPS proyek Supabase.'

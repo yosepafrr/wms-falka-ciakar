@@ -26,6 +26,23 @@ export const catalogDate = new Intl.DateTimeFormat('id-ID', {
 });
 export const catalogNumber = new Intl.NumberFormat('id-ID');
 
+export function useCatalogStores() {
+  return useQuery({
+    queryKey: ['catalog-stores'],
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .from('marketplace_stores')
+        .select('id, display_name, platform')
+        .order('platform')
+        .order('display_name')
+        .order('id')
+        .abortSignal(signal);
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
 export function useCatalogSync(
   storeId: string | undefined,
   onQueued?: () => void,

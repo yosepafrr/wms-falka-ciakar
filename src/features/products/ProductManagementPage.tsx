@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -9,12 +9,42 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Tables } from '@/lib/supabase/database.types';
+import { BundleProposals, useBundleProposals } from './BundleProposals';
 import { MarketplaceCatalog } from './MarketplaceCatalog';
+import { MasterProductPicker } from './MasterProductPicker';
 import { imageSchema, ProductPhoto } from './ProductPhoto';
+import { UnmatchedSkus } from './UnmatchedSkus';
 
-type Tab = 'marketplace' | 'master';
+type Tab = 'marketplace' | 'master' | 'unmatched' | 'proposals';
+const tabs: { value: Tab; label: string; description: string }[] = [
+  {
+    value: 'marketplace',
+    label: 'Produk Marketplace',
+    description: 'Katalog Shopee dan TikTok Shop per toko.',
+  },
+  {
+    value: 'master',
+    label: 'Produk Master',
+    description: 'Aktifkan SKU yang boleh masuk daftar kerja gudang.',
+  },
+  {
+    value: 'unmatched',
+    label: 'SKU tidak cocok',
+    description:
+      'Varian di toko yang SKU-nya kosong atau tidak sama persis dengan Produk Master. Pesanannya tidak masuk antrian gudang.',
+  },
+  {
+    value: 'proposals',
+    label: 'Usulan paket',
+    description:
+      'Isi paket dari seller yang mencampur barang gudang dengan barang miliknya. Isinya berlaku setelah disetujui.',
+  },
+];
 type SearchField = 'display_name' | 'sku';
-type MasterProduct = Tables<'master_products'>;
+type Component = { sku: string; quantity: number };
+type MasterProduct = Tables<'master_products'> & {
+  components: { component_sku: string; quantity: number }[];
+};
 const pageSize = 20;
 const productSchema = z.object({
   sku: z
@@ -31,16 +61,57 @@ const productSchema = z.object({
     error: 'Masukkan URL gambar HTTPS yang valid.',
   }),
   process_in_warehouse: z.boolean(),
+  supplied_by_seller: z.boolean().default(false),
 });
 
 type ProductForm = z.infer<typeof productSchema>;
-type Draft = { key: string; product: ProductForm; existingSku?: string };
+type Draft = {
+  key: string;
+  product: ProductForm;
+  existingSku?: string;
+  components?: Component[];
+};
 const emptyProduct: ProductForm = {
   sku: '',
   display_name: '',
   image_url: '',
   process_in_warehouse: false,
+  supplied_by_seller: false,
 };
+
+const componentsSchema = z
+  .array(
+    z.object({
+      sku: z.string(),
+      quantity: z.coerce
+        .number({ error: 'Jumlah komponen harus berupa angka.' })
+        .int('Jumlah komponen harus bilangan bulat.')
+        .min(1, 'Jumlah komponen minimal 1.')
+        .max(100, 'Jumlah komponen maksimal 100.'),
+    }),
+  )
+  .max(20, 'Satu paket maksimal 20 komponen.');
+
+function sameComponents(first: Component[], second: Component[]) {
+  return (
+    first.length === second.length &&
+    first.every((entry) =>
+      second.some(
+        (other) => other.sku === entry.sku && other.quantity === entry.quantity,
+      ),
+    )
+  );
+}
+
+function componentError(message: string) {
+  if (message.includes('another bundle'))
+    return 'Komponen tidak boleh berupa paket lain. Pilih barang satuannya.';
+  if (message.includes('cannot become a bundle'))
+    return 'SKU ini sudah menjadi komponen paket lain atau ditandai Barang seller, jadi tidak bisa dijadikan paket.';
+  if (message.includes('not found'))
+    return 'Salah satu komponen tidak lagi ada di Produk Master.';
+  return 'Data produk tersimpan, tetapi isi paket gagal disimpan. Coba lagi.';
+}
 
 function MasterEditor({
   draft,
@@ -51,18 +122,31 @@ function MasterEditor({
 }) {
   const queryClient = useQueryClient();
   const [product, setProduct] = useState(draft.product);
+  const [components, setComponents] = useState(
+    (draft.components ?? []).map(({ sku, quantity }) => ({
+      sku,
+      quantity: String(quantity),
+    })),
+  );
   const [validation, setValidation] = useState<string>();
   const firstField = useRef<HTMLInputElement>(null);
   useEffect(() => {
     firstField.current?.focus();
   }, []);
   const save = useMutation({
-    async mutationFn(value: ProductForm) {
+    async mutationFn({
+      product: value,
+      components: bundle,
+    }: {
+      product: ProductForm;
+      components: Component[];
+    }) {
       const db = getSupabaseClient();
       const fields = {
         display_name: value.display_name,
         image_url: value.image_url || null,
         process_in_warehouse: value.process_in_warehouse,
+        supplied_by_seller: value.supplied_by_seller,
       };
       const write = draft.existingSku
         ? db.from('master_products').update(fields).eq('sku', draft.existingSku)
@@ -72,15 +156,38 @@ function MasterEditor({
         throw new Error(
           'SKU sudah ada di Produk Master. Buka produk tersebut untuk mengubahnya.',
         );
+      if (error?.message.includes('bundle component'))
+        throw new Error(
+          'Produk ini dipakai di dalam paket, jadi harus Diproses gudang atau Barang seller.',
+        );
+      if (error?.message.includes('cannot be a bundle'))
+        throw new Error('SKU paket tidak bisa ditandai Barang seller.');
+      if (error?.message.includes('warehouse stock'))
+        throw new Error(
+          'Produk ini masih punya stok atau produksi di gudang, jadi belum bisa ditandai Barang seller.',
+        );
       if (error)
         throw new Error(
           'Produk gagal disimpan. Periksa koneksi dan akses Anda, lalu coba lagi.',
         );
+      if (sameComponents(bundle, draft.components ?? [])) return;
+      const { error: bundleError } = await db.rpc('set_product_components', {
+        p_bundle_sku: draft.existingSku ?? value.sku,
+        p_components: bundle,
+      });
+      if (bundleError) throw new Error(componentError(bundleError.message));
     },
     async onSuccess() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['master-products'] }),
-        queryClient.invalidateQueries({ queryKey: ['marketplace-orders'] }),
+        ...[
+          'marketplace-orders',
+          'order-detail',
+          'packing-queue',
+          'production-board',
+          'sewing-queue',
+          'stock-levels',
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       ]);
       toast.success('Produk master disimpan.');
       onClose();
@@ -90,8 +197,12 @@ function MasterEditor({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = productSchema.safeParse(product);
-    setValidation(result.error?.issues[0]?.message);
-    if (result.success) save.mutate(result.data);
+    const bundle = componentsSchema.safeParse(components);
+    setValidation(
+      result.error?.issues[0]?.message ?? bundle.error?.issues[0]?.message,
+    );
+    if (result.success && bundle.success)
+      save.mutate({ product: result.data, components: bundle.data });
   }
 
   return (
@@ -148,11 +259,93 @@ function MasterEditor({
             setProduct({
               ...product,
               process_in_warehouse: event.target.checked,
+              supplied_by_seller: false,
             })
           }
         />
         Diproses gudang
       </label>
+      <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="size-5 shrink-0 accent-primary"
+          checked={product.supplied_by_seller}
+          onChange={(event) =>
+            setProduct({
+              ...product,
+              supplied_by_seller: event.target.checked,
+              process_in_warehouse: false,
+            })
+          }
+        />
+        <span>
+          <span className="block font-medium">Barang seller</span>
+          <span className="block text-muted-foreground">
+            Seller mengirimnya ke gudang untuk digabung saat packing.
+          </span>
+        </span>
+      </label>
+      {draft.existingSku && (
+        <fieldset className="space-y-3 rounded-xl border p-4">
+          <legend className="px-1 text-sm font-semibold">Isi paket</legend>
+          <p className="text-sm text-muted-foreground">
+            Isi hanya untuk SKU paket, misalnya 3 in 1. Stok, packing, dan
+            produksi akan dihitung per komponen. Barang seller boleh dimasukkan.
+          </p>
+          {components.length > 0 && (
+            <ul className="space-y-2">
+              {components.map((component, index) => (
+                <li key={component.sku} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">
+                    {component.sku}
+                  </span>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={100}
+                    className="w-20"
+                    aria-label={`Jumlah ${component.sku} per paket`}
+                    value={component.quantity}
+                    onChange={(event) =>
+                      setComponents(
+                        components.map((entry, position) =>
+                          position === index
+                            ? { ...entry, quantity: event.target.value }
+                            : entry,
+                        ),
+                      )
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Hapus ${component.sku} dari paket`}
+                    onClick={() =>
+                      setComponents(
+                        components.filter((_, position) => position !== index),
+                      )
+                    }
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <MasterProductPicker
+            label="Tambah komponen"
+            exclude={[
+              draft.existingSku,
+              ...components.map((component) => component.sku),
+            ]}
+            onPick={({ sku }) =>
+              setComponents([...components, { sku, quantity: '1' }])
+            }
+          />
+        </fieldset>
+      )}
       {(validation || save.isError) && (
         <p role="alert" className="text-sm text-danger-foreground">
           {validation || save.error?.message}
@@ -185,6 +378,7 @@ export function ProductManagementPage() {
     text: '',
   });
   const [draft, setDraft] = useState<Draft>();
+  const waiting = useBundleProposals().data?.length ?? 0;
   const first = page * pageSize;
   const pattern = `%${search.text.replace(/[\\%_]/g, '\\$&')}%`;
   const master = useQuery({
@@ -193,7 +387,9 @@ export function ProductManagementPage() {
     async queryFn({ signal }) {
       const { data, error } = await getSupabaseClient()
         .from('master_products')
-        .select('*')
+        .select(
+          '*, components:product_components!product_components_bundle_sku_fkey(component_sku, quantity)',
+        )
         .ilike(search.field, pattern)
         .order('sku')
         .range(first, first + pageSize)
@@ -210,16 +406,18 @@ export function ProductManagementPage() {
       key: `edit:${product.sku}`,
       existingSku: product.sku,
       product: { ...product, image_url: product.image_url ?? '' },
+      components: product.components.map(({ component_sku, quantity }) => ({
+        sku: component_sku,
+        quantity,
+      })),
     });
   }
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-        Kelola Produk
-      </h1>
+      <h1 className="text-2xl font-semibold">Kelola Produk</h1>
       <nav aria-label="Jenis produk" className="flex flex-wrap gap-2">
-        {(['marketplace', 'master'] as const).map((value) => (
+        {tabs.map(({ value, label }) => (
           <Button
             key={value}
             type="button"
@@ -231,14 +429,13 @@ export function ProductManagementPage() {
               setDraft(undefined);
             }}
           >
-            {value === 'marketplace' ? 'Produk Marketplace' : 'Produk Master'}
+            {label}
+            {value === 'proposals' && waiting > 0 && ` (${waiting})`}
           </Button>
         ))}
       </nav>
       <p className="text-sm text-muted-foreground">
-        {tab === 'marketplace'
-          ? 'Katalog Shopee dan TikTok Shop per toko.'
-          : 'Aktifkan SKU yang boleh masuk daftar kerja gudang.'}
+        {tabs.find(({ value }) => value === tab)?.description}
       </p>
       {draft && (
         <MasterEditor
@@ -247,7 +444,9 @@ export function ProductManagementPage() {
           onClose={() => setDraft(undefined)}
         />
       )}
-      {tab === 'marketplace' ? (
+      {tab === 'unmatched' && <UnmatchedSkus />}
+      {tab === 'proposals' && <BundleProposals />}
+      {tab === 'marketplace' && (
         <MarketplaceCatalog
           onAdd={(id, name, variant) => {
             if (!variant.sku) return;
@@ -265,7 +464,8 @@ export function ProductManagementPage() {
             });
           }}
         />
-      ) : (
+      )}
+      {tab === 'master' && (
         <>
           <form
             role="search"
@@ -353,9 +553,26 @@ export function ProductManagementPage() {
                     <p className="text-sm text-muted-foreground">
                       SKU {item.sku}
                     </p>
+                    {item.components.length > 0 && (
+                      <p className="text-sm">
+                        <span className="text-muted-foreground">
+                          Isi paket:
+                        </span>{' '}
+                        {item.components
+                          .map(
+                            (component) =>
+                              `${component.component_sku} ×${component.quantity}`,
+                          )
+                          .join(' · ')}
+                      </p>
+                    )}
                   </div>
                   <span className="rounded-full bg-accent px-3 py-1 text-sm text-accent-foreground">
-                    {item.process_in_warehouse ? 'Diproses gudang' : 'Nonaktif'}
+                    {item.process_in_warehouse
+                      ? 'Diproses gudang'
+                      : item.supplied_by_seller
+                        ? 'Barang seller'
+                        : 'Nonaktif'}
                   </span>
                   <Button
                     type="button"
@@ -370,7 +587,7 @@ export function ProductManagementPage() {
           )}
         </>
       )}
-      {(page > 0 || count > pageSize) && (
+      {tab === 'master' && (page > 0 || count > pageSize) && (
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"

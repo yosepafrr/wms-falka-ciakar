@@ -60,9 +60,7 @@ export function SellerStoresPage() {
   return (
     <div className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Kelola Seller
-        </h1>
+        <h1 className="text-2xl font-semibold">Kelola Seller</h1>
         <p className="text-sm text-muted-foreground">
           Tautkan setiap toko marketplace ke akun seller pemiliknya. Seller
           hanya melihat pesanan dari toko yang ditautkan. Ubah role akun menjadi

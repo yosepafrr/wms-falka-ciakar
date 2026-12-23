@@ -33,7 +33,7 @@ Deno.test(
         if (url.hostname === 'openplatform.sandbox.test-stable.shopee.sg') {
           assert.equal(
             url.searchParams.get('response_optional_fields'),
-            'item_list',
+            'item_list,package_list,shipping_carrier',
           );
           const item = {
             item_id: 'LARGE_ITEM_ID',

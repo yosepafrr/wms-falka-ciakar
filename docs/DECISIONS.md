@@ -76,6 +76,126 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 - Tab Perlu Dikirim dibagi Perlu Diproses, Telah Diproses, dan Sudah Dipacking (diputuskan Rifal, 21 Desember 2026). Resi tidak dibaca langsung. Status marketplace di atas baru muncul setelah pengiriman diatur. Pesanan yang dipacking sebelum pengiriman diatur juga masuk Sudah Dipacking.
 - Dampak: pesanan Belum dibayar tampil di Daftar Pesanan, berbeda dengan rencana WMS-016. Status asli tetap ditampilkan untuk penelusuran. Gagal kirim dan pengembalian TikTok Shop, serta retur Shopee di luar TO_RETURN, menunggu integrasi Return API sebagai tugas lanjutan.
 
+### ADR-015 — Isi paket dan kebutuhan komponen
+
+- Tanggal: 2026-12-22.
+- Status: Ditetapkan oleh Rifal. Menutup pertanyaan BOM di WMS-003 dan menggantikan checklist manual WMS-007.
+- Keputusan:
+  - Owner dan Super Admin mengisi komponen SKU paket di Produk Master, masing-masing 1 sampai 100 pcs per paket dan maksimal 20 komponen. Komponen tidak boleh berupa paket lain.
+  - Pesanan paket dipecah menjadi kebutuhan per komponen. Stok rak, cadangan, packing, potong, jahit, dan finishing dihitung per komponen. SKU paket tidak menerima stok masuk atau catatan potong.
+  - Komponen otomatis ditandai **Diproses gudang** dan tidak bisa dinonaktifkan selama masih dipakai paket.
+  - Stok tersedia paket untuk seller adalah jumlah paket lengkap yang bisa disusun dari komponen tersedia.
+- Contoh: setelan berisi Jas ×1 dan Celana ×1. Pesanan 2 setelan dan 1 celana membutuhkan Jas 2 dan Celana 3. Dengan rak Jas 5 dan Celana 2, Celana kurang 1 dan masuk antrian potong.
+- Dampak: mengubah isi paket langsung mengubah kebutuhan pesanan yang belum dipacking.
+
+### ADR-016 — Koreksi produk pesanan
+
+- Tanggal: 2026-12-22.
+- Status: Ditetapkan oleh Rifal.
+- Keputusan: Owner dan Super Admin dapat mengganti SKU dan jumlah satu baris pesanan. Alasan wajib diisi. Koreksi hanya berlaku di WMS dan tidak dikirim ke marketplace.
+- Data asli tetap di `orders.items`. Perhitungan gudang memakai `orders.work_items`, yang disusun ulang dari data asli dan koreksi terakhir setiap kali pesanan disinkronkan.
+- Koreksi ditolak setelah pesanan dipacking, dikirim, selesai, atau batal. Koreksi dapat dikembalikan ke data asli. Semua perubahan tercatat beserta pengoreksi, waktu, dan alasan.
+
+### ADR-017 — Cetak label pengiriman
+
+- Tanggal: 2026-12-22.
+- Status: Ditetapkan oleh Rifal.
+- Catatan: bagian pengaturan pengiriman diganti oleh ADR-020, dan konfirmasi setelah mencetak diganti oleh ADR-021.
+- Keputusan: WMS hanya mengambil dan membuka dokumen label. Pengaturan pengiriman tetap dilakukan di Seller Center, jadi tidak ada aksi tulis pengiriman ke toko live dari WMS. Pada Shopee, WMS meminta pembuatan dokumen label sebelum mengunduhnya.
+- Label tersedia untuk status PROCESSED (Shopee) serta AWAITING_COLLECTION dan PARTIALLY_SHIPPING (TikTok Shop). Status **Sudah dicetak** disimpan per paket setelah operator mengonfirmasi, dan label dapat dicetak ulang.
+- Satu paket dapat berisi beberapa pesanan dari toko yang sama. Status cetak berlaku untuk semua pesanan di paket itu, dan setiap pesanan menampilkan pesanan lain yang digabung.
+
+### ADR-018 — Notifikasi pesanan
+
+- Tanggal: 2026-12-22.
+- Status: Notifikasi saat aplikasi ditutup ditetapkan oleh Rifal. Penerima diusulkan dan perlu dikonfirmasi.
+- Keputusan: **Pesanan masuk** dikirim sekali ketika pesanan pertama kali berada di Perlu Dikirim, dan **Pesanan dibatalkan** sekali ketika pesanan yang sudah ada beralih ke Dibatalkan. Notifikasi tampil di lonceng, toast, dan Web Push pada perangkat yang mengaktifkannya.
+- Usulan: penerima adalah Admin Gudang, Owner, dan Super Admin. Seller tidak menerima notifikasi.
+- Pesanan yang sudah ada saat migrasi tidak memicu push. Lebih dari tiga peristiwa sejenis diringkas menjadi satu push. Peristiwa yang lebih lama dari satu jam tidak dikirim sebagai push.
+- Dampak: isi push memuat nomor pesanan dan nama toko, terenkripsi, dan dikirim lewat layanan push milik penyedia browser. Nama dan catatan pembeli tidak disertakan.
+
+### ADR-019 — Tampilan gaya seller center
+
+- Tanggal: 2026-12-22.
+- Status: Usulan. Menunggu tinjauan Rifal dan Yoseo. Jika disetujui, bagian warna krem di ADR-003 serta nilai hex dan huruf Inter di ADR-005 diganti.
+- Arahan: Rifal meminta tampilan bergaya seller center dan gudang yang simpel, nyaman dilihat, dan warnanya serasi.
+- Usulan: latar abu-abu beton, panel putih, navy untuk aksi utama, garis `tape` untuk pekerjaan yang menunggu, dan huruf Barlow. Sidebar mengikuti warna panel.
+- Daftar Pesanan memakai baris kepala per pesanan di semua ukuran layar. Tahap Perlu Diproses, Telah Diproses, dan Sudah Dipacking tampil sebagai jalur kerja. Status asli marketplace tetap tersedia di detail pesanan.
+
+### ADR-020 — Atur pengiriman dari WMS
+
+- Tanggal: 2026-12-22.
+- Status: Fitur diminta oleh Rifal. Izin per toko dan perlindungan di bawah ini diusulkan dan menunggu tinjauan Yoseo. Entri ini mengganti bagian ADR-017 yang menyatakan pengiriman hanya diatur di Seller Center.
+- Keputusan: Admin Gudang, Owner, dan Super Admin dapat mengatur pengiriman satu atau beberapa pesanan dari WMS. Operator meninjau pilihan setiap paket sebelum mengirim perintah.
+- Usulan pengaman: setiap toko tidak diizinkan secara bawaan. Owner atau Super Admin mengizinkannya per toko di **Toko Marketplace**, dan setiap perubahan izin tercatat. Backend menolak permintaan untuk toko yang belum diizinkan. Izin toko live hanya diaktifkan setelah pemilik proyek menyetujuinya.
+- Shopee: operator memilih jadwal penjemputan atau antar ke counter dari pilihan yang diberikan Shopee. Kurir yang meminta data tambahan, seperti cabang atau nomor resi, tetap diatur di Seller Center.
+- TikTok Shop: cara serah barang mengikuti pengaturan gudang di Seller Center, jadi WMS tidak menampilkan pilihan.
+- Permintaan yang tidak dijawab marketplace dianggap belum pasti dan tidak dapat diulang selama 10 menit. Penolakan yang jelas boleh langsung dicoba lagi.
+- Contoh: dua pesanan TikTok Shop dalam satu paket gabungan dipilih bersama. WMS mengirim satu perintah yang berlaku untuk keduanya.
+
+### ADR-021 — Cetak label massal dan status cetak otomatis
+
+- Tanggal: 2026-12-23.
+- Status: Diminta oleh Rifal. Menunggu tinjauan Yoseo. Entri ini mengganti konfirmasi operator pada ADR-017.
+- Keputusan: label dari beberapa pesanan dibuka sebagai satu dokumen PDF. Paket ditandai **Sudah dicetak** begitu dokumennya terbuka, seperti di Seller Center.
+- Dampak: browser tidak dapat mengetahui apakah printer berhasil. Jika kertas macet atau cetakan dibatalkan, statusnya tetap **Sudah dicetak** dan operator memakai **Cetak ulang**.
+- Label yang gagal diambil dilewati dan tidak ditandai. Label lain tetap dapat dicetak.
+- Paket gabungan menghasilkan satu label untuk semua pesanan di dalamnya.
+
+### ADR-022 — Logo Satu atap
+
+- Tanggal: 2026-12-23.
+- Status: Dipilih oleh Rifal dari tiga konsep. Menunggu tinjauan Yoseo.
+- Keputusan: logo WMS memakai dua sisi atap yang bertemu di atas satu paket, sebagai lambang platform dan seller yang menyatu di satu gudang. Logo dipakai di halaman masuk, sidebar, ikon tab browser, halaman koneksi terputus, dan ikon aplikasi.
+- Dampak: `BrandMark` mengikuti token `logo-wall`, `logo-roof`, dan `logo-parcel` untuk mode terang dan gelap. `favicon.svg` dan PNG di `public/icons` memakai warna tetap di atas navy, jadi perubahan bentuk atau warna logo perlu diterapkan di keduanya.
+- Kemiripan dengan merek lain belum diperiksa. Periksa sebelum logo didaftarkan sebagai merek.
+
+### ADR-023 — Scan label saat packing
+
+- Tanggal: 2026-12-23.
+- Status: Diminta oleh Rifal. Menunggu tinjauan Yoseo.
+- Keputusan: halaman Packing membuka satu paket dari nomor resi, nomor paket, atau nomor pesanan. Ketiganya diterima karena label Shopee sandbox memuat nomor pesanan, bukan resi.
+- Tombol packing di panel scan aktif setelah semua barang dicocokkan dengan mengetuk baris atau memindai SKU. Pemeriksaan ini membantu operator dan tidak dipaksakan di database. Tombol packing di antrian tetap bisa dipakai tanpa scan.
+- Paket gabungan dibuka sekaligus dan ditandai berurutan dari pesanan terlama. Jika salah satu gagal, pesanan sebelumnya tetap tercatat dan panel memuat ulang keadaannya.
+- Pesanan batal tetap ditampilkan dengan larangan kirim agar paket yang terlanjur berlabel tidak lolos.
+- Dampak: alat scan yang bekerja seperti keyboard dan diakhiri Enter langsung terbaca. Kamera memakai `BarcodeDetector` bawaan browser, jadi tombolnya hanya muncul di perangkat yang mendukung.
+
+### ADR-024 — Isi paket khusus per pesanan
+
+- Tanggal: 2026-12-23.
+- Status: Ditetapkan oleh Rifal. Melengkapi ADR-015 dan ADR-016.
+- Keputusan: Owner dan Super Admin dapat mengganti, menambah, atau menghapus barang di dalam paket untuk satu baris pesanan, misalnya celana nomor 35 pada paket ukuran L. Alasan wajib diisi. Isi paket di Produk Master, pesanan lain, dan data marketplace tidak berubah.
+- Jumlah yang disimpan adalah total untuk seluruh paket di baris itu. Karena itu, pesanan 2 paket dapat berisi celana 33 ×1 dan celana 35 ×1.
+- Stok, packing, scan, dan produksi memakai isi khusus. Isi itu bertahan saat pesanan disinkronkan ulang dan saat isi paket di Produk Master diubah. Batas waktunya sama dengan koreksi lain: sebelum pesanan dipacking.
+- Catatan pembeli tetap dibaca orang. WMS tidak menafsirkan ukuran dari teks bebas.
+- Dampak: mengoreksi SKU atau jumlah paket setelahnya mengembalikan isinya ke Produk Master.
+
+### ADR-025 — Pesanan berisi barang gudang dan barang seller
+
+- Tanggal: 2026-12-23.
+- Status: Penggabungan di gudang ditetapkan oleh Rifal. Rincian penerapan di bawah diusulkan dan perlu ditinjau.
+- Keputusan: seller mengirim barang miliknya ke gudang, lalu gudang menggabungkannya dengan barang gudang dalam satu paket.
+- Rincian:
+  - Produk Master memiliki pilihan **Barang seller**. SKU ini boleh menjadi isi paket, tetapi tidak dihitung dalam stok, potong, jahit, atau finishing. Satu SKU hanya punya satu sumber: gudang atau seller.
+  - Baris lain pada pesanan campuran yang SKU-nya kosong, belum terdaftar, atau nonaktif juga ditampilkan sebagai barang dari seller dan harus diperiksa.
+  - Admin Gudang, Owner, dan Super Admin menandai penerimaan per barang per pesanan. Server menolak packing sebelum semuanya diterima. Penerimaan tidak berlaku lagi bila jumlah pesanan bertambah melebihi yang diterima.
+  - Seller melihat daftar **Kirim ke gudang** untuk tokonya sendiri.
+- Dampak: pesanan campuran yang sebelumnya bisa langsung dipacking kini menunggu konfirmasi. WMS tidak mencatat stok titipan barang seller. Pesanan yang hanya berisi barang seller tetap **Tidak diproses gudang**.
+
+### ADR-026 — Seller menandai produk dan mengusulkan isi paket
+
+- Tanggal: 2026-12-23.
+- Status: Ditetapkan oleh Rifal. Melengkapi ADR-008 dan ADR-025. SKU barang gudang tetap dibuat di WMS dan diikuti seller.
+- Keputusan:
+  - Seller menandai varian di katalog tokonya sebagai **Produk saya sendiri**. SKU yang cocok dengan Produk Master tidak dapat ditandai. Owner dan Super Admin dapat menghapus tandanya.
+  - Seller mengusulkan isi paket yang mencampur barang gudang dan barangnya. Isi berlaku setelah Owner atau Super Admin menyetujui. Penolakan wajib disertai alasan.
+- Rincian penerapan:
+  - Paket dan barang seller yang disetujui masuk Produk Master dan terikat ke tokonya. SKU yang sama di toko lain tidak ikut memakai isinya.
+  - Satu SKU paket hanya dapat dipakai satu toko. Seller lain harus memakai SKU paket yang berbeda.
+  - Barang seller di dalam paket dikenali dari namanya. WMS membuatkan SKU `nama@kode-toko`.
+  - Saat mengubah isi paket satu pesanan (ADR-024), Owner atau Super Admin dapat memilih produk yang ditandai seller toko itu atau mengetik nama barangnya. WMS membuat baris Produk Master yang terikat ke toko tersebut, jadi pendaftaran manual tidak diperlukan.
+- Dampak: menyetujui usulan langsung mengubah kebutuhan pesanan toko itu yang belum dipacking. Marketplace tidak berubah.
+
 ## Format entri baru
 
 ```markdown

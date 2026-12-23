@@ -1,6 +1,6 @@
-# WMS Falka Ciakar
+# WMS FALKA CIAKAR
 
-WMS Falka Ciakar membantu admin gudang melihat pesanan marketplace, memeriksa ketersediaan barang, dan menyiapkan rekap kebutuhan untuk operasional. Tablet portrait dan landscape menjadi target utama. Integrasi yang direncanakan mencakup Shopee dan TikTok Shop.
+WMS FALKA CIAKAR membantu admin gudang melihat pesanan marketplace, memeriksa ketersediaan barang, dan menyiapkan rekap kebutuhan untuk operasional. Tablet portrait dan landscape menjadi target utama. Integrasi yang direncanakan mencakup Shopee dan TikTok Shop.
 
 ## Mulai dari sini
 

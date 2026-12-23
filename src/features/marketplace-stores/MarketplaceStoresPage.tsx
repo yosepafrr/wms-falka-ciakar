@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/database.types';
+import { StoreShipping } from './StoreShipping';
 import { StoreOrderPull, useOrderPullStatus } from './order-pull';
 
 type MarketplaceStore =
@@ -106,6 +107,10 @@ function MarketplaceCard({
                     (job) => job.store_id === store.id,
                   )}
                 />
+                <StoreShipping
+                  storeId={store.id}
+                  storeName={store.display_name}
+                />
               </li>
             ))}
           </ul>
@@ -166,9 +171,7 @@ export function MarketplaceStoresPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Toko Marketplace
-          </h1>
+          <h1 className="text-2xl font-semibold">Toko Marketplace</h1>
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">
             Hubungkan toko agar pesanan masuk ke WMS.
           </p>

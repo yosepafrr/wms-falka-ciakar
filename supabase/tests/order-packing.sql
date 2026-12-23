@@ -60,6 +60,9 @@ begin
   exception when check_violation then null;
   end;
 
+  -- Barang di luar gudang pada pesanan campuran harus diterima dulu (ADR-025).
+  perform public.set_seller_item_received(q.id, i->>'key', true)
+    from public.get_packing_queue() q, jsonb_array_elements(q.seller_items) i where q.external_order_id = 'pack-x';
   perform public.pack_order('c1000000-0000-4000-8000-00000000000a');
   if (select row(on_hand, reserved, available) from public.get_stock_levels('PCK-A')) <> row(1, 4, -3) then
     raise exception 'Packing does not move stock from reserved to shipped';

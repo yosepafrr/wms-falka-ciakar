@@ -1,4 +1,4 @@
-# Backlog WMS Falka Ciakar
+# Backlog WMS FALKA CIAKAR
 
 Gunakan ID tugas saat membagi pekerjaan dan membuka PR. Kerjakan tugas yang ditugaskan. Gunakan kriteria selesai untuk verifikasi, lalu catat status, tautan PR, dan hasil pemeriksaan. Urutan ID mengikuti daftar awal tim. Dependensi menentukan pekerjaan yang perlu diselesaikan lebih dulu.
 
@@ -10,25 +10,33 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | ------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------- |
 | [WMS-001](#wms-001--masuk-dan-daftar-dengan-email-dan-google) | Masuk dan daftar dengan email dan Google | Selesai                                                          | Sinkron dengan WMS-002                    |
 | [WMS-002](#wms-002--role-dan-hak-akses)                       | Role dan hak akses                       | Dalam pengerjaan (finishing di akhir ketika fitur sudah lengkap) | Supabase Auth dan profil WMS              |
-| [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Direncanakan                                                     | Produk Master dan SKU                     |
-| [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Direncanakan                                                     | WMS-013, WMS-017, dan WMS-016             |
-| [WMS-005](#wms-005--daftar-pesanan-batal)                     | Daftar pesanan batal                     | Direncanakan                                                     | WMS-017                                   |
-| [WMS-006](#wms-006--penanda-harus-dikirim-hari-ini)           | Penanda harus dikirim hari ini           | Direncanakan                                                     | Batas kirim dari marketplace              |
-| [WMS-007](#wms-007--daftar-produksi-dari-pemeriksaan-stok)    | Daftar produksi dari pemeriksaan stok    | Direncanakan                                                     | WMS-002, WMS-003, dan keputusan stok      |
-| [WMS-008](#wms-008--cetak-resi-dan-status-cetak)              | Cetak resi dan status cetak              | Direncanakan                                                     | Data pengiriman dan izin API label        |
-| [WMS-009](#wms-009--koreksi-produk-pesanan-oleh-owner)        | Koreksi produk pesanan oleh owner        | Menunggu keputusan                                               | WMS-002 dan aturan koreksi                |
-| [WMS-010](#wms-010--pesan-pembeli-di-detail-pesanan)          | Pesan pembeli di detail pesanan          | Direncanakan                                                     | Field dan izin API per platform           |
-| [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Direncanakan                                                     | Daftar pesanan dan pagination             |
-| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Direncanakan                                                     | Pesanan di Supabase dan aturan akses      |
+| [WMS-003](#wms-003--bom-produk-dan-rincian-di-daftar-pesanan) | BOM produk dan rincian di daftar pesanan | Dalam pengerjaan                                                 | Produk Master dan SKU                     |
+| [WMS-004](#wms-004--notifikasi-pesanan-masuk-dan-pembatalan)  | Notifikasi pesanan masuk dan pembatalan  | Dalam pengerjaan                                                 | WMS-013, WMS-017, dan WMS-016             |
+| [WMS-005](#wms-005--daftar-pesanan-batal)                     | Daftar pesanan batal                     | Selesai                                                          | WMS-017                                   |
+| [WMS-006](#wms-006--penanda-harus-dikirim-hari-ini)           | Penanda harus dikirim hari ini           | Dalam pengerjaan                                                 | Batas kirim dari marketplace              |
+| [WMS-007](#wms-007--daftar-produksi-dari-pemeriksaan-stok)    | Daftar produksi dari pemeriksaan stok    | Digantikan ADR-013 dan ADR-015                                   | WMS-002, WMS-003, dan keputusan stok      |
+| [WMS-008](#wms-008--cetak-resi-dan-status-cetak)              | Cetak resi dan status cetak              | Dalam pengerjaan                                                 | Data pengiriman dan izin API label        |
+| [WMS-009](#wms-009--koreksi-produk-pesanan-oleh-owner)        | Koreksi produk pesanan oleh owner        | Dalam pengerjaan                                                 | WMS-002 dan aturan koreksi                |
+| [WMS-010](#wms-010--catatan-pembeli-di-detail-pesanan)        | Catatan pembeli di detail pesanan        | Dalam pengerjaan                                                 | Field dan izin API per platform           |
+| [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Dalam pengerjaan                                                 | Daftar pesanan dan pagination             |
+| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Dalam pengerjaan                                                 | Pesanan di Supabase dan aturan akses      |
 | [WMS-014](#wms-014--sinkronisasi-katalog-marketplace)         | Sinkronisasi katalog marketplace         | Dalam pengerjaan                                                 | Otorisasi toko dan Supabase Cron          |
 | [WMS-015](#wms-015--tarik-pesanan-manual)                     | Tarik pesanan manual                     | Dalam pengerjaan                                                 | Otorisasi toko dan worker pesanan         |
-| [WMS-016](#wms-016--pesanan-masuk-mulai-dari-perlu-dikirim)   | Pesanan masuk mulai dari Perlu Dikirim   | Direncanakan                                                     | WMS-017                                   |
-| [WMS-017](#wms-017--normalisasi-status-pengiriman)            | Normalisasi status pengiriman            | Direncanakan                                                     | BR-03 dan status Shopee serta TikTok Shop |
+| [WMS-016](#wms-016--pesanan-masuk-mulai-dari-perlu-dikirim)   | Pesanan masuk mulai dari Perlu Dikirim   | Dalam pengerjaan                                                 | WMS-017                                   |
+| [WMS-017](#wms-017--normalisasi-status-pengiriman)            | Normalisasi status pengiriman            | Dalam pengerjaan                                                 | BR-03 dan status Shopee serta TikTok Shop |
 | [WMS-018](#wms-018--stok-gudang-per-sku)                      | Stok gudang per SKU                      | Dalam pengerjaan                                                 | Produk Master dan BR-04                   |
 | [WMS-019](#wms-019--antrian-packing)                          | Antrian packing                          | Dalam pengerjaan                                                 | WMS-018 dan WMS-017                       |
 | [WMS-020](#wms-020--portal-seller)                            | Portal seller                            | Selesai                                                          | WMS-019                                   |
 | [WMS-021](#wms-021--antrian-produksi)                         | Antrian produksi                         | Selesai                                                          | WMS-019                                   |
 | [WMS-022](#wms-022--kelompok-status-daftar-pesanan)           | Kelompok status Daftar Pesanan           | Dalam pengerjaan                                                 | ADR-014                                   |
+| [WMS-024](#wms-024--dasbor-gudang)                            | Dasbor gudang                            | Dalam pengerjaan                                                 | WMS-021 dan WMS-022                       |
+| [WMS-025](#wms-025--atur-pengiriman-dari-wms)                 | Atur pengiriman dari WMS                 | Dalam pengerjaan                                                 | WMS-008                                   |
+| [WMS-026](#wms-026--scan-resi-saat-packing)                   | Scan resi saat packing                   | Dalam pengerjaan                                                 | WMS-019                                   |
+| [WMS-027](#wms-027--daftar-sku-yang-tidak-cocok)              | Daftar SKU yang tidak cocok              | Dalam pengerjaan                                                 | WMS-014                                   |
+| [WMS-028](#wms-028--isi-paket-khusus-per-pesanan)             | Isi paket khusus per pesanan             | Dalam pengerjaan                                                 | WMS-009                                   |
+| [WMS-029](#wms-029--barang-seller-dalam-pesanan-gudang)       | Barang seller dalam pesanan gudang       | Dalam pengerjaan                                                 | WMS-028                                   |
+| [WMS-030](#wms-030--produk-seller-dan-usulan-isi-paket)       | Produk seller dan usulan isi paket       | Dalam pengerjaan                                                 | WMS-027, WMS-029                          |
+| [WMS-031](#wms-031--produk-seller-di-ubah-isi-paket)          | Produk seller di Ubah isi paket          | Dalam pengerjaan                                                 | WMS-028, WMS-030                          |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -53,13 +61,13 @@ Migrasi WMS-002 menambahkan `guest` dan `super_admin` serta menerapkan batas aks
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Super Admin  | Semua fitur dan halaman, termasuk halaman khusus untuk mengubah role pengguna, misalnya dari Guest menjadi Owner.                        |
 | Owner        | Semua fitur operasional, termasuk Kelola Produk dan koreksi produk pesanan. Halaman dan aksi khusus Super Admin dibatasi ke Super Admin. |
-| Admin Gudang | Daftar Pesanan dan Daftar Produksi.                                                                                                      |
+| Admin Gudang | Dasbor tanpa koneksi toko, Daftar Pesanan, dan WMS.                                                                                      |
 | Guest        | Halaman sambutan saja. Contoh copy yang diusulkan, “Halo! Selamat Datang, sayang sekali kamu guest, gabisa ngapa-ngapain wkwk :p”.       |
 
 - [x] Pengguna baru menjadi Guest dan tidak memperoleh akses ke data operasional atau endpoint bisnis.
 - [x] Super Admin dapat melihat pengguna dan mengubah role melalui halaman khusus. Pengguna lain tidak dapat menjalankan aksi itu secara langsung melalui API.
 - [x] Verifikasi akses tiap role untuk halaman yang tersedia lewat menu, URL langsung, dan backend. Role pengguna yang sudah ada dipertahankan saat migrasi.
-- [x] Pindahkan daftar ke halaman `/orders` dan jadikan halaman awal Admin Gudang. Navigasi Owner, Super Admin, dan Admin Gudang serta akses Guest dan pengguna anonim diuji di browser. Rincian, filter SKU, dan navigasi halaman pesanan lulus dengan API tiruan.
+- [x] Pindahkan daftar ke halaman `/orders` dan jadikan halaman awal Admin Gudang. Sejak WMS-024, halaman awalnya adalah Dasbor. Navigasi Owner, Super Admin, dan Admin Gudang serta akses Guest dan pengguna anonim diuji di browser. Rincian, filter SKU, dan navigasi halaman pesanan lulus dengan API tiruan.
 - [x] Tetapkan akun Super Admin awal di Supabase Development. RPC WMS mencegah Super Admin mengubah role akun sendiri.
 - [x] Tampilkan status Email, Kata sandi, dan Google di Kelola Pengguna. Kombinasi metode masuk dan pembatasan Super Admin lulus pada fixture PostgreSQL lokal. Tampilan lulus uji tablet 768 × 1024 dan 1024 × 768 dengan respons API tiruan.
 - [ ] Uji masuk dengan akun Super Admin melalui browser yang terhubung ke Supabase Development.
@@ -73,10 +81,13 @@ Pengembangan setelah role awal stabil. Super Admin dapat membuat role baru dan m
 
 Buat BOM (_Bill of Materials_) untuk SKU paket di Produk Master. Satu SKU paket merujuk ke komponen fisik dan kuantitas per paket. Tampilkan komponen dan checkbox ketersediaan pada baris produk di pesanan. Gunakan [ADR-008 dan ADR-009](DECISIONS.md) untuk identitas SKU dan ruang lingkup barang gudang.
 
-- [ ] Owner dapat mendefinisikan komponen untuk paket 2-in-1 dan 3-in-1. Kebutuhan komponen mengikuti kuantitas paket dalam pesanan.
-- [ ] Produk dan varian berbeda dalam satu pesanan tetap punya baris dan checkbox masing-masing.
-- [ ] Daftar menampilkan thumbnail, nama produk, jumlah, varian, SKU, status, layanan pengiriman, kurir, resi jika tersedia, serta tombol **Cetak Label**. Pencetakan aktual dikerjakan di WMS-008.
-- [ ] Uji keterbacaan, urutan fokus, dan kontrol sentuh di tablet portrait dan landscape sesuai [sistem desain](DESIGN_SYSTEM.md).
+- [x] Owner dapat mendefinisikan komponen untuk paket 2-in-1 dan 3-in-1. Kebutuhan komponen mengikuti kuantitas paket dalam pesanan.
+- [x] Produk dan varian berbeda dalam satu pesanan tetap punya baris masing-masing. Checkbox diganti status ketersediaan otomatis per komponen sesuai [ADR-015](DECISIONS.md#adr-015--isi-paket-dan-kebutuhan-komponen).
+- [x] Daftar menampilkan thumbnail, nama produk, jumlah, varian, SKU, status, layanan pengiriman, kurir, resi jika tersedia, serta tombol **Cetak Label**. Pencetakan aktual dikerjakan di WMS-008.
+- [x] Isi paket diatur di **Kelola Produk → Produk Master → Ubah**. `supabase/tests/product-bundles.sql` lulus pada stack lokal. Pada 22 Desember 2026, pemecahan paket diperiksa di browser sampai Antrian Packing, Produksi, Stok Gudang, dan Stok Tersedia seller.
+- [x] Uji keterbacaan di 768 × 1024 dan 1024 × 768. Tabel dipakai mulai lebar 1280 px, dan tablet landscape memakai kartu karena kolom produk terlalu sempit.
+- [ ] Uji sentuh di tablet fisik dan urutan fokus keyboard secara menyeluruh sesuai [sistem desain](DESIGN_SYSTEM.md).
+- [ ] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026. Isi komponen SKU paket yang sebenarnya diisi oleh Owner.
 
 Rancangan awal menggunakan dua contoh pesanan berikut. Informasi pada kolom status, pengiriman, dan tindakan dapat dibagikan antarbaris bila berasal dari pengiriman yang sama.
 
@@ -86,33 +97,44 @@ Rancangan awal menggunakan dua contoh pesanan berikut. Informasi pada kolom stat
 | `261205537MG1T4` | **[IMG] Jas Setelan Pria Slimfit** ×1. Paket 3 In 1 Rompi Blazer dan Celana Formal Model Kekinian. Hitam, XXL. `3in1-p` / `3in1-p-htm-xxl`.                          | Perlu Dikirim | Hemat Kargo · SPX Hemat · `SPXID06149197195C`           | Jas ☐ · Rompi ☐ · Celana ☐ | Cetak Label |
 | `261205537MG1T4` | **[IMG] Jas Setelan Pria Slimfit** ×1. Paket 3 In 1 Rompi Blazer dan Celana Formal Model Kekinian. Coklat, L. `3in1-p` / `3in1-p-cmh-l`.                             | —             | —                                                       | Jas ☐ · Rompi ☐ · Celana ☐ | —           |
 
-Penambahan kolom **Nama toko** masih opsional. Konfirmasi apakah dua SKU di contoh mewakili SKU induk dan SKU varian, serta apakah checkbox berlaku per komponen, per unit, atau perlu jumlah tersedia untuk pesanan lebih dari satu paket.
+Nama toko tampil di setiap pesanan. Konfirmasi apakah dua SKU di contoh mewakili SKU induk dan SKU varian. WMS mencocokkan paket memakai SKU pada baris pesanan.
 
 ### WMS-004 — Notifikasi pesanan masuk dan pembatalan
 
 Sampaikan notifikasi saat pesanan pertama kali masuk Daftar Pesanan sesuai WMS-016 dan ketika pesanan berpindah ke status **Batal** sesuai WMS-017. Gunakan perubahan yang sudah diproses backend agar notifikasi mengikuti data pesanan di WMS.
 
-- [ ] Pengguna yang berhak menerima **Pesanan masuk** saat pesanan pertama kali berstatus **Perlu Dikirim** dan **Pesanan dibatalkan** saat pesanan beralih ke **Batal**. Pesanan **Belum Dibayar** tidak memicu notifikasi **Pesanan masuk**.
-- [ ] Klik notifikasi membuka pesanan atau daftar yang sesuai.
-- [ ] Webhook berulang dan refresh halaman tidak membuat notifikasi duplikat untuk peristiwa yang sama.
+- [x] Pengguna yang berhak menerima **Pesanan masuk** saat pesanan pertama kali berstatus **Perlu Dikirim** dan **Pesanan dibatalkan** saat pesanan beralih ke **Batal**. Pesanan **Belum Dibayar** tidak memicu notifikasi **Pesanan masuk**.
+- [x] Klik notifikasi membuka pesanan atau daftar yang sesuai.
+- [x] Webhook berulang dan refresh halaman tidak membuat notifikasi duplikat untuk peristiwa yang sama.
 
-Konfirmasi role penerima dan apakah notifikasi cukup di dalam aplikasi atau juga perlu muncul ketika PWA ditutup.
+- [x] Lonceng di bilah atas, toast, dan pengiriman Web Push terenkripsi diuji pada stack lokal dan tes Deno. Keputusan ada di [ADR-018](DECISIONS.md#adr-018--notifikasi-pesanan).
+- [ ] Pasang kunci VAPID sesuai [panduan marketplace](MARKETPLACE.md#notifikasi-saat-aplikasi-ditutup), lalu uji push di tablet saat WMS ditutup. Browser uji menolak izin notifikasi, jadi pendaftaran perangkat dan penerimaan push belum diuji.
+- [x] Pada 22 Desember 2026, 11 pesanan sandbox (2 Shopee, 9 TikTok Shop) ditarik ulang di Development tanpa galat. Pembatalan pesanan yang sebelumnya aktif memunculkan **Pesanan dibatalkan** di lonceng.
+
+Penerima saat ini adalah Admin Gudang, Owner, dan Super Admin. Konfirmasi apakah seller juga perlu menerima notifikasi.
 
 ### WMS-005 — Daftar pesanan batal
 
-- [ ] Pengguna yang bisa mengakses daftar pesanan dapat melihat pesanan batal dan membuka detailnya.
-- [ ] Pemetaan status Shopee dan TikTok Shop mengikuti [BR-03](BUSINESS_RULES.md). Status asli marketplace tetap tersedia untuk penelusuran.
-- [ ] Pesanan batal tetap tersimpan. Dampaknya ke daftar kerja dan produksi mengikuti keputusan aturan pembatalan.
+- [x] Pengguna yang bisa mengakses daftar pesanan dapat melihat pesanan batal dan membuka detailnya.
+- [x] Pemetaan status Shopee dan TikTok Shop mengikuti [BR-03](BUSINESS_RULES.md). Status asli marketplace tetap tersedia untuk penelusuran.
+- [x] Pesanan batal tetap tersimpan. Dampaknya ke daftar kerja dan produksi mengikuti keputusan aturan pembatalan.
+- [x] Tab **Pembatalan** dan detail pesanan batal diperiksa di browser pada 22 Desember 2026. Pemetaan mengikuti ADR-014 dan dampak produksi mengikuti ADR-013.
+- [x] Pada 22 Desember 2026, 11 pesanan sandbox (2 Shopee, 9 TikTok Shop) ditarik ulang di Development tanpa galat. Seluruh pesanan kini batal dan tampil di tab **Pembatalan**. Detail salah satunya diperiksa di browser.
 
 ### WMS-006 — Penanda harus dikirim hari ini
 
-- [ ] Tampilkan penanda **Harus dikirim hari ini** untuk pesanan dengan tenggat yang relevan menurut waktu Asia/Jakarta.
-- [ ] Jika memakai aksen merah, sertakan label teks agar penanda tetap bisa dikenali melalui tampilan nonwarna.
-- [ ] Tenggat yang belum tersedia tidak ditampilkan sebagai kewajiban kirim hari ini. Verifikasi perilaku menjelang dan setelah tengah malam WIB.
+- [x] Tampilkan penanda **Harus dikirim hari ini** untuk pesanan dengan tenggat yang relevan menurut waktu Asia/Jakarta.
+- [x] Jika memakai aksen merah, sertakan label teks agar penanda tetap bisa dikenali melalui tampilan nonwarna.
+- [x] Tenggat yang belum tersedia tidak ditampilkan sebagai kewajiban kirim hari ini. Verifikasi perilaku menjelang dan setelah tengah malam WIB.
 
-Konfirmasi field tenggat per marketplace dan perlakuan untuk pesanan terlambat, batal, atau sudah dikirim.
+- [x] Pesanan yang melewati tenggat menampilkan **Lewat batas kirim**. Pesanan batal atau sudah dikirim tidak diberi penanda. Pergantian hari WIB diuji di `supabase/tests/order-shipping.sql`.
+- [x] `ship_by_date` Shopee cocok dengan tanggal batas kirim di Seller Center sandbox (24 Desember 2026).
+- [ ] Konfirmasi di toko sandbox bahwa `rts_sla_time` TikTok Shop sama dengan batas kirim di Seller Center.
+- [ ] Pada 22 Desember 2026, 11 pesanan sandbox (2 Shopee, 9 TikTok Shop) ditarik ulang di Development tanpa galat. Tenggat dari kedua marketplace terisi, tetapi semua pesanan sudah batal. Uji penanda pada pesanan sandbox yang masih aktif.
 
 ### WMS-007 — Daftar produksi dari pemeriksaan stok
+
+> Catatan 22 Desember 2026: Rifal memutuskan pemeriksaan dan checkbox manual tidak diperlukan. Kekurangan komponen otomatis masuk antrian produksi (WMS-021) melalui [ADR-013](DECISIONS.md#adr-013--antrian-produksi-otomatis) dan [ADR-015](DECISIONS.md#adr-015--isi-paket-dan-kebutuhan-komponen). Kriteria di bawah disimpan sebagai catatan rencana awal.
 
 Pada pagi hari Admin Gudang memeriksa ketersediaan fisik. Komponen yang siap dicentang di pesanan. Komponen yang terbukti tidak siap masuk daftar produksi dengan SKU dan kuantitas yang diperlukan.
 
@@ -125,41 +147,56 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 ### WMS-008 — Cetak resi dan status cetak
 
 - [ ] Pengguna yang berhak dapat membuka dokumen label Shopee atau TikTok Shop untuk dicetak.
-- [ ] Tampilkan status **Sudah dicetak** atau **Belum dicetak**, dan sediakan alur cetak ulang.
-- [ ] Aksi dan status merujuk pada pengiriman yang benar ketika satu pesanan punya lebih dari satu paket.
-- [ ] Dokumen yang belum tersedia atau gagal diambil menampilkan pesan yang dapat ditindaklanjuti.
+- [x] Tampilkan status **Sudah dicetak** atau **Belum dicetak**, dan sediakan alur cetak ulang.
+- [x] Aksi dan status merujuk pada pengiriman yang benar ketika satu pesanan punya lebih dari satu paket.
+- [x] Dokumen yang belum tersedia atau gagal diambil menampilkan pesan yang dapat ditindaklanjuti.
 
-Konfirmasi kapan status berubah, misalnya melalui konfirmasi operator, serta format dan ukuran label yang dipakai gudang.
+- [x] Status berubah menjadi **Sudah dicetak** begitu dokumen label terbuka. Lihat [ADR-021](DECISIONS.md#adr-021--cetak-label-massal-dan-status-cetak-otomatis).
+- [x] Label beberapa pesanan dapat dicetak sekaligus sebagai satu dokumen dari Daftar Pesanan. Pada 23 Desember 2026, penggabungan diuji dengan label sandbox Shopee dan TikTok Shop yang tersimpan, termasuk label gagal, percobaan ulang, dan tab yang diblokir, di 360 × 800, 768 × 1024, dan 1280 × 800 dengan jawaban fungsi tiruan.
+- [ ] Uji cetak massal di Development dengan pesanan sandbox. Label Shopee dan TikTok Shop sedikit berbeda ukuran (297 × 419 dan 298 × 420 poin), jadi periksa juga di printer gudang.
+- [ ] Tinjauan Yoseo untuk ADR-021 dan dependensi baru `pdf-lib`.
+- [x] Pada 22 Desember 2026, label asli Shopee sandbox untuk pesanan `261222JMPJXNW2` berhasil diambil lewat tombol **Cetak label** di Development. Resi dan status cocok dengan Seller Center.
+- [x] Pada 22 Desember 2026, label asli TikTok Shop sandbox untuk pesanan `587966771011159845` berhasil diambil lewat tombol **Cetak label** di Development.
+- [x] Label TikTok Shop memuat daftar isi paket. Pada 22 Desember 2026, `shipping-label` versi 2 di Development menghasilkan satu halaman A6 dengan nama produk, varian, SKU, dan jumlah gabungan untuk pesanan `587966771011159845` dan `587966815355111205`. Label Shopee `261222JMPJXNW2` sudah memuat rincian yang sama.
+- [ ] Cetak label kedua marketplace di printer gudang, lalu periksa ukuran dan isinya.
+- [x] Tangani paket gabungan. Status cetak berlaku untuk semua pesanan dengan ID paket yang sama di satu toko, dan detail menampilkan pesanan yang digabung. Tes SQL dan alur browser lulus di stack lokal pada 22 Desember 2026.
+- [x] `20261222140000_combined_packages.sql` diterapkan ke Development pada 22 Desember 2026. Pesanan TikTok Shop `587966771011159845` dan `587966815355111205` saling tampil sebagai satu paket.
+- [ ] Konfirmasi izin API label di kedua Partner Center serta ukuran label printer gudang. TikTok Shop meminta A6 dan Shopee memakai label termal jika tersedia.
+- [ ] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026.
 
 ### WMS-009 — Koreksi produk pesanan oleh owner
 
-- [ ] Owner dan Super Admin dapat mengoreksi produk dalam pesanan sesuai ruang lingkup yang disetujui.
-- [ ] Admin Gudang dan Guest tidak dapat mengubah produk pesanan lewat UI ataupun backend.
-- [ ] Uji dampak koreksi terhadap SKU, komponen BOM, checkbox stok, dan daftar produksi.
+- [x] Owner dan Super Admin dapat mengoreksi produk dalam pesanan sesuai ruang lingkup yang disetujui.
+- [x] Admin Gudang dan Guest tidak dapat mengubah produk pesanan lewat UI ataupun backend.
+- [x] Uji dampak koreksi terhadap SKU, komponen BOM, ketersediaan stok, dan daftar produksi.
 
-Konfirmasi field yang boleh dikoreksi, apakah koreksi hanya berlaku di WMS, dan bagaimana mempertahankannya ketika webhook menyinkronkan ulang pesanan. Tetapkan kebutuhan riwayat perubahan sebelum implementasi.
+- [x] Koreksi, pengembalian ke data asli, riwayat, dan penolakan tanpa alasan diuji di browser. Ketahanan saat sinkronisasi ulang diuji di `supabase/tests/order-corrections.sql`. Aturan ada di [ADR-016](DECISIONS.md#adr-016--koreksi-produk-pesanan).
+- [ ] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026.
 
-### WMS-010 — Pesan pembeli di detail pesanan
+### WMS-010 — Catatan pembeli di detail pesanan
 
-- [ ] Pesan yang tersedia dari marketplace dapat dibaca di baris atau detail pesanan yang bersangkutan.
-- [ ] Pesanan tanpa pesan tetap bisa dibaca dengan normal. Hak akses mengikuti akses ke pesanan.
-- [ ] Verifikasi contoh pesan dari tiap platform dan tangani keadaan ketika field tersebut tidak tersedia untuk toko atau izin tertentu.
+- [x] Pesan yang tersedia dari marketplace dapat dibaca di baris atau detail pesanan yang bersangkutan.
+- [x] Pesanan tanpa pesan tetap bisa dibaca dengan normal. Hak akses mengikuti akses ke pesanan.
+- [ ] Verifikasi contoh pesan asli dari tiap platform di sandbox. Field yang tidak dikirim sudah ditangani tanpa menolak pesanan. Kriteria awal: verifikasi contoh pesan dari tiap platform dan tangani keadaan ketika field tersebut tidak tersedia untuk toko atau izin tertentu.
 
 ### WMS-011 — Pengurutan daftar pesanan
 
-- [ ] Pengguna dapat memilih urutan daftar pesanan dan melihat pilihan yang sedang aktif.
-- [ ] Pengurutan berlaku pada seluruh hasil dan konsisten saat berpindah halaman.
-- [ ] Verifikasi gabungan pengurutan dengan filter SKU diproses dan daftar batal.
+- [x] Pengguna dapat memilih urutan daftar pesanan dan melihat pilihan yang sedang aktif.
+- [x] Pengurutan berlaku pada seluruh hasil dan konsisten saat berpindah halaman.
+- [x] Verifikasi gabungan pengurutan dengan filter SKU diproses dan daftar batal.
 
-Konfirmasi urutan bawaan dan pilihan yang diperlukan, misalnya waktu pesanan terbaru atau tenggat kirim terdekat.
+- [x] Pilihan urutan adalah pesanan terbaru (bawaan), terlama, dan batas kirim terdekat. Pesanan tanpa tenggat berada di akhir.
+- [ ] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026.
 
 ### WMS-013 — Pembaruan data realtime
 
 Perbarui data yang sedang dibuka melalui React ketika sinkronisasi backend menghasilkan pesanan baru atau perubahan pada pesanan yang ada. Gunakan mekanisme realtime Supabase dan pembaruan cache TanStack Query setelah pola akses dan kebutuhan event diperiksa.
 
-- [ ] Pesanan baru, perubahan status, dan pembatalan tampil pada halaman yang terbuka tanpa muat ulang manual.
+- [x] Pesanan baru, perubahan status, dan pembatalan tampil pada halaman yang terbuka tanpa muat ulang manual.
 - [ ] Selaraskan data setelah koneksi pulih, pertahankan filter atau posisi yang relevan, dan cegah duplikat ketika event datang berulang atau berbarengan dengan fetch awal.
-- [ ] Hak akses tetap berlaku saat menerima pembaruan. Data bisnis tetap di luar cache service worker sesuai [arsitektur](ARCHITECTURE.md).
+- [x] Siaran Supabase Realtime hanya menjadi pemicu. Data dibaca ulang dari RPC, dan polling lama tetap menjadi cadangan. Di stack lokal, pesanan baru dan toast tampil kurang dari satu detik setelah tersimpan.
+- [x] Hak akses tetap berlaku saat menerima pembaruan. Pada 22 Desember 2026, di stack lokal, Admin Gudang menerima perubahan `orders`, akun Seller tidak menerima siaran, dan pengguna anonim ditolak. Data bisnis tetap di luar cache service worker sesuai [arsitektur](ARCHITECTURE.md).
+- [x] Pada 22 Desember 2026, 11 pesanan sandbox (2 Shopee, 9 TikTok Shop) ditarik ulang di Development tanpa galat. Perubahan tampil di Daftar Pesanan kurang dari satu detik setelah tersimpan.
 
 ### WMS-014 — Sinkronisasi katalog marketplace
 
@@ -186,17 +223,17 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 
 ### WMS-016 — Pesanan masuk mulai dari Perlu Dikirim
 
-> Catatan 21 Desember 2026: menurut ADR-014, pesanan **Belum dibayar** kini tampil di Daftar Pesanan dalam kelompok sendiri. Kriteria pertama di bawah perlu ditinjau ulang oleh Yoseo.
+> Catatan 21 Desember 2026: menurut ADR-014, pesanan **Belum dibayar** kini tampil di Daftar Pesanan dalam kelompok sendiri. Kriteria pertama di bawah perlu ditinjau ulang oleh Yoseo. Notifikasi **Pesanan masuk** tetap baru muncul saat **Perlu Dikirim**.
 
 - [ ] Pesanan pertama kali tampil di Daftar Pesanan ketika mencapai status **Perlu Dikirim**. Pesanan **Belum Dibayar** tidak tampil di daftar.
-- [ ] Setelah pesanan masuk daftar, tampilkan status terbarunya. Penanganan tampilan pesanan batal mengikuti WMS-005.
+- [x] Setelah pesanan masuk daftar, tampilkan status terbarunya. Penanganan tampilan pesanan batal mengikuti WMS-005.
 - [ ] Verifikasi transisi **Belum Dibayar → Perlu Dikirim** untuk Shopee dan TikTok Shop. Konfirmasi penanganan jika status pertama yang diterima WMS sudah melewati **Perlu Dikirim**.
 
 ### WMS-017 — Normalisasi status pengiriman
 
 > Catatan 21 Desember 2026: WMS-022 menerapkan pemetaan awal status ke kelompok Daftar Pesanan sesuai ADR-014. Gunakan pemetaan itu sebagai dasar label di detail pesanan.
 
-- [ ] Tampilkan label bahasa Indonesia yang konsisten untuk status Shopee dan TikTok Shop di Daftar Pesanan dan detail pesanan. Label awal mencakup **Belum Dibayar**, **Perlu Dikirim**, **Dikirim**, dan **Batal**.
+- [x] Tampilkan label bahasa Indonesia yang konsisten untuk status Shopee dan TikTok Shop di Daftar Pesanan dan detail pesanan. Label awal mencakup **Belum Dibayar**, **Perlu Dikirim**, **Dikirim**, dan **Batal**. Daftar, detail, dan portal seller memakai label ADR-014.
 - [ ] Pertahankan status asli marketplace untuk penelusuran. Sepakati padanan status lain, status asing, pembatalan, dan retur berdasarkan [BR-03](BUSINESS_RULES.md).
 - [ ] Verifikasi pemetaan menggunakan contoh status dari kedua marketplace, termasuk status yang belum dikenal.
 
@@ -221,6 +258,9 @@ Fase 2. Admin gudang melihat pesanan yang sudah dibayar dan menunggu dikirim, di
 - [x] Stok Gudang menampilkan **Di rak**, **Dipesan**, dan **Tersedia**.
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Development. Siklus diuji dengan akun Super Admin pada pesanan TikTok `587635833191958309`: Masuk 1, pesanan berubah menjadi **Siap dipacking**, ditandai sudah dipacking, packing dibatalkan, lalu stok dikembalikan ke 0. Riwayat stok mencatat Packing −1 dan Batal packing +1 dengan nomor pesanan.
 - [x] Pada 21 Desember 2026, `supabase/tests/order-packing.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
+- [x] Antrian menandai pesanan yang harus disatukan dalam satu paket dan pasangannya yang sudah dipacking. Pada 23 Desember 2026, `supabase/tests/packing-combined.sql` dan uji browser di 360 × 800, 768 × 1024, dan 1280 × 800 lulus di stack lokal.
+- [x] Pada 23 Desember 2026, migrasi `20261223090000_packing_combined_packages.sql` diterapkan di Development.
+- [ ] Periksa penanda paket gabungan di halaman Packing Development dengan pesanan sandbox yang memakai SKU gudang.
 - [ ] Selaraskan daftar status menunggu packing dengan WMS-017 dan BR-03.
 - [ ] Uji dengan akun Admin Gudang dan Owner.
 
@@ -255,7 +295,9 @@ Daftar Pesanan dikelompokkan menjadi **Belum dibayar**, **Siap dikirim**, **Suda
 - [x] `supabase/tests/order-status-groups.sql` dan seluruh tes lain lulus pada stack lokal. `pnpm typecheck` dan `pnpm lint` lulus.
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Development dan diperiksa di 768 × 1024 dan 1024 × 768: 12 pesanan, 5 Siap dikirim, dan 7 Dibatalkan.
 - [x] Tampilan Daftar Pesanan mengikuti contoh dari Rifal: tab bergaris bawah **Semua**, **Belum Bayar**, **Perlu Dikirim**, **Dikirim**, **Selesai**, **Pengantaran Gagal**, **Pengembalian/Refund**, dan **Pembatalan** beserta jumlahnya. Ada juga pencarian ID pesanan atau produk, pilihan toko, filter platform, status **Perlu Diproses** (belum atur pengiriman), **Telah Diproses** (sudah atur pengiriman, belum dipacking), dan **Sudah Dipacking** di tab Perlu Dikirim (migrasi `20261221160000_order_arranged_group.sql`), urutan tanggal, tabel di landscape, kartu di portrait, serta tombol **Sinkronisasi Data** (3 hari terakhir) untuk Owner dan Super Admin. Migrasi `20261221150000_order_list_filters.sql` lulus tes lokal dan diterapkan ke Development pada 21 Desember 2026. Diperiksa di 768 × 1024 dan 1024 × 768, mode terang dan gelap.
-- [ ] Kolom Informasi Logistik, HPP, Escrow, dan Profit, tombol Pesanan manual, serta pilihan massal (checkbox) dari contoh belum dibuat karena datanya belum tersedia di WMS. Tentukan kebutuhannya sebagai tugas terpisah.
+- [x] Kolom **Pengiriman** menampilkan layanan, kurir, resi, dan status cetak per paket. Lihat WMS-003 dan WMS-008.
+- [x] Pilihan massal (checkbox) dipakai untuk atur pengiriman dan cetak label. Lihat WMS-008 dan WMS-025.
+- [ ] HPP, Escrow, Profit, dan tombol Pesanan manual dari contoh belum dibuat. Tentukan kebutuhannya sebagai tugas terpisah.
 - [ ] Tinjauan Yoseo atas perubahan WMS-016 dan WMS-017.
 - [ ] Tugas lanjutan: isi kelompok Gagal kirim dan Pengembalian dari Return API Shopee dan TikTok Shop setelah izin API dicek di toko sandbox.
 
@@ -268,3 +310,102 @@ Antrian Packing, Produksi, dan Stok Gudang disatukan menjadi satu menu **WMS** d
 - [x] Menu **WMS** (`/wms`) membuka sub tab **Antrian Packing** (`/wms/packing`), **Produksi** (`/wms/production`), dan **Stok Gudang** (`/wms/stock`). `/wms` langsung membuka Antrian Packing.
 - [x] Alamat lama `/packing`, `/production`, dan `/stock` dialihkan ke alamat baru. Hak akses tetap sama (Admin Gudang, Owner, Super Admin).
 - [x] `pnpm typecheck` dan `pnpm lint` lulus. Diperiksa di 768 × 1024 dan 1024 × 768.
+
+### WMS-024 — Dasbor gudang
+
+Status: **Dalam pengerjaan**
+
+Dasbor menunjukkan pekerjaan gudang hari ini dan setiap angkanya membuka daftar terkait (permintaan Rifal, 22 Desember 2026).
+
+- [x] Bagian **Perlu perhatian**, **Pesanan perlu dikirim**, **Produksi dan stok**, **Pesanan masuk 7 hari terakhir**, dan **Koneksi toko**. Lihat [panduan database](DATABASE.md#dasbor).
+- [x] Admin Gudang dapat membuka dasbor tanpa bagian Koneksi toko, dan dasbor menjadi halaman pertamanya setelah masuk. Seller tetap diarahkan ke portalnya.
+- [x] Daftar Pesanan menerima saringan `attention` dan `stage` dari alamat, Produksi menerima `tab`, dan Stok Gudang menerima `q`.
+- [x] Migrasi `20261222150000_dashboard_summary.sql`, `supabase/tests/dashboard-summary.sql`, seluruh tes lain, dan build lulus di stack lokal. Diperiksa di 360 × 800, 768 × 1024, 1024 × 768, dan 1280 × 800.
+- [x] Pada 22 Desember 2026, migrasi diterapkan ke Development. Dengan enam pesanan sandbox, jumlah tahap dan perhatian di dasbor sama dengan Daftar Pesanan. Pesanan sandbox belum memakai SKU gudang, jadi angka produksi dan stok baru diuji dengan data contoh lokal.
+- [ ] Tinjauan Yoseo.
+
+### WMS-025 — Atur pengiriman dari WMS
+
+Status: **Dalam pengerjaan**
+
+Admin mengatur pengiriman satu atau beberapa pesanan Shopee dan TikTok Shop tanpa membuka Seller Center (permintaan Rifal, 22 Desember 2026). Lihat [ADR-020](DECISIONS.md#adr-020--atur-pengiriman-dari-wms).
+
+- [x] Tombol **Atur pengiriman** pada pesanan dan detailnya, serta pilihan massal per halaman. Paket gabungan hanya dikirim sekali.
+- [x] Pilihan jadwal jemput atau antar ke counter untuk Shopee, dengan hasil dan alasan penolakan per paket.
+- [x] Izin per toko yang bawaannya mati. Penolakan tanpa izin, untuk role lain, dan untuk status lain lulus di `supabase/tests/shipment-arrangement.sql` dan tes Edge Function.
+- [x] Tampilan diperiksa di 360 × 800, 768 × 1024, dan 1280 × 800 dengan jawaban marketplace tiruan.
+- [x] Pada 22 Desember 2026, migrasi `20261222160000_shipment_arrangement.sql` dan `arrange-shipment` versi 1 dipasang di Development. Permintaan tanpa sesi ditolak dengan 401, dan permintaan pilihan pengiriman untuk tiga pesanan sandbox Shopee ditolak karena tokonya belum diizinkan.
+- [x] Pada 22 Desember 2026, pesanan sandbox Shopee `261222JMQU0HY8` diatur dari WMS di Development dengan `arrange-shipment` versi 2. Status menjadi PROCESSED dan resinya masuk pada pembaruan kedua, kurang dari dua menit setelah perintah dikirim. Versi 1 ditolak karena menyertakan `package_number` pada pesanan yang tidak dipecah.
+- [x] Label pesanan Shopee tersebut terbuka dari WMS dengan nomor pesanan, isi, dan batas kirim yang sesuai. Label sandbox menampilkan nomor pesanan di barcode dan tidak memuat nomor resi.
+- [ ] Pastikan label dari toko live memuat nomor resi sebelum dipakai di gudang.
+- [x] Pada 22 Desember 2026, pesanan sandbox Shopee `261222JMJM3YMB` dan `261222JMHDY2MQ` diatur sekaligus dari WMS dengan cara dijemput. Status keduanya menjadi PROCESSED dan resinya masuk kurang dari dua menit kemudian.
+- [ ] Atur pengiriman satu pesanan sandbox Shopee dengan cara antar ke counter.
+- [ ] Atur pengiriman satu pesanan sandbox TikTok Shop, lalu pastikan status, resi, dan labelnya masuk.
+- [ ] Tinjauan Yoseo untuk skema, izin per toko, dan ADR-020.
+
+### WMS-026 — Scan resi saat packing
+
+Admin memindai label untuk membuka isi paket, mencocokkan barang, lalu menandainya dipacking. Lihat [ADR-023](DECISIONS.md#adr-023--scan-label-saat-packing).
+
+- [x] Nomor resi, nomor paket, atau nomor pesanan membuka paket beserta pesanan gabungannya. Panel menampilkan pesanan batal, sudah dipacking, tidak menunggu dikirim, tanpa SKU gudang, dan kurang stok.
+- [x] Barang dicocokkan dengan ketukan atau scan SKU. Kelebihan jumlah, barang yang salah, dan paket yang belum ditandai diberi peringatan.
+- [x] Pada 23 Desember 2026, `supabase/tests/scan-packing.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan ketikan alat scan tiruan dan kamera tiruan lulus di 360 × 800, 768 × 1024, dan 1280 × 800.
+- [x] Pada 23 Desember 2026, migrasi `20261223130000_scan_packing.sql` diterapkan di Development.
+- [ ] Uji dengan alat scan dan kamera tablet gudang pada label asli Shopee dan TikTok Shop. Pastikan isi barcode label toko live dikenali.
+- [ ] Tinjauan Yoseo.
+
+### WMS-027 — Daftar SKU yang tidak cocok
+
+SKU dibuat di Produk Master, lalu seller memakai SKU yang sama di tokonya sesuai ADR-008. Rifal menegaskan alur ini pada 23 Desember 2026 dan tidak memilih pemasangan SKU per seller. Owner dan Super Admin memakai daftar ini untuk menemukan varian yang belum mengikuti.
+
+- [x] Tab **SKU tidak cocok** di Kelola Produk menampilkan varian yang SKU-nya kosong, beda penulisan beserta SKU yang benar, atau tidak ada di Produk Master. Daftar dapat disaring per toko dan masalah.
+- [x] Daftar satu toko dapat disalin untuk seller. Tombol salin tidak tersedia untuk **Semua toko** agar data toko seller lain tidak ikut terkirim.
+- [x] Pada 23 Desember 2026, `supabase/tests/unmatched-skus.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus di 360 × 800, 768 × 1024, dan 1280 × 800.
+- [x] Pada 23 Desember 2026, migrasi `20261223150000_unmatched_skus.sql` diterapkan di Development dan daftar dibuka dengan katalog toko sandbox.
+- [ ] Tinjauan Yoseo.
+
+### WMS-028 — Isi paket khusus per pesanan
+
+Pembeli setelan dan 3 in 1 sering meminta ukuran celana berbeda lewat catatan. Aturannya ada di ADR-024.
+
+- [x] Detail pesanan memiliki **Ubah isi paket** pada baris paket untuk Owner dan Super Admin. Barang dapat diganti, ditambah, dihapus, atau dikembalikan ke isi bawaan.
+- [x] Stok, packing, scan, dan produksi memakai isi khusus tanpa mengubah Produk Master atau pesanan lain. Perubahan tercatat di riwayat koreksi.
+- [x] Pada 23 Desember 2026, `supabase/tests/order-bundle-contents.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus di 360 × 800, 768 × 1024, dan 1280 × 800.
+- [x] Pada 23 Desember 2026, migrasi `20261223170000_order_bundle_contents.sql` diterapkan di Development.
+- [ ] Coba dengan pesanan sandbox berisi SKU paket. Produk Master Development belum memiliki SKU paket.
+- [ ] Tinjauan Yoseo.
+
+### WMS-029 — Barang seller dalam pesanan gudang
+
+Sebagian pesanan berisi barang gudang dan barang milik seller, misalnya jas dan kemeja batik. Aturannya ada di ADR-025.
+
+- [x] Produk Master dapat menandai SKU sebagai **Barang seller** dan memasukkannya ke isi paket tanpa memengaruhi stok atau produksi.
+- [x] Antrian Packing, scan resi, dan detail pesanan menampilkan barang seller. Packing ditolak di server sebelum semuanya ditandai diterima.
+- [x] Portal seller memiliki daftar **Kirim ke gudang** beserta batas kirim, terbatas pada toko seller itu.
+- [x] Pada 23 Desember 2026, `supabase/tests/seller-goods.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus di 360 × 800, 768 × 1024, dan 1280 × 800.
+- [x] Pada 23 Desember 2026, migrasi `20261223190000_seller_goods.sql` diterapkan di Development.
+- [ ] Coba dengan pesanan sandbox campuran.
+- [ ] Tinjauan Yoseo, termasuk rincian ADR-025.
+
+### WMS-030 — Produk seller dan usulan isi paket
+
+Owner tidak mengetahui semua produk seller, jadi seller menentukannya dari katalog tokonya. Aturannya ada di ADR-026.
+
+- [x] Portal seller memiliki halaman **Produk Saya** untuk menandai produk sendiri, per varian atau per produk, dan mengusulkan isi paket campuran.
+- [x] Kelola Produk memiliki tab **Usulan paket** untuk menyetujui atau menolak. Filter **Ditandai milik seller** di SKU tidak cocok dapat menghapus tanda yang keliru.
+- [x] Paket yang disetujui berlaku untuk pesanan toko itu saja, termasuk pesanan yang sudah masuk dan belum dipacking.
+- [x] Pada 23 Desember 2026, `supabase/tests/seller-products.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus untuk seller di 360 × 800 dan 768 × 1024, serta untuk Owner di 1280 × 800.
+- [x] Migrasi `20261223210000_seller_products.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi dan RLS sudah diperiksa.
+- [ ] Coba dengan akun seller dan katalog sandbox.
+- [ ] Tinjauan Yoseo.
+
+### WMS-031 — Produk seller di Ubah isi paket
+
+Pembeli dapat meminta barang gudang diganti barang seller, misalnya rompi diganti kemeja batik. Aturannya ada di ADR-024 dan ADR-026.
+
+- [x] Pencarian di **Ubah isi paket** memuat barang gudang dan produk yang ditandai seller, khusus dari toko pesanan itu.
+- [x] Nama barang seller yang belum ada di daftar dapat diketik langsung.
+- [x] Pada 23 Desember 2026, `supabase/tests/order-seller-products.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus untuk formulir di 360 × 800 dan 768 × 1024, serta Antrian Packing di 1280 × 800.
+- [x] Migrasi `20261223220000_order_seller_products.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi sudah diperiksa.
+- [ ] Coba dengan pesanan sandbox.
+- [ ] Tinjauan Yoseo.

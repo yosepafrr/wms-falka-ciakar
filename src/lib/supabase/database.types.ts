@@ -7,28 +7,86 @@ export type Json =
   | Json[];
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: '17.1';
-  };
   public: {
     Tables: {
+      label_prints: {
+        Row: {
+          id: number;
+          order_id: string;
+          package_id: string;
+          printed_at: string;
+          printed_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: never;
+          order_id: string;
+          package_id: string;
+          printed_at?: string;
+          printed_by: string;
+        };
+        Update: {
+          id?: never;
+          order_id?: string;
+          package_id?: string;
+          printed_at?: string;
+          printed_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'label_prints_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'label_prints_printed_by_fkey';
+            columns: ['printed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       marketplace_catalog_products: {
         Row: {
-          id: string;
-          store_id: string;
-          external_product_id: string;
-          display_name: string;
-          description: string | null;
           category: string | null;
-          source_status: string | null;
+          description: string | null;
+          display_name: string;
+          external_product_id: string;
+          id: string;
           images: string[];
-          variants: Json;
+          source_status: string | null;
+          store_id: string;
           synced_at: string;
+          variants: NonNullable<Json>;
         };
-        Insert: never;
-        Update: never;
+        ComputedFields: never;
+        Insert: {
+          category?: string | null;
+          description?: string | null;
+          display_name: string;
+          external_product_id: string;
+          id?: string;
+          images: string[];
+          source_status?: string | null;
+          store_id: string;
+          synced_at?: string;
+          variants: NonNullable<Json>;
+        };
+        Update: {
+          category?: string | null;
+          description?: string | null;
+          display_name?: string;
+          external_product_id?: string;
+          id?: string;
+          images?: string[];
+          source_status?: string | null;
+          store_id?: string;
+          synced_at?: string;
+          variants?: NonNullable<Json>;
+        };
         Relationships: [
           {
             foreignKeyName: 'marketplace_catalog_products_store_id_fkey';
@@ -102,54 +160,231 @@ export type Database = {
           display_name: string;
           image_url: string | null;
           process_in_warehouse: boolean;
+          seller_store_id: string | null;
           sku: string;
+          supplied_by_seller: boolean;
         };
         ComputedFields: never;
         Insert: {
           display_name: string;
           image_url?: string | null;
           process_in_warehouse?: boolean;
+          seller_store_id?: string | null;
           sku: string;
+          supplied_by_seller?: boolean;
         };
         Update: {
           display_name?: string;
           image_url?: string | null;
           process_in_warehouse?: boolean;
+          seller_store_id?: string | null;
           sku?: string;
+          supplied_by_seller?: boolean;
         };
         Relationships: [];
       };
+      notification_reads: {
+        Row: {
+          read_through: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          read_through: string;
+          user_id: string;
+        };
+        Update: {
+          read_through?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'notification_reads_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_item_corrections: {
+        Row: {
+          corrected_at: string;
+          corrected_by: string;
+          id: number;
+          line_key: string;
+          order_id: string;
+          original_quantity: number;
+          original_sku: string | null;
+          quantity: number | null;
+          reason: string;
+          sku: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          corrected_at?: string;
+          corrected_by: string;
+          id?: never;
+          line_key: string;
+          order_id: string;
+          original_quantity: number;
+          original_sku?: string | null;
+          quantity?: number | null;
+          reason: string;
+          sku?: string | null;
+        };
+        Update: {
+          corrected_at?: string;
+          corrected_by?: string;
+          id?: never;
+          line_key?: string;
+          order_id?: string;
+          original_quantity?: number;
+          original_sku?: string | null;
+          quantity?: number | null;
+          reason?: string;
+          sku?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_item_corrections_corrected_by_fkey';
+            columns: ['corrected_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_item_corrections_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_item_corrections_sku_fkey';
+            columns: ['sku'];
+            isOneToOne: false;
+            referencedRelation: 'master_products';
+            referencedColumns: ['sku'];
+          },
+        ];
+      };
+      order_notifications: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['order_notification_kind'];
+          order_id: string;
+          push_claimed_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: Database['public']['Enums']['order_notification_kind'];
+          order_id: string;
+          push_claimed_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['order_notification_kind'];
+          order_id?: string;
+          push_claimed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_notifications_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_packings: {
+        Row: {
+          order_id: string;
+          packed_at: string;
+          packed_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          order_id: string;
+          packed_at?: string;
+          packed_by: string;
+        };
+        Update: {
+          order_id?: string;
+          packed_at?: string;
+          packed_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_packings_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_packings_packed_by_fkey';
+            columns: ['packed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       orders: {
         Row: {
+          buyer_message: string | null;
           external_order_id: string;
           id: string;
           items: NonNullable<Json>;
           ordered_at: string;
+          packages: NonNullable<Json>;
+          ship_by: string | null;
+          shipping_carrier: string | null;
+          shipping_service: string | null;
           source_status: string;
           source_updated_at: string;
           store_id: string;
           synced_at: string;
+          work_items: NonNullable<Json>;
         };
         ComputedFields: never;
         Insert: {
+          buyer_message?: string | null;
           external_order_id: string;
           id?: string;
           items: NonNullable<Json>;
           ordered_at: string;
+          packages?: NonNullable<Json>;
+          ship_by?: string | null;
+          shipping_carrier?: string | null;
+          shipping_service?: string | null;
           source_status: string;
           source_updated_at: string;
           store_id: string;
           synced_at?: string;
+          work_items: NonNullable<Json>;
         };
         Update: {
+          buyer_message?: string | null;
           external_order_id?: string;
           id?: string;
           items?: NonNullable<Json>;
           ordered_at?: string;
+          packages?: NonNullable<Json>;
+          ship_by?: string | null;
+          shipping_carrier?: string | null;
+          shipping_service?: string | null;
           source_status?: string;
           source_updated_at?: string;
           store_id?: string;
           synced_at?: string;
+          work_items?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -161,12 +396,39 @@ export type Database = {
           },
         ];
       };
-      order_packings: {
-        Row: { order_id: string; packed_at: string; packed_by: string };
+      product_components: {
+        Row: {
+          bundle_sku: string;
+          component_sku: string;
+          quantity: number;
+        };
         ComputedFields: never;
-        Insert: { order_id: string; packed_at?: string; packed_by: string };
-        Update: { order_id?: string; packed_at?: string; packed_by?: string };
-        Relationships: [];
+        Insert: {
+          bundle_sku: string;
+          component_sku: string;
+          quantity: number;
+        };
+        Update: {
+          bundle_sku?: string;
+          component_sku?: string;
+          quantity?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'product_components_bundle_sku_fkey';
+            columns: ['bundle_sku'];
+            isOneToOne: false;
+            referencedRelation: 'master_products';
+            referencedColumns: ['sku'];
+          },
+          {
+            foreignKeyName: 'product_components_component_sku_fkey';
+            columns: ['component_sku'];
+            isOneToOne: false;
+            referencedRelation: 'master_products';
+            referencedColumns: ['sku'];
+          },
+        ];
       };
       production_levels: {
         Row: {
@@ -188,7 +450,15 @@ export type Database = {
           stage?: Database['public']['Enums']['production_stage'];
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'production_levels_sku_fkey';
+            columns: ['sku'];
+            isOneToOne: false;
+            referencedRelation: 'master_products';
+            referencedColumns: ['sku'];
+          },
+        ];
       };
       production_movements: {
         Row: {
@@ -201,9 +471,40 @@ export type Database = {
           to_stage: Database['public']['Enums']['production_stage'] | null;
         };
         ComputedFields: never;
-        Insert: never;
-        Update: never;
-        Relationships: [];
+        Insert: {
+          from_stage?: Database['public']['Enums']['production_stage'] | null;
+          id?: string;
+          quantity: number;
+          recorded_at?: string;
+          recorded_by: string;
+          sku: string;
+          to_stage?: Database['public']['Enums']['production_stage'] | null;
+        };
+        Update: {
+          from_stage?: Database['public']['Enums']['production_stage'] | null;
+          id?: string;
+          quantity?: number;
+          recorded_at?: string;
+          recorded_by?: string;
+          sku?: string;
+          to_stage?: Database['public']['Enums']['production_stage'] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'production_movements_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'production_movements_sku_fkey';
+            columns: ['sku'];
+            isOneToOne: false;
+            referencedRelation: 'master_products';
+            referencedColumns: ['sku'];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -227,19 +528,65 @@ export type Database = {
         };
         Relationships: [];
       };
-      store_sellers: {
-        Row: { assigned_at: string; seller_id: string; store_id: string };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          p256dh: string;
+          user_id: string;
+        };
         ComputedFields: never;
-        Insert: { assigned_at?: string; seller_id: string; store_id: string };
-        Update: { assigned_at?: string; seller_id?: string; store_id?: string };
-        Relationships: [];
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          p256dh: string;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          p256dh?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_subscriptions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       stock_levels: {
-        Row: { on_hand: number; sku: string; updated_at: string };
+        Row: {
+          on_hand: number;
+          sku: string;
+          updated_at: string;
+        };
         ComputedFields: never;
-        Insert: { on_hand?: number; sku: string; updated_at?: string };
-        Update: { on_hand?: number; sku?: string; updated_at?: string };
-        Relationships: [];
+        Insert: {
+          on_hand?: number;
+          sku: string;
+          updated_at?: string;
+        };
+        Update: {
+          on_hand?: number;
+          sku?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'stock_levels_sku_fkey';
+            columns: ['sku'];
+            isOneToOne: true;
+            referencedRelation: 'master_products';
+            referencedColumns: ['sku'];
+          },
+        ];
       };
       stock_movements: {
         Row: {
@@ -279,7 +626,63 @@ export type Database = {
           recorded_by?: string;
           sku?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'stock_movements_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'stock_movements_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'stock_movements_sku_fkey';
+            columns: ['sku'];
+            isOneToOne: false;
+            referencedRelation: 'stock_levels';
+            referencedColumns: ['sku'];
+          },
+        ];
+      };
+      store_sellers: {
+        Row: {
+          assigned_at: string;
+          seller_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assigned_at?: string;
+          seller_id: string;
+          store_id: string;
+        };
+        Update: {
+          assigned_at?: string;
+          seller_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'store_sellers_seller_id_fkey';
+            columns: ['seller_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'store_sellers_store_id_fkey';
+            columns: ['store_id'];
+            isOneToOne: true;
+            referencedRelation: 'marketplace_stores';
+            referencedColumns: ['id'];
+          },
+        ];
       };
     };
     Views: {
@@ -289,55 +692,50 @@ export type Database = {
       catalog_sync_status: {
         Args: { p_store_id: string };
         Returns: {
-          pending: number;
           failed: number;
-          last_synced_at: string | null;
+          last_synced_at: string;
+          pending: number;
         }[];
       };
-      list_marketplace_catalog: {
-        Args: { p_store_id: string; p_search?: string; p_offset?: number };
-        Returns: {
-          id: string;
-          display_name: string;
-          source_status: string | null;
-          image_url: string | null;
-          variant_count: number;
-          synced_at: string;
-        }[];
-      };
-      request_catalog_sync: {
-        Args: { p_store_id: string; p_product_ids?: string[] };
-        Returns: number;
-      };
-      request_order_pull: {
-        Args: { p_store_id: string; p_days: number };
-        Returns: boolean;
-      };
-      order_pull_status: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          store_id: string;
-          status: string;
-          window_from: string;
-          window_to: string;
-          found_orders: number;
-          requested_at: string;
-          finished_at: string | null;
-          last_error: string | null;
-        }[];
-      };
+      claim_catalog_job: { Args: Record<PropertyKey, never>; Returns: Json };
       claim_marketplace_event: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      claim_order_pull_job: { Args: Record<PropertyKey, never>; Returns: Json };
+      claim_push_notifications: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      complete_catalog_job: {
+        Args: {
+          p_claim_id: string;
+          p_discovered_ids?: string[];
+          p_next_cursor?: string;
+          p_product?: Json;
+          p_product_id: string;
+          p_store_id: string;
+        };
+        Returns: boolean;
+      };
       complete_marketplace_event: {
         Args: {
           p_claim_id: string;
+          p_details?: Json;
           p_event_id: string;
           p_items: Json;
           p_ordered_at: string;
           p_source_status: string;
           p_source_updated_at: string;
+        };
+        Returns: boolean;
+      };
+      complete_order_pull_page: {
+        Args: {
+          p_claim_id: string;
+          p_next_cursor: string;
+          p_order_ids: string[];
+          p_store_id: string;
         };
         Returns: boolean;
       };
@@ -357,6 +755,21 @@ export type Database = {
         };
         Returns: boolean;
       };
+      correct_order_item: {
+        Args: {
+          p_components?: Json;
+          p_line_key: string;
+          p_order_id: string;
+          p_quantity?: number;
+          p_reason: string;
+          p_sku?: string;
+        };
+        Returns: undefined;
+      };
+      delete_push_subscription: {
+        Args: { p_endpoint: string };
+        Returns: undefined;
+      };
       enqueue_marketplace_event: {
         Args: {
           p_delivery_key: string;
@@ -367,21 +780,73 @@ export type Database = {
         };
         Returns: boolean;
       };
+      fail_catalog_job: {
+        Args: {
+          p_claim_id: string;
+          p_product_id: string;
+          p_reason: string;
+          p_store_id: string;
+        };
+        Returns: undefined;
+      };
       fail_marketplace_event: {
         Args: { p_claim_id: string; p_event_id: string; p_reason: string };
         Returns: undefined;
       };
+      fail_order_pull_job: {
+        Args: { p_claim_id: string; p_reason: string; p_store_id: string };
+        Returns: undefined;
+      };
+      get_dashboard_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      get_label_request: {
+        Args: { p_order_id: string; p_package_id: string };
+        Returns: Json;
+      };
+      get_order_detail: {
+        Args: { p_order_id: string };
+        Returns: {
+          buyer_message: string;
+          can_correct: boolean;
+          can_print: boolean;
+          corrections: Json;
+          seller_items: Json;
+          due_status: string;
+          external_order_id: string;
+          id: string;
+          items: Json;
+          lines: Json;
+          ordered_at: string;
+          packages: Json;
+          packed_at: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          ship_by: string;
+          shipping_carrier: string;
+          shipping_service: string;
+          source_status: string;
+          status_group: string;
+          store_name: string;
+          synced_at: string;
+        }[];
+      };
       get_order_group_counts: {
         Args: {
+          p_attention?: string;
           p_platform?: string;
           p_search?: string;
           p_store_id?: string;
           p_warehouse_only?: boolean;
         };
-        Returns: { status_group: string; total: number }[];
+        Returns: {
+          status_group: string;
+          total: number;
+        }[];
       };
       get_order_list: {
         Args: {
+          p_attention?: string;
           p_offset?: number;
           p_platform?: string;
           p_processed?: string;
@@ -392,16 +857,35 @@ export type Database = {
           p_warehouse_only?: boolean;
         };
         Returns: {
+          due_status: string;
           external_order_id: string;
+          has_buyer_message: boolean;
           id: string;
           items: Json;
           ordered_at: string;
-          packed_at: string | null;
+          packages: Json;
+          packed_at: string;
           platform: Database['public']['Enums']['marketplace_platform'];
+          ship_by: string;
+          shipping_carrier: string;
+          shipping_service: string;
           source_status: string;
           status_group: string;
           store_id: string;
           store_name: string;
+        }[];
+      };
+      get_order_notifications: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          external_order_id: string;
+          id: string;
+          kind: Database['public']['Enums']['order_notification_kind'];
+          order_id: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          store_name: string;
+          unread: boolean;
         }[];
       };
       get_packed_orders: {
@@ -411,20 +895,40 @@ export type Database = {
           id: string;
           items: Json;
           packed_at: string;
-          packed_by_name: string | null;
+          packed_by_name: string;
           platform: Database['public']['Enums']['marketplace_platform'];
           source_status: string;
+          store_name: string;
+        }[];
+      };
+      find_packing_package: {
+        Args: { p_code: string };
+        Returns: {
+          buyer_message: string | null;
+          external_order_id: string;
+          id: string;
+          items: Json;
+          package_count: number;
+          packed_at: string | null;
+          packed_by_name: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          seller_items: Json;
+          short_quantity: number;
+          state: string;
+          store_id: string;
           store_name: string;
         }[];
       };
       get_packing_queue: {
         Args: { p_offset?: number };
         Returns: {
+          combined_orders: Json;
           external_order_id: string;
           id: string;
           items: Json;
           ordered_at: string;
           platform: Database['public']['Enums']['marketplace_platform'];
+          seller_items: Json;
           short_quantity: number;
           source_status: string;
           store_name: string;
@@ -437,13 +941,82 @@ export type Database = {
           demand: number;
           display_name: string;
           finishing: number;
-          image_url: string | null;
+          image_url: string;
           rak: number;
           sewing: number;
           sku: string;
           surplus_cut: number;
           to_cut: number;
         }[];
+      };
+      find_order_products: {
+        Args: { p_order_id: string; p_search: string };
+        Returns: { display_name: string; kind: string; sku: string }[];
+      };
+      find_warehouse_products: {
+        Args: { p_search: string };
+        Returns: { display_name: string; sku: string }[];
+      };
+      get_bundle_proposals: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          components: Json;
+          current_components: Json | null;
+          id: string;
+          image_url: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          product_name: string;
+          proposed_at: string;
+          seller_name: string | null;
+          sku: string;
+          store_name: string;
+        }[];
+      };
+      get_seller_catalog: {
+        Args: { p_offset?: number; p_view?: string };
+        Returns: {
+          image_url: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          product_id: string;
+          product_name: string;
+          store_id: string;
+          store_name: string;
+          total_variants: number;
+          variants: Json;
+        }[];
+      };
+      propose_bundle: {
+        Args: { p_components: Json; p_sku: string; p_store_id: string };
+        Returns: undefined;
+      };
+      review_bundle_proposal: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string };
+        Returns: undefined;
+      };
+      set_seller_products: {
+        Args: { p_own: boolean; p_skus: string[]; p_store_id: string };
+        Returns: undefined;
+      };
+      withdraw_bundle_proposal: {
+        Args: { p_id: string };
+        Returns: undefined;
+      };
+      get_seller_goods: {
+        Args: { p_offset?: number };
+        Returns: {
+          due_status: string | null;
+          external_order_id: string;
+          id: string;
+          items: Json;
+          ordered_at: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          ship_by: string | null;
+          store_name: string;
+        }[];
+      };
+      set_seller_item_received: {
+        Args: { p_item_key: string; p_order_id: string; p_received: boolean };
+        Returns: undefined;
       };
       get_seller_orders: {
         Args: { p_offset?: number; p_view?: string };
@@ -452,11 +1025,12 @@ export type Database = {
           id: string;
           items: Json;
           ordered_at: string;
-          packed_at: string | null;
+          packed_at: string;
           packing_status: string;
           platform: Database['public']['Enums']['marketplace_platform'];
-          production_stage: string | null;
+          production_stage: string;
           source_status: string;
+          status_group: string;
           store_name: string;
         }[];
       };
@@ -465,7 +1039,7 @@ export type Database = {
         Returns: {
           available: number;
           display_name: string;
-          image_url: string | null;
+          image_url: string;
           sku: string;
         }[];
       };
@@ -481,7 +1055,7 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: {
           external_order_id: string;
-          image_url: string | null;
+          image_url: string;
           order_id: string;
           ordered_at: string;
           platform: Database['public']['Enums']['marketplace_platform'];
@@ -489,19 +1063,27 @@ export type Database = {
           quantity: number;
           sku: string;
           store_name: string;
-          variant: string | null;
+          variant: string;
         }[];
+      };
+      get_shipping_stores: {
+        Args: Record<PropertyKey, never>;
+        Returns: { store_id: string }[];
+      };
+      set_store_shipping: {
+        Args: { p_enabled: boolean; p_store_id: string };
+        Returns: undefined;
       };
       get_stock_levels: {
         Args: { p_offset?: number; p_search?: string };
         Returns: {
           available: number;
           display_name: string;
-          image_url: string | null;
+          image_url: string;
           on_hand: number;
           reserved: number;
           sku: string;
-          updated_at: string | null;
+          updated_at: string;
         }[];
       };
       get_stock_movements: {
@@ -512,14 +1094,14 @@ export type Database = {
         };
         Returns: {
           balance_after: number;
-          counted_quantity: number | null;
+          counted_quantity: number;
+          external_order_id: string;
           id: string;
           kind: Database['public']['Enums']['stock_movement_kind'];
-          note: string | null;
+          note: string;
           quantity_delta: number;
           recorded_at: string;
-          recorded_by_name: string | null;
-          external_order_id: string | null;
+          recorded_by_name: string;
         }[];
       };
       get_warehouse_orders: {
@@ -533,23 +1115,36 @@ export type Database = {
           store_name: string;
         }[];
       };
-      list_wms_users: {
-        Args: { p_offset?: number };
+      list_marketplace_catalog: {
+        Args: { p_offset?: number; p_search?: string; p_store_id: string };
         Returns: {
+          display_name: string;
           id: string;
-          email: string | null;
-          display_name: string | null;
-          role: Database['public']['Enums']['profile_role'];
-          has_email: boolean;
-          has_password: boolean;
-          has_google: boolean;
+          image_url: string;
+          source_status: string;
+          synced_at: string;
+          variant_count: number;
+        }[];
+      };
+      list_unmatched_skus: {
+        Args: { p_offset?: number; p_reason?: string; p_store_id?: string };
+        Returns: {
+          image_url: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          product_id: string;
+          product_name: string;
+          source_status: string | null;
+          store_id: string;
+          store_name: string;
+          total_variants: number;
+          variants: Json;
         }[];
       };
       list_seller_accounts: {
         Args: Record<PropertyKey, never>;
         Returns: {
-          display_name: string | null;
-          email: string | null;
+          display_name: string;
+          email: string;
           id: string;
         }[];
       };
@@ -559,14 +1154,44 @@ export type Database = {
           display_name: string;
           external_shop_id: string;
           platform: Database['public']['Enums']['marketplace_platform'];
-          seller_id: string | null;
+          seller_id: string;
           store_id: string;
         }[];
       };
-      pack_order: {
-        Args: { p_order_id: string };
+      list_wms_users: {
+        Args: { p_offset?: number };
+        Returns: {
+          display_name: string;
+          email: string;
+          has_email: boolean;
+          has_google: boolean;
+          has_password: boolean;
+          id: string;
+          role: Database['public']['Enums']['profile_role'];
+        }[];
+      };
+      mark_label_printed: {
+        Args: { p_order_id: string; p_package_id: string };
         Returns: undefined;
       };
+      mark_notifications_read: {
+        Args: { p_through: string };
+        Returns: undefined;
+      };
+      order_pull_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          finished_at: string;
+          found_orders: number;
+          last_error: string;
+          requested_at: string;
+          status: string;
+          store_id: string;
+          window_from: string;
+          window_to: string;
+        }[];
+      };
+      pack_order: { Args: { p_order_id: string }; Returns: undefined };
       record_production: {
         Args: { p_action: string; p_quantity: number; p_sku: string };
         Returns: undefined;
@@ -578,13 +1203,24 @@ export type Database = {
           p_quantity: number;
           p_sku: string;
         };
-        Returns: { movement_id: string; stock_on_hand: number }[];
+        Returns: {
+          movement_id: string;
+          stock_on_hand: number;
+        }[];
       };
-      set_store_seller: {
-        Args: { p_seller_id?: string; p_store_id: string };
+      remove_push_subscription: {
+        Args: { p_endpoint: string };
         Returns: undefined;
       };
-      unpack_order: {
+      request_catalog_sync: {
+        Args: { p_product_ids?: string[]; p_store_id: string };
+        Returns: number;
+      };
+      request_order_pull: {
+        Args: { p_days: number; p_store_id: string };
+        Returns: boolean;
+      };
+      request_order_refresh: {
         Args: { p_order_id: string };
         Returns: undefined;
       };
@@ -596,10 +1232,22 @@ export type Database = {
         };
         Returns: boolean;
       };
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
+        Returns: undefined;
+      };
+      set_product_components: {
+        Args: { p_bundle_sku: string; p_components: Json };
+        Returns: undefined;
+      };
+      set_store_seller: {
+        Args: { p_seller_id?: string; p_store_id: string };
+        Returns: undefined;
+      };
       set_wms_user_role: {
         Args: {
-          p_user_id: string;
           p_role: Database['public']['Enums']['profile_role'];
+          p_user_id: string;
         };
         Returns: undefined;
       };
@@ -610,12 +1258,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      unpack_order: { Args: { p_order_id: string }; Returns: undefined };
     };
     Enums: {
       marketplace_platform: 'shopee' | 'tiktok';
+      order_notification_kind: 'new_order' | 'cancelled';
+      production_stage: 'cut' | 'sewing' | 'finishing';
       profile_role:
         'warehouse_admin' | 'owner' | 'guest' | 'super_admin' | 'seller';
-      production_stage: 'cut' | 'sewing' | 'finishing';
       stock_movement_kind:
         'receipt' | 'issue' | 'count' | 'pack' | 'unpack' | 'finish';
     };
@@ -746,6 +1396,8 @@ export const Constants = {
   public: {
     Enums: {
       marketplace_platform: ['shopee', 'tiktok'],
+      order_notification_kind: ['new_order', 'cancelled'],
+      production_stage: ['cut', 'sewing', 'finishing'],
       profile_role: [
         'warehouse_admin',
         'owner',
@@ -753,7 +1405,6 @@ export const Constants = {
         'super_admin',
         'seller',
       ],
-      production_stage: ['cut', 'sewing', 'finishing'],
       stock_movement_kind: [
         'receipt',
         'issue',
