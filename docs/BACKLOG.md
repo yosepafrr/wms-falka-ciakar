@@ -50,6 +50,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-042](#wms-042--terima-barang-retur)                      | Terima barang retur                      | Dalam pengerjaan                                                 | WMS-019, WMS-026, WMS-041                 |
 | [WMS-043](#wms-043--penanda-pembeli-minta-batal)              | Penanda pembeli minta batal              | Dalam pengerjaan                                                 | WMS-034, WMS-040                          |
 | [WMS-044](#wms-044--pesanan-manual)                           | Pesanan manual                           | Dalam pengerjaan                                                 | WMS-018, WMS-019, WMS-021                 |
+| [WMS-045](#wms-045--pesanan-batal-otomatis-di-dasbor)         | Pesanan batal otomatis di Dasbor         | Dalam pengerjaan                                                 | WMS-024, WMS-040, ADR-033                 |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -553,7 +554,7 @@ PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**
 - [x] Migrasi `20261223330000_user_names.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
 - [x] Rifal menyetujui pemasangan isi beranda dan batas 48 jam pada 23 Desember 2026.
 - [x] Migrasi `20261223320000_hanca_home.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
-- [x] Waktu pembatalan otomatis TikTok Shop (`cancel_order_sla_time`) tampil di beranda PIC Hanca, beranda PIC Finishing, dan detail pesanan. Shopee hanya mengirim batas kirim menurut dokumentasi `v2.order.get_order_detail`, jadi waktunya tidak ditampilkan dan tidak diperkirakan. Urutan dan batas 48 jam di Target hari ini tetap memakai batas kirim.
+- [x] Waktu pembatalan otomatis TikTok Shop (`cancel_order_sla_time`) tampil di beranda PIC Hanca, beranda PIC Finishing, dan detail pesanan. Shopee hanya mengirim batas kirim menurut dokumentasi `v2.order.get_order_detail`, jadi waktunya tidak ditampilkan di sini. Perkiraan tanggalnya hanya ada di Dasbor (WMS-045). Urutan dan batas 48 jam di Target hari ini tetap memakai batas kirim.
 - [x] Pada 24 Desember 2026, seluruh tes SQL dan tes fungsi dengan jawaban tiruan lulus. Tampilan diperiksa di 360 × 800 (Hanca), 768 × 1024 (Finishing), dan 1024 × 768 (detail pesanan).
 - [x] Migrasi `20261224120000_order_cancel_by.sql` dan `marketplace-worker` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
 - [ ] Cocokkan waktu pembatalan otomatis dengan Seller Center memakai pesanan sandbox TikTok Shop. Definisi kolomnya baru dibaca dari salinan dokumentasi API.
@@ -632,3 +633,16 @@ Seller mencatat pesanan di luar Shopee dan TikTok Shop, lalu gudang mengerjakann
 - [ ] Coba di Development dengan akun Seller dan Admin Gudang, termasuk notifikasi perangkat.
 - [ ] Konfirmasi Rifal atas rincian penerapan di ADR-032.
 - [ ] Tinjauan Yoseo untuk skema dan ADR-032.
+
+### WMS-045 — Pesanan batal otomatis di Dasbor
+
+Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika tidak dikirim (diminta Rifal, 24 Desember 2026). Aturan tanggalnya ada di [ADR-033](DECISIONS.md#adr-033--tanggal-batal-otomatis).
+
+- [x] Jumlah **Terancam batal hari ini** dan **Terancam batal besok** tampil paling atas di Dasbor dan membuka Daftar Pesanan yang sudah disaring.
+- [x] Tulisannya memakai "Terancam batal" dan menyebut pesanannya belum batal, supaya karyawan tidak mengira pesanan sudah dibatalkan (masukan Rifal).
+- [x] Lima pesanan paling mendesak tampil beserta toko dan tahapnya. Pesanan TikTok Shop menampilkan sisa waktu, dan pesanan Shopee ditandai sebagai perkiraan.
+- [x] Pesanan yang sudah dikirim atau batal tidak dihitung. Seller tidak menerima datanya.
+- [x] Pada 24 Desember 2026, `supabase/tests/auto-cancel.sql` dan seluruh tes SQL lain lulus di stack lokal. Dasbor diperiksa di browser pada 360 × 800 dan 768 × 1024 (gelap) serta 1024 × 768 (terang), termasuk saat kosong. Daftar yang terbuka diperiksa pada 1024 × 768.
+- [ ] Terapkan migrasi `20261224160000_auto_cancel_alert.sql` di Development.
+- [ ] Cocokkan tanggal Shopee dan waktu TikTok Shop dengan Seller Center, termasuk pesanan yang batas kirimnya berdekatan dengan hari Minggu atau libur.
+- [ ] Tinjauan Yoseo.

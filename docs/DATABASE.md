@@ -86,7 +86,7 @@ Sesuai ADR-029, `team_members` menyimpan nama penjahit dan tukang potong. `sewer
 
 `set_wms_user_name(p_user_id, p_name)` mengisi `profiles.display_name`, hanya untuk Super Admin. Nama kosong menghapusnya. Tes: `supabase/tests/user-names.sql`.
 
-`orders.cancel_by` menyimpan waktu pembatalan otomatis dari `cancel_order_sla_time` TikTok Shop. Kolom ini kosong untuk Shopee dan untuk pesanan yang belum disinkronkan ulang sejak kolomnya ada.
+`orders.cancel_by` menyimpan waktu pembatalan otomatis dari `cancel_order_sla_time` TikTok Shop. Kolom ini kosong untuk Shopee dan untuk pesanan yang belum disinkronkan ulang sejak kolomnya ada. `wms_private.auto_cancel_date()` menghitung tanggal batal otomatis kedua marketplace sesuai [ADR-033](DECISIONS.md#adr-033--tanggal-batal-otomatis). Hasilnya dipakai `autoCancel` di `get_dashboard_summary` dan saringan `cancel_today` serta `cancel_tomorrow` di Daftar Pesanan.
 
 `orders.cancel_requested` bernilai benar selama pembeli TikTok Shop meminta pembatalan dan seller belum memutuskan (`is_buyer_request_cancel`). `wms_private.cancel_requested` hanya menampilkannya untuk pesanan yang masih perlu dikirim. Nilai ini tidak mengubah status pesanan, stok, atau produksi. Permintaan batal di Shopee sudah berupa status `IN_CANCEL`.
 

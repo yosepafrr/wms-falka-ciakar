@@ -92,6 +92,7 @@ function DeadlineRow({
           {row.cancel_by && (
             <span className="block text-xs font-medium text-danger-foreground">
               Batal otomatis {stockDate.format(new Date(row.cancel_by))} WIB
+              jika belum dikirim
             </span>
           )}
         </span>

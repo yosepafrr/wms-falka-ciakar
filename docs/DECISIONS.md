@@ -307,6 +307,25 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
   - WMS belum menyimpan harga, ongkir, kurir, atau nomor resi pesanan manual, dan belum mencetak label alamat.
 - Contoh: rak berisi 9 jas. Seller memesan 2 jas, jadi barangnya langsung siap dan seller memilih cara penyerahan. Pesanan 3 kemeja tanpa stok masuk antrian potong, dan pilihan itu baru muncul setelah kemejanya ada di rak.
 
+### ADR-033 — Tanggal batal otomatis
+
+- Tanggal: 2026-12-24.
+- Status: Disetujui oleh Rifal. Menunggu tinjauan Yoseo.
+- Konteks: gudang perlu tahu pesanan mana yang dibatalkan marketplace hari ini jika tidak dikirim. TikTok Shop mengirim waktunya, sedangkan Shopee hanya mengirim batas kirim.
+- Keputusan:
+  - TikTok Shop memakai `cancel_order_sla_time`. Jika kosong, WMS tidak memperkirakan.
+  - Shopee dihitung dari tanggal batas kirim menurut [artikel Shopee tentang pembatalan otomatis](https://seller.shopee.co.id/edu/article/1092/Menghindari-Pembatalan-Pesanan-Secara-Otomatis) (versi 17 Maret 2026):
+
+| Status Shopee                     | Layanan                     | Batal otomatis             |
+| --------------------------------- | --------------------------- | -------------------------- |
+| Belum diatur (`READY_TO_SHIP`)    | Semua                       | 1 hari setelah batas kirim |
+| Sudah diatur, belum diambil kurir | Next Day, Same Day, Instant | 2 hari setelah batas kirim |
+| Sudah diatur, belum diambil kurir | Reguler, Hemat, Kargo, lain | 3 hari setelah batas kirim |
+
+- Rincian penerapan: tanggal Shopee dihitung per hari kalender, karena artikelnya tidak menjelaskan hari Minggu dan libur untuk masa ini. Peringatannya bisa muncul lebih awal dari pembatalan sebenarnya. Pesanan yang masih aktif setelah tanggalnya lewat tetap tampil sebagai **Terancam batal hari ini**.
+- Dampak: hanya peringatan. Status, stok, dan produksi baru berubah setelah marketplace membatalkan pesanan.
+- Contoh: batas kirim Senin pukul 23.59. Pesanan Shopee yang belum diatur batal Selasa. Pesanan Reguler yang sudah diatur batal Kamis, jadi tampil **Terancam batal besok** pada hari Rabu. Pesanan TikTok Shop dengan batas batal Rabu pukul 23.59 tampil **Terancam batal hari ini** pada hari Rabu beserta sisa waktunya.
+
 ## Format entri baru
 
 ```markdown

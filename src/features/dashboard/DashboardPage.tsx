@@ -22,11 +22,13 @@ import {
 } from '@/features/orders/order-format';
 import { StageTrack } from '@/features/orders/StageTrack';
 import { cn } from '@/lib/utils';
+import { AutoCancelPanel } from './AutoCancelPanel';
 import { getDashboardSummary } from './dashboard-summary';
 import { OrdersChart } from './OrdersChart';
 
 const attentionItems: {
-  kind: Attention;
+  // Batal otomatis punya bagian sendiri di atas.
+  kind: Exclude<Attention, 'cancel_today' | 'cancel_tomorrow'>;
   Icon: typeof Printer;
   tone: string;
 }[] = [
@@ -130,6 +132,12 @@ export function DashboardPage() {
 
       {data && (
         <>
+          {data.autoCancel && (
+            <AutoCancelPanel
+              data={data.autoCancel}
+              now={summary.dataUpdatedAt}
+            />
+          )}
           <section aria-labelledby="attention-heading" className="space-y-3">
             <h2 id="attention-heading" className="text-base font-semibold">
               Perlu perhatian

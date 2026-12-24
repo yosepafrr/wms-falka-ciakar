@@ -128,6 +128,8 @@ export type Processed = 'all' | (typeof stages)[number]['value'];
 /** Saringan pesanan yang perlu perhatian, sama dengan `p_attention` di database. */
 export const attentionLabels = {
   cancel_request: 'Pembeli minta batal',
+  cancel_today: 'Terancam batal hari ini',
+  cancel_tomorrow: 'Terancam batal besok',
   overdue: 'Lewat batas kirim',
   today: 'Batas kirim hari ini',
   unprinted: 'Label belum dicetak',

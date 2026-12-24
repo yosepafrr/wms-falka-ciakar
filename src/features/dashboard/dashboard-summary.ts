@@ -11,7 +11,27 @@ const dailySchema = z.object({
 });
 export type DailyOrders = z.infer<typeof dailySchema>;
 
+const autoCancelSchema = z.object({
+  today: count,
+  tomorrow: count,
+  orders: z.array(
+    z.object({
+      id: z.uuid(),
+      externalOrderId: z.string(),
+      platform: z.string(),
+      storeName: z.string(),
+      group: z.string(),
+      today: z.boolean(),
+      // Hanya TikTok Shop yang mengirim waktunya.
+      cancelBy: z.string().nullable(),
+    }),
+  ),
+});
+export type AutoCancel = z.infer<typeof autoCancelSchema>;
+
 const summarySchema = z.object({
+  // Kosong selama migrasi batal otomatis belum diterapkan.
+  autoCancel: autoCancelSchema.optional(),
   stages: z.object({ ready: count, arranged: count, packed: count }),
   attention: z.object({
     // Kosong selama migrasi penanda pembatalan belum diterapkan.
