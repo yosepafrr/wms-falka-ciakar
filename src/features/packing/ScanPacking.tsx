@@ -100,6 +100,8 @@ export function ScanPacking() {
   const [checked, setChecked] = useState<Record<string, number>>({});
   const invalidate = useInvalidatePacking();
 
+  // Pesanan yang batal di paket yang sama tidak ikut disatukan.
+  const active = open?.orders.filter((o) => o.state !== 'cancelled') ?? [];
   const waiting = open?.orders.filter((o) => o.state === 'waiting') ?? [];
   const lines = waiting.flatMap((order) =>
     order.items.map((item) => ({
@@ -300,9 +302,9 @@ export function ScanPacking() {
               <X aria-hidden />
             </Button>
           </div>
-          {open.orders.length > 1 && (
+          {active.length > 1 && (
             <p className="rounded-md bg-warning px-3 py-2 text-sm font-semibold text-warning-foreground">
-              Satukan {open.orders.length} pesanan ini dalam satu paket.
+              Satukan {active.length} pesanan ini dalam satu paket.
             </p>
           )}
           {open.orders.map((order) => (

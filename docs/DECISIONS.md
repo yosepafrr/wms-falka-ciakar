@@ -222,6 +222,8 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
   - Pesanan hanya bisa didahulukan jika sesudahnya langsung siap dipacking. WMS menampilkan pesanan asal, barang yang masih kurang, tahap produksinya, dan batas kirimnya. Admin yang menilai apakah pesanan itu masih bisa dikirim tepat waktu.
   - Kedua pesanan bertukar giliran untuk barang yang dipindahkan saja. Giliran pesanan lain tidak berubah.
   - Prioritas dapat dibatalkan sebelum dipacking. Prioritas juga lepas jika pesanannya batal.
+  - Paket gabungan (Rifal, 24 Desember 2026): hanya ada di TikTok Shop, dan aturan TikTok Shop masih baru sehingga dapat berubah. WMS tidak menggabungkan pesanan karena pembeli atau alamatnya sama. Dasarnya hanya ID paket dari TikTok Shop. Pembatalan satu pesanan tidak membatalkan pesanan lain, karena pembeli bisa salah klik dan memesan dua kali.
+  - Rincian penerapan paket gabungan, disetujui Rifal pada 24 Desember 2026: pesanan satu paket yang belum lengkap hanya didahulukan bersama setelah admin memastikan itu bukan pesanan ganda. Server menolak tanpa konfirmasi. Stok pindah hanya jika cukup untuk seluruh paket dan tidak ada barang seller yang masih ditunggu. Pembatalan prioritas dari salah satu pesanan berlaku untuk semuanya, kecuali yang sudah dipacking. Jika satu pesanan batal di marketplace, hanya gilirannya yang lepas.
   - Seller pesanan asal melihat barang dan alasannya di portal seller, tanpa nomor pesanan atau nama toko lain. Riwayat lengkap ada di detail pesanan untuk gudang.
 - Contoh: rak berisi 1 jas dan 1 rompi. Pesanan 3 in 1 kurang celana, dan pesanan jas datang kemudian. Setelah pesanan jas didahulukan, pesanan jas siap dipacking dan pesanan 3 in 1 menunggu 1 jas dan 1 celana.
 

@@ -462,7 +462,11 @@ Admin dapat memakai stok pesanan lama yang belum lengkap untuk pesanan yang bisa
 - [x] Pada 23 Desember 2026, `supabase/tests/order-priority.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan akun Admin Gudang dan Seller contoh lulus di 360 × 800. Formulirnya juga diperiksa di 768 × 1024.
 - [x] Migrasi `20261223260000_order_priority.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi dan tabel sudah diperiksa.
 - [ ] Coba dengan pesanan sandbox.
-- [ ] Pesanan yang digabung satu paket belum bisa didahulukan sekaligus jika keduanya belum lengkap.
+- [x] Pesanan satu paket TikTok Shop yang sama-sama belum lengkap dapat didahulukan sekaligus setelah admin memastikan itu bukan pesanan ganda. Jika stoknya tidak cukup untuk seluruh paket, tidak ada stok yang dipindahkan. Prioritasnya dibatalkan bersama.
+- [x] Pesanan dengan isi, waktu, dan toko yang sama tidak digabung jika ID paketnya berbeda. Pembatalan satu pesanan tidak mengubah pesanan lain, termasuk di paket gabungan, dan panel scan tidak lagi meminta pesanan batal ikut disatukan.
+- [x] Pada 24 Desember 2026, `supabase/tests/order-priority-combined.sql`, `supabase/tests/duplicate-order-cancel.sql`, dan seluruh tes SQL lain lulus di stack lokal. Formulirnya diperiksa di 360 × 800 dan 768 × 1024. Simpan, pembatalan salah satu pesanan, dan scan paketnya dicoba di 1024 × 768.
+- [x] Rifal mengonfirmasi aturan paket gabungan di ADR-028 pada 24 Desember 2026.
+- [ ] Terapkan migrasi `20261224110000_combined_order_priority.sql` di Development, lalu coba dengan pesanan sandbox yang digabung, termasuk membatalkan salah satunya. Periksa juga apakah TikTok Shop mengganti ID paketnya.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-035 — Daftar ambil dan daftar potong A4

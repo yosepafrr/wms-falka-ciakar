@@ -21,6 +21,8 @@ export const priorityNotesSchema = z.array(
         items: itemsSchema,
       }),
     ),
+    /** Pesanan satu paket yang didahulukan bersama. Kosong selama migrasinya belum diterapkan. */
+    packageOrders: z.array(z.string()).default([]),
   }),
 );
 export type PriorityNote = z.infer<typeof priorityNotesSchema>[number];
@@ -29,6 +31,8 @@ export const priorityPreviewSchema = z.object({
   blocker: z
     .enum(['not_waiting', 'ready', 'seller_goods', 'combined', 'no_stock'])
     .nullable(),
+  /** Pesanan lain di paket marketplace yang sama dan perlu dikonfirmasi admin. Kosong selama migrasinya belum diterapkan. */
+  packageOrders: z.array(z.string()).default([]),
   sources: z.array(
     z.object({
       orderId: z.string(),
@@ -56,9 +60,9 @@ export const priorityBlockers = {
   seller_goods:
     'Barang dari seller belum diterima. Tandai diterima dulu, lalu coba lagi.',
   combined:
-    'Pesanan lain di paket yang sama belum lengkap, jadi paket ini tetap belum bisa dikirim.',
+    'Pesanan lain di paket yang sama masih menunggu barang seller. Tandai diterima dulu, lalu coba lagi.',
   no_stock:
-    'Tidak ada stok yang bisa dipakai. Barangnya tidak ada di rak, atau disimpan untuk pesanan yang sudah siap dipacking.',
+    'Stok yang bisa dipakai tidak cukup untuk melengkapi pesanan ini beserta pesanan lain di paket yang sama. Barangnya tidak ada di rak, atau disimpan untuk pesanan yang sudah siap dipacking.',
 } as const;
 
 export const priorityReasonSchema = z
@@ -72,6 +76,8 @@ export function priorityError(message: string) {
     message.includes(`Priority blocked: ${code}`),
   );
   if (blocker) return blocker[1];
+  if (message.includes('Package confirmation'))
+    return 'Isi paketnya berubah. Periksa pesanan satu paket, lalu konfirmasi lagi.';
   if (message.includes('already packed'))
     return 'Pesanan sudah dipacking. Batalkan packing lebih dulu.';
   if (message.includes('not found'))

@@ -34,9 +34,10 @@ export function PriorityNotes({
     onSettled: invalidate,
   });
   if (notes.length === 0) return null;
-  const active = notes.some(
+  const active = notes.filter(
     (note) => note.direction === 'taken' && !note.cancelledAt,
   );
+  const together = active.some((note) => note.packageOrders.length > 0);
 
   return (
     <div className="space-y-3">
@@ -71,6 +72,12 @@ export function PriorityNotes({
                 </li>
               ))}
             </ul>
+            {note.packageOrders.length > 0 && (
+              <p>
+                Didahulukan bersama pesanan satu paket:{' '}
+                {note.packageOrders.join(', ')}
+              </p>
+            )}
             <p>Alasan: {note.reason}</p>
             <p className="text-xs">
               {note.byName ?? 'Pengguna WMS'} ·{' '}
@@ -79,7 +86,7 @@ export function PriorityNotes({
           </li>
         ))}
       </ul>
-      {orderId && active && (
+      {orderId && active.length > 0 && (
         <Button
           type="button"
           variant="outline"
@@ -88,7 +95,11 @@ export function PriorityNotes({
           onClick={() => cancel.mutate(orderId)}
         >
           <Undo2 aria-hidden />
-          {cancel.isPending ? 'Membatalkan…' : 'Batalkan prioritas'}
+          {cancel.isPending
+            ? 'Membatalkan…'
+            : together
+              ? 'Batalkan prioritas satu paket'
+              : 'Batalkan prioritas'}
         </Button>
       )}
     </div>

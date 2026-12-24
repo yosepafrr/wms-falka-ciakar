@@ -1037,7 +1037,11 @@ export type Database = {
       get_priority_preview: { Args: { p_order_id: string }; Returns: Json };
       get_order_priorities: { Args: { p_order_id: string }; Returns: Json };
       prioritize_order: {
-        Args: { p_order_id: string; p_reason: string };
+        Args: {
+          p_order_id: string;
+          p_reason: string;
+          p_with_package?: boolean;
+        };
         Returns: undefined;
       };
       cancel_order_priority: {

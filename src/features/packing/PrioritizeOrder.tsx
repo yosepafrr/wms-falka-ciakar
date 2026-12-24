@@ -27,6 +27,7 @@ function PrioritizeForm({
 }) {
   const reasonId = useId();
   const [reason, setReason] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
   const [validation, setValidation] = useState<string>();
   const invalidate = useInvalidatePacking();
   const preview = useQuery({
@@ -44,12 +45,14 @@ function PrioritizeForm({
       const { error } = await getSupabaseClient().rpc('prioritize_order', {
         p_order_id: orderId,
         p_reason: note,
+        // Tanpa pesanan satu paket, parameternya tidak dikirim.
+        ...(preview.data?.packageOrders.length ? { p_with_package: true } : {}),
       });
       if (error) throw new Error(priorityError(error.message));
     },
     async onSuccess() {
       toast.success(
-        `Pesanan ${externalOrderId} didahulukan dan siap dipacking.`,
+        `Pesanan ${[externalOrderId, ...(preview.data?.packageOrders ?? [])].join(', ')} didahulukan dan siap dipacking.`,
       );
       onClose();
       await invalidate();
@@ -59,6 +62,10 @@ function PrioritizeForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (preview.data?.packageOrders.length && !confirmed) {
+      setValidation('Konfirmasi pesanan satu paket lebih dulu.');
+      return;
+    }
     const note = priorityReasonSchema.safeParse(reason);
     setValidation(note.error?.issues[0]?.message);
     if (note.success) save.mutate(note.data);
@@ -100,7 +107,7 @@ function PrioritizeForm({
       </div>
     );
 
-  const { blocker, sources } = preview.data;
+  const { blocker, packageOrders, sources } = preview.data;
   if (blocker)
     return (
       <div className="w-full space-y-3 rounded-xl border p-4">
@@ -120,6 +127,27 @@ function PrioritizeForm({
       aria-label={`Dahulukan pesanan ${externalOrderId}`}
       className="w-full space-y-4 rounded-xl border p-4"
     >
+      {packageOrders.length > 0 && (
+        <div className="space-y-2 text-sm wrap-anywhere">
+          <p>
+            TikTok Shop menaruh pesanan ini satu paket dengan pesanan{' '}
+            <b>{packageOrders.join(', ')}</b>, yang juga belum lengkap. Pastikan
+            itu bukan pesanan ganda karena pembeli salah klik.
+          </p>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0 accent-primary"
+              checked={confirmed}
+              onChange={(event) => {
+                setConfirmed(event.target.checked);
+                setValidation(undefined);
+              }}
+            />
+            Sudah dipastikan, dahulukan semuanya
+          </label>
+        </div>
+      )}
       <div className="space-y-2">
         <p className="font-semibold">Stok diambil dari pesanan ini</p>
         <ul className="space-y-2">
@@ -172,7 +200,9 @@ function PrioritizeForm({
           value={reason}
           maxLength={500}
           aria-describedby={`${reasonId}-hint`}
-          aria-invalid={Boolean(validation)}
+          aria-invalid={
+            Boolean(validation) && (confirmed || !packageOrders.length)
+          }
           placeholder="Misalnya: batas kirim hari ini, celana pesanan lama baru siap besok"
           onChange={(event) => setReason(event.target.value)}
         />
