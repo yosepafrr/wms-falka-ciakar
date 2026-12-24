@@ -19,7 +19,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-009](#wms-009--koreksi-produk-pesanan-oleh-owner)        | Koreksi produk pesanan oleh owner        | Dalam pengerjaan                                                 | WMS-002 dan aturan koreksi                |
 | [WMS-010](#wms-010--catatan-pembeli-di-detail-pesanan)        | Catatan pembeli di detail pesanan        | Dalam pengerjaan                                                 | Field dan izin API per platform           |
 | [WMS-011](#wms-011--pengurutan-daftar-pesanan)                | Pengurutan daftar pesanan                | Dalam pengerjaan                                                 | Daftar pesanan dan pagination             |
-| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Dalam pengerjaan                                                 | Pesanan di Supabase dan aturan akses      |
+| [WMS-013](#wms-013--pembaruan-data-realtime)                  | Pembaruan data realtime                  | Selesai                                                          | Pesanan di Supabase dan aturan akses      |
 | [WMS-014](#wms-014--sinkronisasi-katalog-marketplace)         | Sinkronisasi katalog marketplace         | Dalam pengerjaan                                                 | Otorisasi toko dan Supabase Cron          |
 | [WMS-015](#wms-015--tarik-pesanan-manual)                     | Tarik pesanan manual                     | Dalam pengerjaan                                                 | Otorisasi toko dan worker pesanan         |
 | [WMS-016](#wms-016--pesanan-masuk-mulai-dari-perlu-dikirim)   | Pesanan masuk mulai dari Perlu Dikirim   | Dalam pengerjaan                                                 | WMS-017                                   |
@@ -211,7 +211,8 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 Perbarui data yang sedang dibuka melalui React ketika sinkronisasi backend menghasilkan pesanan baru atau perubahan pada pesanan yang ada. Gunakan mekanisme realtime Supabase dan pembaruan cache TanStack Query setelah pola akses dan kebutuhan event diperiksa.
 
 - [x] Pesanan baru, perubahan status, dan pembatalan tampil pada halaman yang terbuka tanpa muat ulang manual.
-- [ ] Selaraskan data setelah koneksi pulih, pertahankan filter atau posisi yang relevan, dan cegah duplikat ketika event datang berulang atau berbarengan dengan fetch awal.
+- [x] Selaraskan data setelah koneksi pulih, pertahankan filter atau posisi yang relevan, dan cegah duplikat ketika event datang berulang atau berbarengan dengan fetch awal.
+- [x] Pada 24 Desember 2026, koneksi Daftar Pesanan ke stack lokal diputus 20 detik di browser. Selama putus, dua pesanan dibatalkan dan satu pesanan masuk, lalu event beruntun dikirim saat koneksi pulih. Daftar benar kurang dari satu detik setelah pulih dan jumlahnya menyusul dalam 9 detik. Pencarian, halaman 2, dan posisi gulir bertahan tanpa pesanan ganda.
 - [x] Siaran Supabase Realtime hanya menjadi pemicu. Data dibaca ulang dari RPC, dan polling lama tetap menjadi cadangan. Di stack lokal, pesanan baru dan toast tampil kurang dari satu detik setelah tersimpan.
 - [x] Hak akses tetap berlaku saat menerima pembaruan. Pada 22 Desember 2026, di stack lokal, Admin Gudang menerima perubahan `orders`, akun Seller tidak menerima siaran, dan pengguna anonim ditolak. Data bisnis tetap di luar cache service worker sesuai [arsitektur](ARCHITECTURE.md).
 - [x] Pada 22 Desember 2026, 11 pesanan sandbox (2 Shopee, 9 TikTok Shop) ditarik ulang di Development tanpa galat. Perubahan tampil di Daftar Pesanan kurang dari satu detik setelah tersimpan.
