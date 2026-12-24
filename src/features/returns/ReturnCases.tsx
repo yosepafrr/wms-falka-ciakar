@@ -12,6 +12,7 @@ import {
   claimedItems,
   claimReason,
   readReturnCases,
+  readSellerReturnCases,
   returnError,
   useInvalidateReturns,
   type CaseBucket,
@@ -28,7 +29,7 @@ const emptyTexts: Record<CaseBucket, string> = {
   closed: 'Belum ada kasus yang ditutup.',
 };
 
-function problemText(entry: ReturnCase, now: number) {
+function problemText(entry: ReturnCase, now: number, forSeller: boolean) {
   const days = entry.shipped_at
     ? Math.floor((now - Date.parse(entry.shipped_at)) / dayLength)
     : 0;
@@ -50,8 +51,9 @@ function problemText(entry: ReturnCase, now: number) {
     case 'not_scanned':
       return {
         title: 'Tercatat sampai, tetapi belum diterima',
-        advice:
-          'Cari paketnya di gudang. Kalau tidak ada, minta bukti serah terima ke kurir, lalu laporkan di Seller Center.',
+        advice: forSeller
+          ? 'Gudang belum menerima paketnya. Tanyakan ke gudang. Kalau tidak ada, minta bukti serah terima ke kurir, lalu laporkan di Seller Center.'
+          : 'Cari paketnya di gudang. Kalau tidak ada, minta bukti serah terima ke kurir, lalu laporkan di Seller Center.',
       };
     case 'deadline':
       return {
@@ -64,7 +66,9 @@ function problemText(entry: ReturnCase, now: number) {
         title: `${stockNumber.format(days)} hari belum kembali`,
         advice:
           entry.stage === 'sent_back'
-            ? 'Kalau paketnya masih di gudang, batalkan packing-nya di Antrian Packing. Kalau sudah dikirim, tanyakan ke kurir.'
+            ? forSeller
+              ? 'Tanyakan ke gudang apakah paketnya sudah dikirim. Kalau sudah, tanyakan posisinya ke kurir.'
+              : 'Kalau paketnya masih di gudang, batalkan packing-nya di Antrian Packing. Kalau sudah dikirim, tanyakan ke kurir.'
             : 'Tanyakan posisinya ke kurir, lalu laporkan di Seller Center kalau paketnya tidak ditemukan.',
       };
     default:
@@ -194,8 +198,16 @@ function ReopenCase({ entry }: { entry: ReturnCase }) {
   );
 }
 
-function CaseRow({ entry, now }: { entry: ReturnCase; now: number }) {
-  const problem = entry.closed_at ? null : problemText(entry, now);
+function CaseRow({
+  entry,
+  now,
+  forSeller,
+}: {
+  entry: ReturnCase;
+  now: number;
+  forSeller: boolean;
+}) {
+  const problem = entry.closed_at ? null : problemText(entry, now, forSeller);
   return (
     <li className="flex flex-wrap items-start gap-3 p-4">
       <div className="min-w-56 flex-1 space-y-2 wrap-anywhere">
@@ -248,7 +260,7 @@ function CaseRow({ entry, now }: { entry: ReturnCase; now: number }) {
           </p>
         )}
       </div>
-      {entry.closed_at ? (
+      {forSeller ? null : entry.closed_at ? (
         <ReopenCase entry={entry} />
       ) : (
         entry.stage !== 'request' && <CloseCase entry={entry} />
@@ -258,10 +270,21 @@ function CaseRow({ entry, now }: { entry: ReturnCase; now: number }) {
 }
 
 /** Peringatan bila datanya tidak lengkap, agar daftar kosong tidak menyesatkan. */
-export function ReturnSyncNotice() {
+export function ReturnSyncNotice({ forSeller }: { forSeller: boolean }) {
   const status = useQuery({
-    queryKey: ['return-cases', 'sync'],
+    queryKey: ['return-cases', 'sync', forSeller],
     async queryFn({ signal }) {
+      if (forSeller) {
+        const { data, error } = await getSupabaseClient()
+          .rpc('get_seller_return_sync_status')
+          .abortSignal(signal);
+        if (error) throw new Error('Could not read the return sync status.');
+        // Rincian galatnya hanya untuk gudang.
+        return data.map(({ failed, ...store }) => ({
+          ...store,
+          last_error: failed ? 'failed' : null,
+        }));
+      }
       const { data, error } = await getSupabaseClient()
         .rpc('get_return_sync_status')
         .abortSignal(signal);
@@ -307,11 +330,22 @@ export function ReturnSyncNotice() {
   );
 }
 
-export function ReturnCases({ bucket }: { bucket: CaseBucket }) {
+export function ReturnCases({
+  bucket,
+  forSeller,
+}: {
+  bucket: CaseBucket;
+  forSeller: boolean;
+}) {
   const [page, setPage] = useState(0);
   const cases = useQuery({
-    queryKey: ['return-cases', 'list', bucket, page],
-    queryFn: ({ signal }) => readReturnCases(bucket, page * pageSize, signal),
+    queryKey: ['return-cases', 'list', forSeller, bucket, page],
+    queryFn: ({ signal }) =>
+      (forSeller ? readSellerReturnCases : readReturnCases)(
+        bucket,
+        page * pageSize,
+        signal,
+      ),
     refetchInterval: 60_000,
   });
   const rows = cases.data?.slice(0, pageSize) ?? [];
@@ -351,6 +385,7 @@ export function ReturnCases({ bucket }: { bucket: CaseBucket }) {
               key={entry.marketplace_return_id ?? entry.order_id}
               entry={entry}
               now={cases.dataUpdatedAt}
+              forSeller={forSeller}
             />
           ))}
         </ul>

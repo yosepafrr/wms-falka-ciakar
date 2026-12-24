@@ -77,13 +77,18 @@ function CancelReturn({ entry }: { entry: ReturnEntry }) {
   );
 }
 
-/** `withOrder` menampilkan nomor pesanan dan tombol batal, untuk halaman Retur. */
+/**
+ * `withOrder` menampilkan nomor pesanan dan tombol batal, untuk halaman Retur.
+ * `forSeller` menyembunyikan tombol batal di portal seller.
+ */
 export function ReturnList({
   entries,
   withOrder = false,
+  forSeller = false,
 }: {
   entries: ReturnEntry[];
   withOrder?: boolean;
+  forSeller?: boolean;
 }) {
   return (
     <ul className="divide-y rounded-2xl border bg-card">
@@ -113,7 +118,7 @@ export function ReturnList({
                   {item.bySeller && (
                     <span className="text-muted-foreground">
                       {' '}
-                      (dari seller)
+                      {forSeller ? '(barang Anda)' : '(dari seller)'}
                     </span>
                   )}
                 </p>
@@ -146,7 +151,9 @@ export function ReturnList({
               </p>
             )}
           </div>
-          {withOrder && !entry.cancelled_at && <CancelReturn entry={entry} />}
+          {withOrder && !forSeller && !entry.cancelled_at && (
+            <CancelReturn entry={entry} />
+          )}
         </li>
       ))}
     </ul>

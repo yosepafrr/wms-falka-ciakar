@@ -1462,6 +1462,65 @@ export type Database = {
           store_name: string;
         }[];
       };
+      get_seller_return_cases: {
+        Args: { p_bucket: string; p_offset?: number };
+        Returns: {
+          carrier: string | null;
+          closed_at: string | null;
+          closure_note: string | null;
+          external_order_id: string;
+          external_return_id: string | null;
+          items: Json;
+          logistics_status: string | null;
+          marketplace_return_id: string | null;
+          order_id: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          problem: string | null;
+          reason: string | null;
+          requested_at: string;
+          respond_by: string | null;
+          shipped_at: string | null;
+          short_quantity: number;
+          source_status: string;
+          stage: string;
+          stage_since: string;
+          store_name: string;
+          tracking_number: string | null;
+        }[];
+      };
+      get_seller_return_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          closed: number;
+          missing: number;
+          request: number;
+          transit: number;
+        }[];
+      };
+      get_seller_return_sync_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          enabled: boolean;
+          failed: boolean;
+          last_success_at: string | null;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          store_id: string;
+          store_name: string;
+        }[];
+      };
+      get_seller_received_returns: {
+        Args: { p_offset?: number };
+        Returns: {
+          external_order_id: string;
+          id: string;
+          items: Json;
+          order_id: string;
+          platform: Database['public']['Enums']['marketplace_platform'];
+          reason: string;
+          received_at: string;
+          store_name: string;
+        }[];
+      };
       close_return_case: {
         Args: {
           p_marketplace_return_id: string | null;

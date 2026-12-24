@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Package,
   Scissors,
+  Undo2,
   ShoppingBasket,
   Store,
   Users,
@@ -81,6 +82,12 @@ const sellerNavigation: NavigationItem[] = [
     label: 'Produk Saya',
     shortLabel: 'Produk',
     Icon: Package,
+  },
+  {
+    to: '/seller/returns',
+    label: 'Retur',
+    shortLabel: 'Retur',
+    Icon: Undo2,
   },
 ];
 

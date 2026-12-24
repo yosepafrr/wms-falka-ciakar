@@ -116,6 +116,24 @@ export async function readReturns(
 }
 export type ReturnEntry = Awaited<ReturnType<typeof readReturns>>[number];
 
+/** Penerimaan di toko seller. Nama petugas gudang tidak dikirim ke seller. */
+export async function readSellerReturns(
+  offset: number,
+  signal: AbortSignal,
+): Promise<ReturnEntry[]> {
+  const { data, error } = await getSupabaseClient()
+    .rpc('get_seller_received_returns', { p_offset: offset })
+    .abortSignal(signal);
+  if (error) throw new Error('Could not read the seller returns.');
+  return data.map((entry) => ({
+    ...entry,
+    received_by_name: 'Gudang',
+    cancelled_at: null,
+    cancelled_by_name: null,
+    items: receivedItemsSchema.parse(entry.items),
+  }));
+}
+
 export const caseBuckets = [
   { key: 'missing', label: 'Belum kembali' },
   { key: 'transit', label: 'Di perjalanan' },
@@ -139,6 +157,22 @@ export async function readReturnCases(
   }));
 }
 export type ReturnCase = Awaited<ReturnType<typeof readReturnCases>>[number];
+
+export async function readSellerReturnCases(
+  bucket: CaseBucket,
+  offset: number,
+  signal: AbortSignal,
+): Promise<ReturnCase[]> {
+  const { data, error } = await getSupabaseClient()
+    .rpc('get_seller_return_cases', { p_bucket: bucket, p_offset: offset })
+    .abortSignal(signal);
+  if (error) throw new Error('Could not read the seller return cases.');
+  return data.map((entry) => ({
+    ...entry,
+    closed_by_name: 'gudang',
+    items: claimedItemsSchema.parse(entry.items),
+  }));
+}
 
 // Kode alasan dari Data Definition Shopee. TikTok mengirim teksnya langsung.
 const shopeeReasons: Record<string, string> = {

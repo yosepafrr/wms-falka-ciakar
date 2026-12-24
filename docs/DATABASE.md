@@ -62,6 +62,8 @@ Sesuai ADR-030, `order_returns` mencatat setiap penerimaan dan `order_return_ite
 
 Sesuai ADR-012, `store_sellers` menautkan toko ke akun ber-role `seller`. Hanya Super Admin yang mengubahnya melalui `set_store_seller`. Seller membaca data melalui `get_seller_orders`, `get_seller_summary`, dan `get_seller_stock`, yang hanya memuat pesanan dari toko miliknya serta angka stok tersedia. Pesanan tanpa SKU gudang berstatus `not_warehouse` dan tidak dihitung sebagai menunggu packing. Tes: `supabase/tests/seller-portal.sql`.
 
+Retur dibaca lewat `get_seller_return_counts`, `get_seller_return_cases`, `get_seller_received_returns`, dan `get_seller_return_sync_status`. Kelompok dan batas harinya sama dengan pantauan gudang. Fungsi ini tidak mengembalikan nama petugas, penerimaan yang dibatalkan, atau rincian galat pengambilan data. Tes: `supabase/tests/seller-returns.sql`.
+
 ### Kelompok status pesanan
 
 Sesuai ADR-014, `wms_private.order_status_group(platform, status, packed)` memetakan status asli Shopee dan TikTok Shop ke kelompok Daftar Pesanan. `get_order_list(p_tab, p_processed, p_platform, p_store_id, p_search, p_warehouse_only, p_sort, p_offset, p_attention)` mengembalikan maksimal 21 pesanan per halaman. Tab `to_ship` menggabungkan kelompok `ready` (belum atur pengiriman), `arranged` (sudah atur pengiriman), dan `packed`. `p_processed` memilih `pending`, `done`, atau `packed`. Pencarian mencocokkan ID pesanan atau isi barang. `get_order_group_counts(p_platform, p_store_id, p_search, p_warehouse_only, p_attention)` mengembalikan jumlah per kelompok dengan filter yang sama. Keduanya hanya untuk Admin Gudang, Owner, dan Super Admin. Tes: `supabase/tests/order-status-groups.sql`.

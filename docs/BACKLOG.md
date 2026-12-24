@@ -578,5 +578,7 @@ Paket retur pembeli dan paket gagal kirim yang sampai kembali di gudang diperiks
 - [ ] Konfirmasi batas 14 hari, 1 hari setelah tercatat sampai, dan 2 hari sebelum batas tanggapan.
 - [ ] Cocokkan hasilnya dengan retur sungguhan di sandbox kedua marketplace.
 - [ ] Coba dengan pesanan sandbox yang sudah dikirim, lalu dengan alat scan di tablet gudang.
-- [ ] Seller belum melihat retur tokonya di portal seller.
+- [x] Seller memantau retur tokonya di menu **Retur** (`/seller/returns`): posisi paket, masalah, hasil pemeriksaan gudang, dan kasus yang ditutup beserta catatannya. Seller hanya membaca, dan nama petugas gudang tidak dikirim.
+- [x] Pada 24 Desember 2026, `supabase/tests/seller-returns.sql` dan seluruh tes SQL lain lulus di stack lokal. Portal seller diperiksa di browser pada 360 × 800, 768 × 1024, dan 1024 × 768. Pantauan dan tutup kasus di halaman Retur gudang diuji ulang pada 1024 × 768.
+- [ ] Terapkan migrasi `20261224090000_seller_returns.sql` di Development, lalu coba dengan akun Seller sandbox.
 - [ ] Tinjauan Yoseo untuk skema, ADR-030, dan ADR-031.

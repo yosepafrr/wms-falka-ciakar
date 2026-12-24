@@ -207,6 +207,14 @@ export const router = createBrowserRouter([
                       ).SellerProductsPage,
                     })),
                   },
+                  {
+                    path: 'seller/returns',
+                    Component: lazy(async () => ({
+                      default: (
+                        await import('@/features/seller/SellerReturnsPage')
+                      ).SellerReturnsPage,
+                    })),
+                  },
                 ],
               },
               {
