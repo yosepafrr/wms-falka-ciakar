@@ -321,7 +321,8 @@ Daftar Pesanan dikelompokkan menjadi **Belum dibayar**, **Siap dikirim**, **Suda
 - [x] Kelompok Pengantaran Gagal dan Pengembalian juga diisi dari data retur marketplace dan penerimaan di gudang. Aturannya ada di ADR-014. Pada 24 Desember 2026, `supabase/tests/order-return-groups.sql` dan seluruh tes SQL lain lulus di stack lokal. Tab dan detailnya diperiksa di browser pada 360 × 800, 768 × 1024, dan 1024 × 768.
 - [x] Baris pesanan mengikuti lebar ruang yang tersedia, sehingga nama produk tetap terbaca di 768 × 1024 saat sidebar dibuka.
 - [x] Rifal mengonfirmasi aturan perpindahan kelompok di ADR-014 pada 24 Desember 2026.
-- [ ] Terapkan migrasi `20261224100000_order_return_groups.sql` di Development, lalu cocokkan dengan retur sandbox. Data retur Shopee menunggu pengambilannya dinyalakan (WMS-042).
+- [x] Migrasi `20261224100000_order_return_groups.sql` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
+- [ ] Cocokkan kelompok retur dengan retur sandbox. Data retur Shopee menunggu pengambilannya dinyalakan (WMS-042).
 
 ### WMS-023 — Menu WMS dengan sub tab
 
@@ -469,7 +470,8 @@ Admin dapat memakai stok pesanan lama yang belum lengkap untuk pesanan yang bisa
 - [x] Pesanan dengan isi, waktu, dan toko yang sama tidak digabung jika ID paketnya berbeda. Pembatalan satu pesanan tidak mengubah pesanan lain, termasuk di paket gabungan, dan panel scan tidak lagi meminta pesanan batal ikut disatukan.
 - [x] Pada 24 Desember 2026, `supabase/tests/order-priority-combined.sql`, `supabase/tests/duplicate-order-cancel.sql`, dan seluruh tes SQL lain lulus di stack lokal. Formulirnya diperiksa di 360 × 800 dan 768 × 1024. Simpan, pembatalan salah satu pesanan, dan scan paketnya dicoba di 1024 × 768.
 - [x] Rifal mengonfirmasi aturan paket gabungan di ADR-028 pada 24 Desember 2026.
-- [ ] Terapkan migrasi `20261224110000_combined_order_priority.sql` di Development, lalu coba dengan pesanan sandbox yang digabung, termasuk membatalkan salah satunya. Periksa juga apakah TikTok Shop mengganti ID paketnya.
+- [x] Migrasi `20261224110000_combined_order_priority.sql` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
+- [ ] Coba dengan pesanan sandbox yang digabung, termasuk membatalkan salah satunya. Periksa juga apakah TikTok Shop mengganti ID paketnya.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-035 — Daftar ambil dan daftar potong A4
@@ -553,7 +555,8 @@ PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**
 - [x] Migrasi `20261223320000_hanca_home.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
 - [x] Waktu pembatalan otomatis TikTok Shop (`cancel_order_sla_time`) tampil di beranda PIC Hanca, beranda PIC Finishing, dan detail pesanan. Shopee hanya mengirim batas kirim menurut dokumentasi `v2.order.get_order_detail`, jadi waktunya tidak ditampilkan dan tidak diperkirakan. Urutan dan batas 48 jam di Target hari ini tetap memakai batas kirim.
 - [x] Pada 24 Desember 2026, seluruh tes SQL dan tes fungsi dengan jawaban tiruan lulus. Tampilan diperiksa di 360 × 800 (Hanca), 768 × 1024 (Finishing), dan 1024 × 768 (detail pesanan).
-- [ ] Terapkan migrasi `20261224120000_order_cancel_by.sql`, lalu `marketplace-worker`, di Development. Cocokkan waktunya dengan Seller Center memakai pesanan sandbox TikTok Shop. Definisi kolomnya baru dibaca dari salinan dokumentasi API.
+- [x] Migrasi `20261224120000_order_cancel_by.sql` dan `marketplace-worker` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
+- [ ] Cocokkan waktu pembatalan otomatis dengan Seller Center memakai pesanan sandbox TikTok Shop. Definisi kolomnya baru dibaca dari salinan dokumentasi API.
 - [x] Penanda **Pembeli minta batal** dikerjakan di WMS-043.
 - [ ] Tinjauan Yoseo.
 
@@ -593,7 +596,8 @@ Paket retur pembeli dan paket gagal kirim yang sampai kembali di gudang diperiks
 - [ ] Coba dengan pesanan sandbox yang sudah dikirim, lalu dengan alat scan di tablet gudang.
 - [x] Seller memantau retur tokonya di menu **Retur** (`/seller/returns`): posisi paket, masalah, hasil pemeriksaan gudang, dan kasus yang ditutup beserta catatannya. Seller hanya membaca, dan nama petugas gudang tidak dikirim.
 - [x] Pada 24 Desember 2026, `supabase/tests/seller-returns.sql` dan seluruh tes SQL lain lulus di stack lokal. Portal seller diperiksa di browser pada 360 × 800, 768 × 1024, dan 1024 × 768. Pantauan dan tutup kasus di halaman Retur gudang diuji ulang pada 1024 × 768.
-- [ ] Terapkan migrasi `20261224090000_seller_returns.sql` di Development, lalu coba dengan akun Seller sandbox.
+- [x] Migrasi `20261224090000_seller_returns.sql` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
+- [ ] Coba dengan akun Seller sandbox.
 - [ ] Tinjauan Yoseo untuk skema, ADR-030, dan ADR-031.
 
 ### WMS-043 — Penanda pembeli minta batal
@@ -606,7 +610,7 @@ Pesanan TikTok Shop yang diminta batal oleh pembeli ditandai sebelum seller memu
 - [x] Penanda hilang setelah sinkronisasi berikutnya bila permintaan ditarik atau ditolak.
 - [x] Webhook TikTok Shop tipe 11 hanya menjadi sinyal untuk mengambil ulang pesanan. Status tidak dibaca dari isi webhook.
 - [x] Pada 24 Desember 2026, seluruh tes SQL (termasuk `supabase/tests/order-cancel-request.sql`), tes Edge Function, dan tes integrasi marketplace lulus di stack lokal. Tampilan Dasbor, Daftar Pesanan, serta beranda PIC Hanca dan PIC Finishing diperiksa di browser pada 360 × 800, 768 × 1024, dan 1024 × 768. Detail pesanan dan kartu Antrian Packing diperiksa pada 360 × 800 dan 768 × 1024, panel scan pada 360 × 800 dan 1024 × 768. Setiap layar dilihat dalam mode terang dan gelap, tidak di semua ukuran, kecuali kartu Antrian Packing yang baru dilihat dalam mode terang.
-- [ ] Terapkan migrasi `20261224130000_order_cancel_requests.sql`, lalu `marketplace-worker` dan `tiktok-webhook`, di Development.
+- [x] Migrasi `20261224130000_order_cancel_requests.sql`, `marketplace-worker`, dan `tiktok-webhook` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal. Webhook tanpa tanda tangan ditolak dengan 401.
 - [ ] Aktifkan topik **Cancellation status change** di Partner Center untuk aplikasi Development, lalu minta batal satu pesanan sandbox, termasuk satu pesanan dalam paket gabungan. Nomor tipe 11 dan isi kirimannya baru dibaca dari rujukan pihak ketiga.
 - [ ] Tinjauan Yoseo untuk skema dan webhook.
 
@@ -624,6 +628,7 @@ Seller mencatat pesanan di luar Shopee dan TikTok Shop, lalu gudang mengerjakann
 - [x] Pesanan berlabel **Manual**, bisa disaring dari pilihan platform, dan tampil di grafik Dasbor bila ada. Sumbernya tidak tampil di Toko Marketplace, katalog, sinkronisasi, dan pemasangan akun seller.
 - [x] Kiriman ulang karena koneksi putus tidak membuat pesanan ganda.
 - [x] Pada 24 Desember 2026, seluruh tes SQL, tes Edge Function, dan tes integrasi marketplace lulus di stack lokal. Alur buat, pilih penyerahan, packing, serahkan, dan batal dicoba di browser. Portal seller diperiksa pada 360 × 800, 768 × 1024, dan 1024 × 768, Antrian Packing pada 768 × 1024, dan detail pesanan gudang pada 1024 × 768.
-- [ ] Di Development, pasang `marketplace-worker` baru sebelum migrasi `20261224140000_manual_platform.sql` dan `20261224150000_manual_orders.sql`, karena worker lama tidak mengenal notifikasi barang siap. Pasang frontend setelah migrasi, lalu coba dengan akun Seller dan Admin Gudang, termasuk notifikasi perangkat.
+- [x] `marketplace-worker`, lalu migrasi `20261224140000_manual_platform.sql` dan `20261224150000_manual_orders.sql`, terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal. Cron worker tetap menjawab 200. Pakai urutan yang sama saat rilis Production, karena worker lama tidak mengenal notifikasi barang siap, lalu pasang frontend.
+- [ ] Coba di Development dengan akun Seller dan Admin Gudang, termasuk notifikasi perangkat.
 - [ ] Konfirmasi Rifal atas rincian penerapan di ADR-032.
 - [ ] Tinjauan Yoseo untuk skema dan ADR-032.
