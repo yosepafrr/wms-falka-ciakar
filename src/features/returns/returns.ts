@@ -234,6 +234,8 @@ export function useInvalidateReturns() {
         'order-returns',
         'return-cases',
         'order-detail',
+        'marketplace-orders',
+        'marketplace-order-counts',
         'packing-queue',
         'packing-counts',
         'stock-levels',

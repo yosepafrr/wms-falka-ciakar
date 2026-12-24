@@ -723,7 +723,7 @@ export function OrderList() {
             {current.map((order) => (
               <li
                 key={order.id}
-                className="overflow-hidden rounded-lg border bg-card"
+                className="@container overflow-hidden rounded-lg border bg-card"
               >
                 <OrderHeader
                   order={order}
@@ -731,7 +731,7 @@ export function OrderList() {
                   onSelect={select}
                   onOpen={openOrder}
                 />
-                <div className="grid gap-4 p-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_10rem_14rem] xl:grid-cols-[minmax(0,1fr)_13rem_18rem]">
+                <div className="grid gap-4 p-4 sm:px-5 @min-[40rem]:grid-cols-[minmax(0,1fr)_10rem_14rem] @min-[60rem]:grid-cols-[minmax(0,1fr)_13rem_18rem]">
                   <OrderItems order={order} />
                   <OrderStatus order={order} />
                   <OrderShipping

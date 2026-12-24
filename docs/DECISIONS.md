@@ -74,7 +74,13 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 | Lainnya                         | Status yang belum dikenal                                               | Status yang belum dikenal                                    |
 
 - Tab Perlu Dikirim dibagi Perlu Diproses, Telah Diproses, dan Sudah Dipacking (diputuskan Rifal, 21 Desember 2026). Resi tidak dibaca langsung. Status marketplace di atas baru muncul setelah pengiriman diatur. Pesanan yang dipacking sebelum pengiriman diatur juga masuk Sudah Dipacking.
-- Dampak: pesanan Belum dibayar tampil di Daftar Pesanan, berbeda dengan rencana WMS-016. Status asli tetap ditampilkan untuk penelusuran. Gagal kirim dan pengembalian TikTok Shop, serta retur Shopee di luar TO_RETURN, menunggu integrasi Return API sebagai tugas lanjutan.
+- Dampak: pesanan Belum dibayar tampil di Daftar Pesanan, berbeda dengan rencana WMS-016. Status asli tetap ditampilkan untuk penelusuran.
+- Tambahan 24 Desember 2026 (disetujui Rifal, menunggu tinjauan Yoseo): pesanan Dikirim, Selesai, Dibatalkan, atau Lainnya berpindah kelompok menurut data retur (ADR-031) dan penerimaan di gudang (ADR-030).
+  - **Gagal kirim** jika retur diajukan atau paket ditolak saat masih dibawa kurir, atau gudang menerimanya sebagai Gagal kirim.
+  - **Pengembalian** untuk retur lain, termasuk refund tanpa barang, atau jika gudang menerimanya sebagai Retur pembeli.
+  - Pengajuan yang ditolak atau dibatalkan dan penerimaan yang dibatalkan tidak dihitung.
+  - Kelompok ini hanya untuk tampilan. Pesanan Belum dibayar dan Perlu Dikirim tidak pernah berpindah, dan packing, produksi, serta koreksi tetap memakai status pesanan.
+  - TikTok Shop tidak menyediakan penanda gagal kirim, sehingga pesanannya tetap di Dibatalkan sampai gudang menerima paketnya.
 
 ### ADR-015 — Isi paket dan kebutuhan komponen
 

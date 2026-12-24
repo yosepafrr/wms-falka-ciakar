@@ -315,7 +315,10 @@ Daftar Pesanan dikelompokkan menjadi **Belum dibayar**, **Siap dikirim**, **Suda
 - [x] Pilihan massal (checkbox) dipakai untuk atur pengiriman dan cetak label. Lihat WMS-008 dan WMS-025.
 - [ ] HPP, Escrow, Profit, dan tombol Pesanan manual dari contoh belum dibuat. Tentukan kebutuhannya sebagai tugas terpisah.
 - [ ] Tinjauan Yoseo atas perubahan WMS-016 dan WMS-017.
-- [ ] Tugas lanjutan: isi kelompok Gagal kirim dan Pengembalian dari Return API Shopee dan TikTok Shop setelah izin API dicek di toko sandbox.
+- [x] Kelompok Pengantaran Gagal dan Pengembalian juga diisi dari data retur marketplace dan penerimaan di gudang. Aturannya ada di ADR-014. Pada 24 Desember 2026, `supabase/tests/order-return-groups.sql` dan seluruh tes SQL lain lulus di stack lokal. Tab dan detailnya diperiksa di browser pada 360 × 800, 768 × 1024, dan 1024 × 768.
+- [x] Baris pesanan mengikuti lebar ruang yang tersedia, sehingga nama produk tetap terbaca di 768 × 1024 saat sidebar dibuka.
+- [x] Rifal mengonfirmasi aturan perpindahan kelompok di ADR-014 pada 24 Desember 2026.
+- [ ] Terapkan migrasi `20261224100000_order_return_groups.sql` di Development, lalu cocokkan dengan retur sandbox. Data retur Shopee menunggu pengambilannya dinyalakan (WMS-042).
 
 ### WMS-023 — Menu WMS dengan sub tab
 
