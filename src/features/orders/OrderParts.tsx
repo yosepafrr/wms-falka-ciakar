@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarClock, ImageIcon } from 'lucide-react';
+import { Ban, CalendarClock, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   groupLabels,
@@ -91,6 +91,17 @@ export function GroupBadge({ group }: { group: string }) {
       )}
     >
       {groupLabels[group] ?? 'Lainnya'}
+    </span>
+  );
+}
+
+/** Permintaan batal dari pembeli yang belum diputuskan seller. Hanya peringatan. */
+export function CancelRequestBadge({ requested }: { requested: boolean }) {
+  if (!requested) return null;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-danger px-2 py-0.5 text-xs font-semibold text-danger-foreground">
+      <Ban aria-hidden className="size-3.5" />
+      Pembeli minta batal
     </span>
   );
 }

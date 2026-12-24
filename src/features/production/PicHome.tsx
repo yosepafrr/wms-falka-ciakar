@@ -4,6 +4,7 @@ import { ChevronRight, CircleCheck, type LucideIcon } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router';
 import { OperationalDate } from '@/app/OperationalDate';
 import { Button } from '@/components/ui/button';
+import { CancelRequestBadge } from '@/features/orders/OrderParts';
 import type { Profile } from '@/features/auth/RequireProfile';
 import { SignOutButton } from '@/features/auth/SignOutButton';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
@@ -70,6 +71,7 @@ function DeadlineRow({
               {remainingText(row.ship_by, now)}
             </span>
             <span className="font-medium">{stage?.label}</span>
+            <CancelRequestBadge requested={row.cancel_requested} />
           </span>
           <span className="block font-semibold">
             {row.product}

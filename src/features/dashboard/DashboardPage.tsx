@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  Ban,
   CalendarClock,
   CircleCheck,
   MessageSquareText,
@@ -29,6 +30,11 @@ const attentionItems: {
   Icon: typeof Printer;
   tone: string;
 }[] = [
+  {
+    kind: 'cancel_request',
+    Icon: Ban,
+    tone: 'bg-danger text-danger-foreground',
+  },
   {
     kind: 'overdue',
     Icon: TriangleAlert,
@@ -140,8 +146,16 @@ export function DashboardPage() {
               <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
                 {attentionItems.map(({ kind, Icon, tone }) => {
                   const total = data.attention[kind];
+                  const cancelRequest = kind === 'cancel_request';
+                  if (cancelRequest && total === 0) return null;
                   return (
-                    <li key={kind} className="bg-card">
+                    <li
+                      key={kind}
+                      className={cn(
+                        'bg-card',
+                        cancelRequest && 'col-span-full',
+                      )}
+                    >
                       <Link
                         to={`/orders?attention=${kind}`}
                         className="flex h-full items-center gap-3 p-3 -outline-offset-2 transition-colors duration-150 hover:bg-muted motion-reduce:transition-none sm:p-4"

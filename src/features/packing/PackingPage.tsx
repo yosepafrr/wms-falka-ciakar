@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { DueBadge } from '@/features/orders/OrderParts';
+import { CancelRequestBadge, DueBadge } from '@/features/orders/OrderParts';
 import { ProductPhoto } from '@/features/products/ProductPhoto';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
 import { productionStageLabel } from '@/features/production/stages';
@@ -275,6 +275,9 @@ function PackingQueue() {
                       {platformName(order.platform)} · {order.store_name} ·{' '}
                       {stockDate.format(new Date(order.ordered_at))}
                     </p>
+                    <div className="py-1 empty:hidden">
+                      <CancelRequestBadge requested={order.cancel_requested} />
+                    </div>
                     <DueBadge
                       status={order.due_status}
                       shipBy={order.ship_by}

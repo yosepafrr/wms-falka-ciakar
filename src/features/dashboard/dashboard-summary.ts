@@ -12,6 +12,8 @@ export type DailyOrders = z.infer<typeof dailySchema>;
 const summarySchema = z.object({
   stages: z.object({ ready: count, arranged: count, packed: count }),
   attention: z.object({
+    // Kosong selama migrasi penanda pembatalan belum diterapkan.
+    cancel_request: count.default(0),
     overdue: count,
     today: count,
     unprinted: count,

@@ -313,6 +313,12 @@ export function ScanPacking() {
                 Pesanan {order.external_order_id}
               </h3>
               <StateNotice order={order} />
+              {order.cancel_requested && (
+                <p className="rounded-md bg-danger px-3 py-2 text-sm font-semibold text-danger-foreground">
+                  Pembeli minta batal. Pastikan dulu di Seller Center sebelum
+                  dipacking atau dikirim.
+                </p>
+              )}
               {order.state === 'waiting' && order.package_count > 1 && (
                 <p className="rounded-md bg-warning px-3 py-2 text-sm text-warning-foreground">
                   Pesanan ini dikirim dalam {order.package_count} paket. Tandai

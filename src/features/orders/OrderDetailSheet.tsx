@@ -16,7 +16,12 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import { ArrangeShipmentSheet } from './ArrangeShipmentSheet';
 import { BundleContentsForm } from './BundleContentsForm';
 import { CorrectionForm } from './CorrectionForm';
-import { DueBadge, GroupBadge, OrderItemInfo } from './OrderParts';
+import {
+  CancelRequestBadge,
+  DueBadge,
+  GroupBadge,
+  OrderItemInfo,
+} from './OrderParts';
 import { PackageLabels } from './PackageLabels';
 import {
   canArrangeShipment,
@@ -206,6 +211,7 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <GroupBadge group={order.status_group} />
+          <CancelRequestBadge requested={order.cancel_requested} />
           <span className="text-xs text-muted-foreground">
             Status marketplace: {order.source_status}
           </span>

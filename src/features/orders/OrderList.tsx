@@ -22,7 +22,12 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import { ArrangeShipmentSheet } from './ArrangeShipmentSheet';
 import { OrderDetailSheet } from './OrderDetailSheet';
-import { DueBadge, GroupBadge, OrderItemInfo } from './OrderParts';
+import {
+  CancelRequestBadge,
+  DueBadge,
+  GroupBadge,
+  OrderItemInfo,
+} from './OrderParts';
 import { PackageLabels } from './PackageLabels';
 import { PrintLabelsSheet } from './PrintLabelsSheet';
 import { StageTrack } from './StageTrack';
@@ -266,7 +271,10 @@ function OrderItems({ order }: { order: Order }) {
 function OrderStatus({ order }: { order: Order }) {
   return (
     <div className="space-y-1.5">
-      <GroupBadge group={order.status_group} />
+      <div className="flex flex-wrap gap-1.5">
+        <GroupBadge group={order.status_group} />
+        <CancelRequestBadge requested={order.cancel_requested} />
+      </div>
       <DueBadge status={order.due_status} shipBy={order.ship_by} />
       {order.packed_at && (
         <p className="text-xs text-muted-foreground">

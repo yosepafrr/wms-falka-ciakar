@@ -808,6 +808,7 @@ export type Database = {
       get_order_detail: {
         Args: { p_order_id: string };
         Returns: {
+          cancel_requested: boolean;
           cancel_by: string | null;
           buyer_message: string;
           can_correct: boolean;
@@ -858,6 +859,7 @@ export type Database = {
           p_warehouse_only?: boolean;
         };
         Returns: {
+          cancel_requested: boolean;
           due_status: string;
           external_order_id: string;
           has_buyer_message: boolean;
@@ -905,6 +907,7 @@ export type Database = {
       find_packing_package: {
         Args: { p_code: string };
         Returns: {
+          cancel_requested: boolean;
           buyer_message: string | null;
           external_order_id: string;
           id: string;
@@ -1019,6 +1022,7 @@ export type Database = {
       get_packing_queue: {
         Args: { p_offset?: number; p_view?: string };
         Returns: {
+          cancel_requested: boolean;
           combined_orders: Json;
           due_status: string | null;
           external_order_id: string;
@@ -1553,6 +1557,7 @@ export type Database = {
       get_finishing_deadlines: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          cancel_requested: boolean;
           cancel_by: string | null;
           external_order_id: string;
           order_id: string;
@@ -1584,6 +1589,7 @@ export type Database = {
       get_hanca_deadlines: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          cancel_requested: boolean;
           cancel_by: string | null;
           external_order_id: string;
           order_id: string;

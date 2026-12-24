@@ -88,6 +88,8 @@ Sesuai ADR-029, `team_members` menyimpan nama penjahit dan tukang potong. `sewer
 
 `orders.cancel_by` menyimpan waktu pembatalan otomatis dari `cancel_order_sla_time` TikTok Shop. Kolom ini kosong untuk Shopee dan untuk pesanan yang belum disinkronkan ulang sejak kolomnya ada.
 
+`orders.cancel_requested` bernilai benar selama pembeli TikTok Shop meminta pembatalan dan seller belum memutuskan (`is_buyer_request_cancel`). `wms_private.cancel_requested` hanya menampilkannya untuk pesanan yang masih perlu dikirim. Nilai ini tidak mengubah status pesanan, stok, atau produksi. Permintaan batal di Shopee sudah berupa status `IN_CANCEL`.
+
 Beranda PIC Finishing memakai `get_finishing_deadlines()` untuk barang yang batas kirimnya dekat, `get_finishing_counts()` untuk jumlah pekerjaan, dan `get_finishing_history()` untuk 50 pemeriksaan terakhir. PIC Finishing juga membaca barang yang sedang diperbaiki dari `get_sewer_levels()`. Tes: `supabase/tests/finishing-home.sql`.
 
 `get_picking_list` dan `get_cutting_list` menyediakan data cetak A4 dari `packing_readiness` dan `pipeline_allocation`. Keduanya mengikuti akses gudang dan hanya memuat isi yang belum dicetak. Tes: `supabase/tests/print-lists.sql`.

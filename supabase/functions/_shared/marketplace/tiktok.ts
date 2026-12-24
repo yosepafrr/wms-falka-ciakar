@@ -111,6 +111,7 @@ const orderResult = resultSchema.extend({
         update_time: timestamp,
         rts_sla_time: optionalTimestamp,
         cancel_order_sla_time: optionalTimestamp,
+        is_buyer_request_cancel: z.boolean().nullish().catch(null),
         buyer_message: buyerMessage,
         delivery_option_name: lenientLabel,
         shipping_provider: lenientLabel,
@@ -495,6 +496,7 @@ export const tiktok: Provider &
       shipping: {
         shipBy: order.rts_sla_time,
         cancelBy: order.cancel_order_sla_time,
+        cancelRequested: order.is_buyer_request_cancel ?? false,
         buyerMessage: order.buyer_message,
         shippingService: order.delivery_option_name,
         shippingCarrier: order.shipping_provider,

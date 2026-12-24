@@ -4,10 +4,10 @@
 
 Gunakan aplikasi marketplace dan toko uji. Setelah deployment Supabase Development disetujui, alamat dasarnya berbentuk `https://<project-ref>.supabase.co/functions/v1`. Daftarkan alamat HTTPS lengkap berikut setelah receiver berjalan.
 
-| Platform    | Otorisasi pemilik toko              | Webhook dan izin                                                                                                 |
-| ----------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Shopee      | `/marketplace-authorization/shopee` | `/shopee-webhook` dengan **Order Status Push** (kode 3) dan izin `v2.order.get_order_detail`.                    |
-| TikTok Shop | `/marketplace-authorization/tiktok` | `/tiktok-webhook` dengan **Order Status Change** (tipe 1), `seller.order.info`, dan `seller.authorization.info`. |
+| Platform    | Otorisasi pemilik toko              | Webhook dan izin                                                                                                                                           |
+| ----------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shopee      | `/marketplace-authorization/shopee` | `/shopee-webhook` dengan **Order Status Push** (kode 3) dan izin `v2.order.get_order_detail`.                                                              |
+| TikTok Shop | `/marketplace-authorization/tiktok` | `/tiktok-webhook` dengan **Order Status Change** (tipe 1), **Cancellation Status Change** (tipe 11), `seller.order.info`, dan `seller.authorization.info`. |
 
 Gunakan **Get Test Push** untuk Shopee dan **Development Shop** untuk TikTok Shop. Konfirmasi pengaturan callback Shopee dari console Indonesia, termasuk apakah verifikasi URL memakai contoh kiriman yang ditandatangani. `SHOPEE_WEBHOOK_URL` harus identik dengan URL webhook yang didaftarkan. Callback otorisasi dan webhook memiliki alamat masing-masing. [Izin Shopee](https://cdngarenanow-a.akamaihd.net/shopee/seller/seller_cms/b17e7e1846b98c422e4404f223b9f65f/%5BTW%5D%5BOpen%20API%5DAPI%E4%B8%B2%E6%8E%A5%E8%AA%AA%E6%98%8E%E4%BA%8B%E9%A0%85%20%282020_10_21%29_newnew.pdf#page=12) · [Webhook TikTok Shop](https://partner.tiktokshop.com/docv2/page/configuration-guide) · [Get Authorized Shops](https://partner.tiktokshop.com/docv2/page/6507ead7b99d5302be949ba9)
 

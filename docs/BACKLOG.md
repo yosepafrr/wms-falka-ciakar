@@ -48,6 +48,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-040](#wms-040--menu-dan-beranda-pic-hanca)               | Menu dan beranda PIC Hanca               | Dalam pengerjaan                                                 | WMS-006, WMS-039                          |
 | [WMS-041](#wms-041--menu-dan-beranda-pic-finishing)           | Menu dan beranda PIC Finishing           | Dalam pengerjaan                                                 | WMS-039, WMS-040                          |
 | [WMS-042](#wms-042--terima-barang-retur)                      | Terima barang retur                      | Dalam pengerjaan                                                 | WMS-019, WMS-026, WMS-041                 |
+| [WMS-043](#wms-043--penanda-pembeli-minta-batal)              | Penanda pembeli minta batal              | Dalam pengerjaan                                                 | WMS-034, WMS-040                          |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -551,7 +552,7 @@ PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**
 - [x] Waktu pembatalan otomatis TikTok Shop (`cancel_order_sla_time`) tampil di beranda PIC Hanca, beranda PIC Finishing, dan detail pesanan. Shopee hanya mengirim batas kirim menurut dokumentasi `v2.order.get_order_detail`, jadi waktunya tidak ditampilkan dan tidak diperkirakan. Urutan dan batas 48 jam di Target hari ini tetap memakai batas kirim.
 - [x] Pada 24 Desember 2026, seluruh tes SQL dan tes fungsi dengan jawaban tiruan lulus. Tampilan diperiksa di 360 × 800 (Hanca), 768 × 1024 (Finishing), dan 1024 × 768 (detail pesanan).
 - [ ] Terapkan migrasi `20261224120000_order_cancel_by.sql`, lalu `marketplace-worker`, di Development. Cocokkan waktunya dengan Seller Center memakai pesanan sandbox TikTok Shop. Definisi kolomnya baru dibaca dari salinan dokumentasi API.
-- [ ] Pertimbangkan penanda **Pembeli minta batal** dari `is_buyer_request_cancel` TikTok Shop, agar pesanan yang salah klik tidak telanjur dijahit atau dipacking.
+- [x] Penanda **Pembeli minta batal** dikerjakan di WMS-043.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-041 — Menu dan beranda PIC Finishing
@@ -592,3 +593,17 @@ Paket retur pembeli dan paket gagal kirim yang sampai kembali di gudang diperiks
 - [x] Pada 24 Desember 2026, `supabase/tests/seller-returns.sql` dan seluruh tes SQL lain lulus di stack lokal. Portal seller diperiksa di browser pada 360 × 800, 768 × 1024, dan 1024 × 768. Pantauan dan tutup kasus di halaman Retur gudang diuji ulang pada 1024 × 768.
 - [ ] Terapkan migrasi `20261224090000_seller_returns.sql` di Development, lalu coba dengan akun Seller sandbox.
 - [ ] Tinjauan Yoseo untuk skema, ADR-030, dan ADR-031.
+
+### WMS-043 — Penanda pembeli minta batal
+
+Pesanan TikTok Shop yang diminta batal oleh pembeli ditandai sebelum seller memutuskan, supaya pesanan salah klik tidak telanjur dijahit atau dipacking (diminta Rifal, 24 Desember 2026).
+
+- [x] Penanda **Pembeli minta batal** tampil di Daftar Pesanan, detail pesanan, Antrian Packing, panel scan, dan Target hari ini PIC Hanca dan PIC Finishing. Dasbor menampilkan jumlahnya bila ada dan membuka daftar yang sudah disaring.
+- [x] Setiap pesanan ditandai sendiri-sendiri. Pasangannya dalam paket gabungan tidak ikut ditandai.
+- [x] Penanda hanya memperingatkan. Packing, stok, dan produksi tidak diblokir, dan pesanan baru dianggap batal setelah status marketplace-nya batal.
+- [x] Penanda hilang setelah sinkronisasi berikutnya bila permintaan ditarik atau ditolak.
+- [x] Webhook TikTok Shop tipe 11 hanya menjadi sinyal untuk mengambil ulang pesanan. Status tidak dibaca dari isi webhook.
+- [x] Pada 24 Desember 2026, seluruh tes SQL (termasuk `supabase/tests/order-cancel-request.sql`), tes Edge Function, dan tes integrasi marketplace lulus di stack lokal. Tampilan Dasbor, Daftar Pesanan, serta beranda PIC Hanca dan PIC Finishing diperiksa di browser pada 360 × 800, 768 × 1024, dan 1024 × 768. Detail pesanan dan kartu Antrian Packing diperiksa pada 360 × 800 dan 768 × 1024, panel scan pada 360 × 800 dan 1024 × 768. Setiap layar dilihat dalam mode terang dan gelap, tidak di semua ukuran, kecuali kartu Antrian Packing yang baru dilihat dalam mode terang.
+- [ ] Terapkan migrasi `20261224130000_order_cancel_requests.sql`, lalu `marketplace-worker` dan `tiktok-webhook`, di Development.
+- [ ] Aktifkan topik **Cancellation status change** di Partner Center untuk aplikasi Development, lalu minta batal satu pesanan sandbox, termasuk satu pesanan dalam paket gabungan. Nomor tipe 11 dan isi kirimannya baru dibaca dari rujukan pihak ketiga.
+- [ ] Tinjauan Yoseo untuk skema dan webhook.
