@@ -904,11 +904,58 @@ export type Database = {
           store_name: string;
         }[];
       };
+      cancel_manual_order: {
+        Args: { p_order_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      complete_manual_order: {
+        Args: { p_order_id: string };
+        Returns: undefined;
+      };
+      create_manual_order: {
+        Args: {
+          p_items: Json;
+          p_note?: string;
+          p_request_id: string;
+          p_ship_date?: string;
+        };
+        Returns: { external_order_id: string; id: string }[];
+      };
+      find_manual_order_products: {
+        Args: { p_search: string };
+        Returns: { display_name: string; sku: string }[];
+      };
+      get_manual_order: {
+        Args: { p_order_id: string };
+        Returns: {
+          cancel_reason: string | null;
+          closed_at: string | null;
+          closed_by_name: string | null;
+          created_at: string;
+          created_by_name: string | null;
+          delivery: Json;
+          delivery_at: string | null;
+          delivery_by_name: string | null;
+          goods_ready: boolean;
+        }[];
+      };
+      set_manual_delivery: {
+        Args: {
+          p_method: string;
+          p_order_id: string;
+          p_payment_method?: string;
+          p_recipient_address?: string;
+          p_recipient_name?: string;
+          p_recipient_phone?: string;
+        };
+        Returns: undefined;
+      };
       find_packing_package: {
         Args: { p_code: string };
         Returns: {
           cancel_requested: boolean;
           buyer_message: string | null;
+          delivery: Json;
           external_order_id: string;
           id: string;
           items: Json;
@@ -1024,6 +1071,7 @@ export type Database = {
         Returns: {
           cancel_requested: boolean;
           combined_orders: Json;
+          delivery: Json;
           due_status: string | null;
           external_order_id: string;
           id: string;
@@ -1154,10 +1202,15 @@ export type Database = {
       get_seller_orders: {
         Args: { p_offset?: number; p_view?: string };
         Returns: {
+          cancel_reason: string | null;
+          delivery: Json;
           external_order_id: string;
+          goods_ready: boolean;
           id: string;
           items: Json;
+          note: string | null;
           ordered_at: string;
+          ship_by: string | null;
           packed_at: string;
           packing_status: string;
           platform: Database['public']['Enums']['marketplace_platform'];
@@ -1686,8 +1739,8 @@ export type Database = {
       unpack_order: { Args: { p_order_id: string }; Returns: undefined };
     };
     Enums: {
-      marketplace_platform: 'shopee' | 'tiktok';
-      order_notification_kind: 'new_order' | 'cancelled';
+      marketplace_platform: 'shopee' | 'tiktok' | 'manual';
+      order_notification_kind: 'new_order' | 'cancelled' | 'ready';
       production_stage: 'cut' | 'sewing' | 'finishing';
       profile_role:
         | 'warehouse_admin'
@@ -1826,8 +1879,8 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      marketplace_platform: ['shopee', 'tiktok'],
-      order_notification_kind: ['new_order', 'cancelled'],
+      marketplace_platform: ['shopee', 'tiktok', 'manual'],
+      order_notification_kind: ['new_order', 'cancelled', 'ready'],
       production_stage: ['cut', 'sewing', 'finishing'],
       profile_role: [
         'warehouse_admin',

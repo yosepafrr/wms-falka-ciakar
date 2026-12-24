@@ -6,6 +6,10 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { CancelRequestBadge, DueBadge } from '@/features/orders/OrderParts';
+import {
+  ManualDeliveryInfo,
+  manualDeliverySchema,
+} from '@/features/orders/ManualDelivery';
 import { ProductPhoto } from '@/features/products/ProductPhoto';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
 import { productionStageLabel } from '@/features/production/stages';
@@ -162,6 +166,7 @@ function PackingQueue() {
         priorities: priorityNotesSchema
           .parse(order.priorities)
           .filter((note) => !note.cancelledAt),
+        delivery: manualDeliverySchema.parse(order.delivery),
         combinedOrders: combinedOrdersSchema.parse(order.combined_orders),
       }));
     },
@@ -258,7 +263,8 @@ function PackingQueue() {
           {rows.map((order) => {
             const stocked = order.short_quantity === 0;
             const received = order.sellerItems.every((item) => item.receivedAt);
-            const complete = stocked && received;
+            const undecided = order.delivery?.method === null;
+            const complete = stocked && received && !undecided;
             const busy = pack.isPending && pack.variables === order.id;
             const mark = marks.data?.get(order.id);
             return (
@@ -309,7 +315,9 @@ function PackingQueue() {
                       : complete
                         ? 'Menunggu pesanan satu paket'
                         : stocked
-                          ? 'Menunggu barang seller'
+                          ? undecided && received
+                            ? 'Menunggu pilihan penyerahan'
+                            : 'Menunggu barang seller'
                           : `Kurang ${stockNumber.format(order.short_quantity)} pcs`}
                   </span>
                 </div>
@@ -356,6 +364,9 @@ function PackingQueue() {
                     </li>
                   ))}
                 </ul>
+                {order.delivery && (stocked || order.delivery.method) && (
+                  <ManualDeliveryInfo delivery={order.delivery} />
+                )}
                 <SellerItems items={order.sellerItems} orderId={order.id} />
                 <PriorityNotes notes={order.priorities} orderId={order.id} />
                 <div className="flex flex-wrap gap-2">
@@ -434,8 +445,9 @@ function PackedOrders() {
                   Pesanan {order.external_order_id}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {platformName(order.platform)} · {order.store_name} · status{' '}
-                  {order.source_status}
+                  {platformName(order.platform)} · {order.store_name}
+                  {order.platform !== 'manual' &&
+                    ` · status ${order.source_status}`}
                 </p>
                 {order.items.map((item) => (
                   <p key={item.sku} className="text-sm">
@@ -451,17 +463,24 @@ function PackedOrders() {
                   {order.packed_by_name ?? 'Pengguna WMS'}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={undo.isPending}
-                onClick={() => undo.mutate(order.id)}
-              >
-                <Undo2 aria-hidden />
-                {undo.isPending && undo.variables === order.id
-                  ? 'Membatalkan…'
-                  : 'Batalkan packing'}
-              </Button>
+              {order.platform === 'manual' &&
+              order.source_status !== 'READY' ? (
+                <span className="rounded-md bg-success px-2 py-0.5 text-xs font-semibold text-success-foreground">
+                  Sudah diserahkan
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={undo.isPending}
+                  onClick={() => undo.mutate(order.id)}
+                >
+                  <Undo2 aria-hidden />
+                  {undo.isPending && undo.variables === order.id
+                    ? 'Membatalkan…'
+                    : 'Batalkan packing'}
+                </Button>
+              )}
             </li>
           ))}
         </ul>

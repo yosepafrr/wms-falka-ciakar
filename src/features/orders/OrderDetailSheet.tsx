@@ -22,6 +22,7 @@ import {
   GroupBadge,
   OrderItemInfo,
 } from './OrderParts';
+import { ManualOrderActions } from './ManualOrderActions';
 import { PackageLabels } from './PackageLabels';
 import {
   canArrangeShipment,
@@ -167,6 +168,7 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
   }>();
   const [arranging, setArranging] = useState<PackageTarget[] | null>(null);
   const order = detail.data;
+  const manual = order?.platform === 'manual';
 
   if (!order)
     return (
@@ -212,11 +214,18 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <GroupBadge group={order.status_group} />
           <CancelRequestBadge requested={order.cancel_requested} />
-          <span className="text-xs text-muted-foreground">
-            Status marketplace: {order.source_status}
-          </span>
+          {!manual && (
+            <span className="text-xs text-muted-foreground">
+              Status marketplace: {order.source_status}
+            </span>
+          )}
         </div>
         <DueBadge status={order.due_status} shipBy={order.ship_by} />
+        {manual && order.ship_by && !order.due_status && (
+          <p className="text-sm text-muted-foreground">
+            Batas kirim {orderDate.format(new Date(order.ship_by))}
+          </p>
+        )}
         {order.cancel_by && (
           <p className="text-sm text-danger-foreground">
             Batal otomatis {orderDate.format(new Date(order.cancel_by))} jika
@@ -231,7 +240,7 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
       </div>
 
       {order.buyer_message && (
-        <Section title="Catatan pembeli">
+        <Section title={manual ? 'Catatan' : 'Catatan pembeli'}>
           <p className="rounded-xl bg-warning p-3 text-sm whitespace-pre-wrap text-warning-foreground wrap-anywhere">
             {order.buyer_message}
           </p>
@@ -343,52 +352,62 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
         </Section>
       )}
 
-      <Section title="Pengiriman">
-        <p className="text-sm">
-          {[order.shipping_service, order.shipping_carrier]
-            .filter(Boolean)
-            .join(' · ') || 'Layanan pengiriman belum tersedia.'}
-        </p>
-        {order.ship_by && !order.due_status && (
-          <p className="text-sm text-muted-foreground">
-            Batas kirim {orderDate.format(new Date(order.ship_by))}
-          </p>
-        )}
-        <PackageLabels
+      {manual && (
+        <ManualOrderActions
           orderId={orderId}
-          packages={order.packages}
-          canPrint={order.can_print}
+          open={order.source_status === 'READY'}
+          packed={Boolean(order.packed_at)}
         />
-        {canArrangeShipment(order.source_status) &&
-          (order.packages.length > 0 ? (
-            <Button
-              type="button"
-              onClick={() =>
-                setArranging(
-                  order.packages.map((item) => ({
-                    orderId,
-                    externalOrderId: order.external_order_id,
-                    platform: order.platform,
-                    storeName: order.store_name,
-                    item,
-                  })),
-                )
-              }
-            >
-              <Truck aria-hidden />
-              Atur pengiriman
-            </Button>
-          ) : (
+      )}
+
+      {!manual && (
+        <Section title="Pengiriman">
+          <p className="text-sm">
+            {[order.shipping_service, order.shipping_carrier]
+              .filter(Boolean)
+              .join(' · ') || 'Layanan pengiriman belum tersedia.'}
+          </p>
+          {order.ship_by && !order.due_status && (
             <p className="text-sm text-muted-foreground">
-              Paket belum tersedia. Sinkronkan pesanan sebelum mengatur
-              pengiriman.
+              Batas kirim {orderDate.format(new Date(order.ship_by))}
             </p>
-          ))}
-        <ArrangeShipmentSheet
-          targets={arranging}
-          onClose={() => setArranging(null)}
-        />
-      </Section>
+          )}
+          <PackageLabels
+            orderId={orderId}
+            packages={order.packages}
+            canPrint={order.can_print}
+          />
+          {canArrangeShipment(order.source_status) &&
+            (order.packages.length > 0 ? (
+              <Button
+                type="button"
+                onClick={() =>
+                  setArranging(
+                    order.packages.map((item) => ({
+                      orderId,
+                      externalOrderId: order.external_order_id,
+                      platform: order.platform,
+                      storeName: order.store_name,
+                      item,
+                    })),
+                  )
+                }
+              >
+                <Truck aria-hidden />
+                Atur pengiriman
+              </Button>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Paket belum tersedia. Sinkronkan pesanan sebelum mengatur
+                pengiriman.
+              </p>
+            ))}
+          <ArrangeShipmentSheet
+            targets={arranging}
+            onClose={() => setArranging(null)}
+          />
+        </Section>
+      )}
 
       <OrderReturns orderId={orderId} />
 
@@ -436,9 +455,11 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
           </ol>
         </Section>
       )}
-      <p className="text-xs text-muted-foreground">
-        Disinkronkan {orderDate.format(new Date(order.synced_at))}
-      </p>
+      {!manual && (
+        <p className="text-xs text-muted-foreground">
+          Disinkronkan {orderDate.format(new Date(order.synced_at))}
+        </p>
+      )}
     </>
   );
 }

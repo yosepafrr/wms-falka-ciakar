@@ -4,6 +4,10 @@ import { Camera, Check, PackageCheck, ScanBarcode, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  ManualDeliveryInfo,
+  manualDeliverySchema,
+} from '@/features/orders/ManualDelivery';
 import { productionStageLabel } from '@/features/production/stages';
 import { ProductPhoto } from '@/features/products/ProductPhoto';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
@@ -35,6 +39,7 @@ async function findPackage(code: string) {
     const sellerItems = sellerItemsSchema.parse(order.seller_items);
     return {
       ...order,
+      delivery: manualDeliverySchema.parse(order.delivery),
       sellerItems,
       items: [
         ...queueItemsSchema
@@ -117,7 +122,8 @@ export function ScanPacking() {
   const missing = waiting.flatMap((order) =>
     order.sellerItems.filter((item) => !item.receivedAt),
   ).length;
-  const complete = total > 0 && done === total && missing === 0;
+  const undecided = waiting.some((order) => order.delivery?.method === null);
+  const complete = total > 0 && done === total && missing === 0 && !undecided;
 
   function show(next: OpenPackage | null) {
     setOpen(next);
@@ -327,9 +333,19 @@ export function ScanPacking() {
               )}
               {order.buyer_message && order.state !== 'cancelled' && (
                 <p className="rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground wrap-anywhere">
-                  <b>Catatan pembeli:</b> {order.buyer_message}
+                  <b>
+                    {order.platform === 'manual'
+                      ? 'Catatan'
+                      : 'Catatan pembeli'}
+                    :
+                  </b>{' '}
+                  {order.buyer_message}
                 </p>
               )}
+              {order.delivery &&
+                (order.state === 'waiting' || order.state === 'packed') && (
+                  <ManualDeliveryInfo delivery={order.delivery} />
+                )}
               {order.state === 'waiting' && (
                 <ul className="divide-y overflow-hidden rounded-xl border">
                   {order.items.map((item) => {
@@ -441,7 +457,9 @@ export function ScanPacking() {
                   ? `Stok rak kurang ${stockNumber.format(short)} pcs, jadi paket belum bisa ditandai.`
                   : missing > 0
                     ? `${stockNumber.format(missing)} barang dari seller belum diterima, jadi paket belum bisa ditandai.`
-                    : `${stockNumber.format(done)} dari ${stockNumber.format(total)} barang cocok`}
+                    : undecided
+                      ? 'Cara penyerahan belum dipilih, jadi paket belum bisa ditandai.'
+                      : `${stockNumber.format(done)} dari ${stockNumber.format(total)} barang cocok`}
               </p>
             </div>
           )}

@@ -24,6 +24,7 @@ export function readableSku(sku: string) {
 /**
  * Pencarian produk berdasarkan SKU atau nama. `master` hanya untuk Owner dan Super Admin.
  * `warehouse` juga untuk seller dan hanya berisi barang satuan yang diproses gudang.
+ * `manual` untuk peran gudang dan berisi barang satuan serta paket yang diproses gudang.
  * Dengan `orderId`, pencarian memuat barang gudang dan barang seller dari toko pesanan itu.
  */
 export function MasterProductPicker({
@@ -38,7 +39,7 @@ export function MasterProductPicker({
   label: string;
   exclude?: string[];
   autoFocus?: boolean;
-  source?: 'master' | 'warehouse';
+  source?: 'master' | 'warehouse' | 'manual';
   orderId?: string;
   /** Untuk mengganti SKU: hanya produk yang sudah terdaftar, termasuk paket. */
   withBundles?: boolean;
@@ -68,6 +69,13 @@ export function MasterProductPicker({
             p_search: search,
             p_with_bundles: withBundles,
           })
+          .abortSignal(signal);
+        if (found.error) throw new Error('Could not search products.');
+        return found.data;
+      }
+      if (source === 'manual') {
+        const found = await getSupabaseClient()
+          .rpc('find_manual_order_products', { p_search: search })
           .abortSignal(signal);
         if (found.error) throw new Error('Could not search products.');
         return found.data;

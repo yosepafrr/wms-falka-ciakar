@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
+import { platformLabels } from '@/features/orders/order-format';
 
 export const queueItemsSchema = z.array(
   z.object({
@@ -31,8 +32,8 @@ export const sellerItemsSchema = z
   .default([]);
 export type SellerItem = z.infer<typeof sellerItemsSchema>[number];
 
-export function platformName(platform: 'shopee' | 'tiktok') {
-  return platform === 'shopee' ? 'Shopee' : 'TikTok Shop';
+export function platformName(platform: string) {
+  return platformLabels[platform] ?? platform;
 }
 
 export function packingError(message: string | undefined) {
@@ -44,6 +45,10 @@ export function packingError(message: string | undefined) {
     return 'Isi pesanan sudah berubah. Muat ulang halaman, lalu coba lagi.';
   if (message?.includes('returned goods'))
     return 'Barang pesanan ini sudah diterima di Retur, jadi packing-nya tidak bisa dibatalkan.';
+  if (message?.includes('not chosen'))
+    return 'Cara penyerahan pesanan manual ini belum dipilih.';
+  if (message?.includes('handed over'))
+    return 'Pesanan manual ini sudah diserahkan, jadi packing-nya tidak bisa dibatalkan.';
   if (message?.includes('already packed'))
     return 'Pesanan ini sudah ditandai dipacking.';
   if (message?.includes('not awaiting'))

@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, BellRing, CircleX, PackagePlus } from 'lucide-react';
+import {
+  Bell,
+  BellRing,
+  CircleX,
+  PackageCheck,
+  PackagePlus,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -20,11 +26,22 @@ import { useOrderRealtime } from './useOrderRealtime';
 const kindLabels = {
   new_order: 'Pesanan masuk',
   cancelled: 'Pesanan dibatalkan',
+  ready: 'Barang siap, pilih penyerahan',
+} as const;
+
+const kindIcons = {
+  new_order: PackagePlus,
+  cancelled: CircleX,
+  ready: PackageCheck,
 } as const;
 
 /** Seller tidak memiliki akses ke detail pesanan gudang, jadi diarahkan ke daftar pesanan tokonya. */
-function notificationPath(isWarehouse: boolean, orderId: string) {
-  return isWarehouse ? `/orders?order=${orderId}` : '/seller?view=all';
+function notificationPath(
+  isWarehouse: boolean,
+  row: { order_id: string; kind: keyof typeof kindLabels },
+) {
+  if (isWarehouse) return `/orders?order=${row.order_id}`;
+  return row.kind === 'ready' ? '/seller?view=choice' : '/seller?view=all';
 }
 
 function PushSetting() {
@@ -149,8 +166,7 @@ export function NotificationBell({ role }: { role: ProfileRole }) {
           description: row.store_name,
           action: {
             label: 'Buka',
-            onClick: () =>
-              void navigate(notificationPath(isWarehouse, row.order_id)),
+            onClick: () => void navigate(notificationPath(isWarehouse, row)),
           },
         },
       );
@@ -223,11 +239,11 @@ export function NotificationBell({ role }: { role: ProfileRole }) {
           {rows.length > 0 && (
             <ul className="divide-y rounded-xl border bg-card">
               {rows.map((row) => {
-                const Icon = row.kind === 'cancelled' ? CircleX : PackagePlus;
+                const Icon = kindIcons[row.kind];
                 return (
                   <li key={row.id}>
                     <Link
-                      to={notificationPath(isWarehouse, row.order_id)}
+                      to={notificationPath(isWarehouse, row)}
                       onClick={() => {
                         setOpen(false);
                         if (unread > 0) markRead(rows[0].created_at);

@@ -90,6 +90,8 @@ Sesuai ADR-029, `team_members` menyimpan nama penjahit dan tukang potong. `sewer
 
 `orders.cancel_requested` bernilai benar selama pembeli TikTok Shop meminta pembatalan dan seller belum memutuskan (`is_buyer_request_cancel`). `wms_private.cancel_requested` hanya menampilkannya untuk pesanan yang masih perlu dikirim. Nilai ini tidak mengubah status pesanan, stok, atau produksi. Permintaan batal di Shopee sudah berupa status `IN_CANCEL`.
 
+Pesanan manual memakai tabel `orders`. Setiap seller punya satu baris `marketplace_stores` berplatform `manual` dengan ID akunnya sebagai `external_shop_id`, dan pesanan yang dibuat gudang memakai satu baris bersama. Baris itu dibuat saat pesanan pertama disimpan. Statusnya `READY`, `COMPLETED`, atau `CANCELLED`. `manual_orders` mencatat pembuat, cara penyerahan, data penerima, penutup, dan alasan batal, dan hanya diakses melalui RPC. Lihat [ADR-032](DECISIONS.md#adr-032--pesanan-manual).
+
 Beranda PIC Finishing memakai `get_finishing_deadlines()` untuk barang yang batas kirimnya dekat, `get_finishing_counts()` untuk jumlah pekerjaan, dan `get_finishing_history()` untuk 50 pemeriksaan terakhir. PIC Finishing juga membaca barang yang sedang diperbaiki dari `get_sewer_levels()`. Tes: `supabase/tests/finishing-home.sql`.
 
 `get_picking_list` dan `get_cutting_list` menyediakan data cetak A4 dari `packing_readiness` dan `pipeline_allocation`. Keduanya mengikuti akses gudang dan hanya memuat isi yang belum dicetak. Tes: `supabase/tests/print-lists.sql`.

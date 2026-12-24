@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
-const orderKeys = [
+/** Data yang ikut berubah saat pesanan berubah. */
+export const orderKeys = [
   'marketplace-orders',
   'marketplace-order-counts',
   'order-detail',

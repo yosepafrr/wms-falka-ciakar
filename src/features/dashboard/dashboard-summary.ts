@@ -6,6 +6,8 @@ const dailySchema = z.object({
   date: z.iso.date(),
   shopee: count,
   tiktok: count,
+  // Kosong selama migrasi pesanan manual belum diterapkan.
+  manual: count.default(0),
 });
 export type DailyOrders = z.infer<typeof dailySchema>;
 

@@ -38,6 +38,7 @@ Tabel berikut berisi nilai dasar mode terang. Mode gelap memakai palet navy pada
 | `warning` / `warning-foreground`          | `#FBEAC8` / `#694608`             | Perlu perhatian                                                                                             |
 | `tape`                                    | `#B57A26`                         | Garis penanda pekerjaan yang menunggu                                                                       |
 | `chart-shopee` / `chart-tiktok`           | `#D4572A` / `#2F6299`             | Warna tetap platform pada grafik. Mode gelap `#E0703F` / `#4F8FD0`                                          |
+| `chart-manual`                            | `#7A8694`                         | Pesanan manual pada grafik. Mode gelap `#A3AFBD`                                                            |
 | `logo-wall` / `logo-roof` / `logo-parcel` | `#1B3A5C` / `#2F7FC4` / `#D99536` | Khusus logo ([ADR-022](DECISIONS.md#adr-022--logo-satu-atap)). Mode gelap `#F3F7FA` / `#7FB6EA` / `#E8AB4F` |
 | `danger` / `danger-foreground`            | `#FBE4E2` / `#8A2929`             | Status galat                                                                                                |
 | `destructive` / `destructive-foreground`  | `#8A2929` / `#FFFFFF`             | Aksi destruktif                                                                                             |

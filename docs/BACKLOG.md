@@ -49,6 +49,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-041](#wms-041--menu-dan-beranda-pic-finishing)           | Menu dan beranda PIC Finishing           | Dalam pengerjaan                                                 | WMS-039, WMS-040                          |
 | [WMS-042](#wms-042--terima-barang-retur)                      | Terima barang retur                      | Dalam pengerjaan                                                 | WMS-019, WMS-026, WMS-041                 |
 | [WMS-043](#wms-043--penanda-pembeli-minta-batal)              | Penanda pembeli minta batal              | Dalam pengerjaan                                                 | WMS-034, WMS-040                          |
+| [WMS-044](#wms-044--pesanan-manual)                           | Pesanan manual                           | Dalam pengerjaan                                                 | WMS-018, WMS-019, WMS-021                 |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -314,7 +315,7 @@ Daftar Pesanan dikelompokkan menjadi **Belum dibayar**, **Siap dikirim**, **Suda
 - [x] Tampilan Daftar Pesanan mengikuti contoh dari Rifal: tab bergaris bawah **Semua**, **Belum Bayar**, **Perlu Dikirim**, **Dikirim**, **Selesai**, **Pengantaran Gagal**, **Pengembalian/Refund**, dan **Pembatalan** beserta jumlahnya. Ada juga pencarian ID pesanan atau produk, pilihan toko, filter platform, status **Perlu Diproses** (belum atur pengiriman), **Telah Diproses** (sudah atur pengiriman, belum dipacking), dan **Sudah Dipacking** di tab Perlu Dikirim (migrasi `20261221160000_order_arranged_group.sql`), urutan tanggal, tabel di landscape, kartu di portrait, serta tombol **Sinkronisasi Data** (3 hari terakhir) untuk Owner dan Super Admin. Migrasi `20261221150000_order_list_filters.sql` lulus tes lokal dan diterapkan ke Development pada 21 Desember 2026. Diperiksa di 768 × 1024 dan 1024 × 768, mode terang dan gelap.
 - [x] Kolom **Pengiriman** menampilkan layanan, kurir, resi, dan status cetak per paket. Lihat WMS-003 dan WMS-008.
 - [x] Pilihan massal (checkbox) dipakai untuk atur pengiriman dan cetak label. Lihat WMS-008 dan WMS-025.
-- [ ] HPP, Escrow, Profit, dan tombol Pesanan manual dari contoh belum dibuat. Tentukan kebutuhannya sebagai tugas terpisah.
+- [ ] HPP, Escrow, dan Profit dari contoh belum dibuat. Tentukan kebutuhannya sebagai tugas terpisah. Pesanan manual dikerjakan di WMS-044.
 - [ ] Tinjauan Yoseo atas perubahan WMS-016 dan WMS-017.
 - [x] Kelompok Pengantaran Gagal dan Pengembalian juga diisi dari data retur marketplace dan penerimaan di gudang. Aturannya ada di ADR-014. Pada 24 Desember 2026, `supabase/tests/order-return-groups.sql` dan seluruh tes SQL lain lulus di stack lokal. Tab dan detailnya diperiksa di browser pada 360 × 800, 768 × 1024, dan 1024 × 768.
 - [x] Baris pesanan mengikuti lebar ruang yang tersedia, sehingga nama produk tetap terbaca di 768 × 1024 saat sidebar dibuka.
@@ -607,3 +608,21 @@ Pesanan TikTok Shop yang diminta batal oleh pembeli ditandai sebelum seller memu
 - [ ] Terapkan migrasi `20261224130000_order_cancel_requests.sql`, lalu `marketplace-worker` dan `tiktok-webhook`, di Development.
 - [ ] Aktifkan topik **Cancellation status change** di Partner Center untuk aplikasi Development, lalu minta batal satu pesanan sandbox, termasuk satu pesanan dalam paket gabungan. Nomor tipe 11 dan isi kirimannya baru dibaca dari rujukan pihak ketiga.
 - [ ] Tinjauan Yoseo untuk skema dan webhook.
+
+### WMS-044 — Pesanan manual
+
+Seller mencatat pesanan di luar Shopee dan TikTok Shop, lalu gudang mengerjakannya bersama pesanan lain (ditetapkan Rifal, 24 Desember 2026). Lihat [ADR-032](DECISIONS.md#adr-032--pesanan-manual). HPP, Escrow, dan Profit tidak termasuk.
+
+- [x] Seller membuat pesanan dari tombol **Pesanan manual** di portalnya: produk dan jumlah, batas kirim opsional, dan catatan opsional. Seller tanpa toko marketplace juga bisa. Admin Gudang, Owner, dan Super Admin membuatnya dari Daftar Pesanan. Role lain ditolak di database.
+- [x] Barang yang siap masuk Antrian Packing, dan yang kurang masuk antrian potong. SKU paket dihitung per komponen.
+- [x] Setelah barang siap, pesanan tampil di **Pilih penyerahan** dan seller menerima notifikasi satu kali.
+- [x] Seller memilih **Ambil di gudang** atau **Kirim dari gudang**. Untuk kirim, nama, nomor telepon, alamat penerima, dan metode pembayaran (DFOD atau Transfer) wajib diisi, juga di database.
+- [x] Pesanan yang belum dipilih penyerahannya tidak bisa dipacking dan tidak masuk daftar ambil. Data penerima tampil di Antrian Packing, panel scan, dan detail pesanan.
+- [x] Pesanan seller lain tidak bisa dilihat, diubah, atau dibatalkan.
+- [x] Pesanan bisa dibatalkan seller atau gudang dengan alasan selama belum dipacking. Setelah dipacking, gudang menandainya sudah diserahkan.
+- [x] Pesanan berlabel **Manual**, bisa disaring dari pilihan platform, dan tampil di grafik Dasbor bila ada. Sumbernya tidak tampil di Toko Marketplace, katalog, sinkronisasi, dan pemasangan akun seller.
+- [x] Kiriman ulang karena koneksi putus tidak membuat pesanan ganda.
+- [x] Pada 24 Desember 2026, seluruh tes SQL, tes Edge Function, dan tes integrasi marketplace lulus di stack lokal. Alur buat, pilih penyerahan, packing, serahkan, dan batal dicoba di browser. Portal seller diperiksa pada 360 × 800, 768 × 1024, dan 1024 × 768, Antrian Packing pada 768 × 1024, dan detail pesanan gudang pada 1024 × 768.
+- [ ] Di Development, pasang `marketplace-worker` baru sebelum migrasi `20261224140000_manual_platform.sql` dan `20261224150000_manual_orders.sql`, karena worker lama tidak mengenal notifikasi barang siap. Pasang frontend setelah migrasi, lalu coba dengan akun Seller dan Admin Gudang, termasuk notifikasi perangkat.
+- [ ] Konfirmasi Rifal atas rincian penerapan di ADR-032.
+- [ ] Tinjauan Yoseo untuk skema dan ADR-032.

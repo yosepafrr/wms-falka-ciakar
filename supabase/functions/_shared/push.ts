@@ -13,7 +13,7 @@ const batchSchema = z.object({
     z.object({
       id: z.uuid(),
       orderId: z.uuid(),
-      kind: z.enum(['new_order', 'cancelled']),
+      kind: z.enum(['new_order', 'cancelled', 'ready']),
       storeId: z.uuid().optional(),
       externalOrderId: z.string(),
       storeName: z.string(),
@@ -29,6 +29,7 @@ type Notification = z.infer<typeof batchSchema>['notifications'][number];
 const titles = {
   new_order: 'Pesanan masuk',
   cancelled: 'Pesanan dibatalkan',
+  ready: 'Barang siap, pilih penyerahan',
 } as const;
 
 /** Lebih dari tiga peristiwa sejenis diringkas agar perangkat tidak dibanjiri notifikasi. */
@@ -37,8 +38,18 @@ export function pushMessages(
   audience: 'warehouse' | 'seller' = 'warehouse',
 ) {
   // Seller tidak memiliki akses ke detail pesanan gudang.
-  const listUrl = audience === 'seller' ? '/seller?view=all' : '/orders';
-  return (['new_order', 'cancelled'] as const).flatMap((kind) => {
+  // Barang siap hanya untuk seller yang harus memilih cara penyerahan.
+  const kinds =
+    audience === 'seller'
+      ? (['new_order', 'cancelled', 'ready'] as const)
+      : (['new_order', 'cancelled'] as const);
+  return kinds.flatMap((kind) => {
+    const listUrl =
+      audience === 'warehouse'
+        ? '/orders'
+        : kind === 'ready'
+          ? '/seller?view=choice'
+          : '/seller?view=all';
     const group = notifications.filter((entry) => entry.kind === kind);
     if (group.length > 3) {
       return [
@@ -47,7 +58,9 @@ export function pushMessages(
           body:
             kind === 'new_order'
               ? `${group.length} pesanan baru perlu dikirim.`
-              : `${group.length} pesanan dibatalkan.`,
+              : kind === 'ready'
+                ? `${group.length} pesanan menunggu pilihan penyerahan.`
+                : `${group.length} pesanan dibatalkan.`,
           url: listUrl,
           tag: `${kind}:${group[0].id}`,
         },

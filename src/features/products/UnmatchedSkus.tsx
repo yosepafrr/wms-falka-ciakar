@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { platformName } from '@/features/packing/packing-format';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { useCatalogChange } from '@/features/seller/seller-catalog';
 import { catalogNumber, useCatalogStores } from './catalog';
@@ -31,10 +32,6 @@ const variantsSchema = z.array(
   }),
 );
 type UnmatchedVariant = z.infer<typeof variantsSchema>[number];
-
-function platformName(platform: 'shopee' | 'tiktok') {
-  return platform === 'shopee' ? 'Shopee' : 'TikTok Shop';
-}
 
 function problem(variant: UnmatchedVariant) {
   if (variant.reason === 'empty') return 'SKU belum diisi';

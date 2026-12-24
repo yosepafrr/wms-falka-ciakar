@@ -40,6 +40,7 @@
   --color-logo-parcel: var(--logo-parcel);
   --color-chart-shopee: var(--chart-shopee);
   --color-chart-tiktok: var(--chart-tiktok);
+  --color-chart-manual: var(--chart-manual);
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
   --color-destructive: var(--destructive);
@@ -81,6 +82,7 @@
   --logo-parcel: #d99536;
   --chart-shopee: #d4572a;
   --chart-tiktok: #2f6299;
+  --chart-manual: #7a8694;
   --destructive: var(--danger-foreground);
   --destructive-foreground: #ffffff;
   --sidebar: var(--card);
@@ -120,6 +122,7 @@
   --logo-parcel: #e8ab4f;
   --chart-shopee: #e0703f;
   --chart-tiktok: #4f8fd0;
+  --chart-manual: #a3afbd;
   --destructive: #f5a6aa;
   --destructive-foreground: #431d25;
   --sidebar: #141e27;

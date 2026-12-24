@@ -29,7 +29,7 @@ async function getStores(signal: AbortSignal) {
     .order('id')
     .abortSignal(signal);
   if (error) throw new Error('Failed to load marketplace stores.');
-  return data;
+  return data.filter((store) => store.platform !== 'manual');
 }
 
 async function startAuthorization(platform: Platform) {

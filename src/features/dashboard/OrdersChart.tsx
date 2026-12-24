@@ -16,7 +16,8 @@ const fullDate = new Intl.DateTimeFormat('id-ID', {
   dateStyle: 'full',
   timeZone: 'UTC',
 });
-const series = [
+const allSeries = [
+  { key: 'manual', label: 'Manual', fill: 'bg-chart-manual' },
   { key: 'tiktok', label: 'TikTok Shop', fill: 'bg-chart-tiktok' },
   { key: 'shopee', label: 'Shopee', fill: 'bg-chart-shopee' },
 ] as const;
@@ -25,14 +26,24 @@ const series = [
 export function OrdersChart({ days }: { days: DailyOrders[] }) {
   const [active, setActive] = useState<string>();
   const [showTable, setShowTable] = useState(false);
-  const max = Math.max(1, ...days.map((day) => day.shopee + day.tiktok));
+  // Manual baru ditampilkan bila ada pesanannya.
+  const series = allSeries.filter(
+    (item) => item.key !== 'manual' || days.some((day) => day.manual > 0),
+  );
+  const listed = [...series].reverse();
+  const totalOf = (day: DailyOrders) => day.shopee + day.tiktok + day.manual;
+  const detailOf = (day: DailyOrders) =>
+    `${fullDate.format(new Date(day.date))}: ${listed
+      .map((item) => `${item.label} ${number.format(day[item.key])}`)
+      .join(', ')}`;
+  const max = Math.max(1, ...days.map(totalOf));
   const shown = days.find((day) => day.date === active);
 
   return (
     <div className="flex flex-1 flex-col gap-3">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-sm text-muted-foreground">
         <ul className="flex flex-wrap gap-x-4">
-          {[...series].reverse().map((item) => (
+          {listed.map((item) => (
             <li key={item.key} className="flex items-center gap-2">
               <span
                 aria-hidden
@@ -56,8 +67,11 @@ export function OrdersChart({ days }: { days: DailyOrders[] }) {
           <thead className="text-left text-muted-foreground">
             <tr className="border-b">
               <th className="py-1.5 font-medium">Tanggal</th>
-              <th className="py-1.5 text-right font-medium">Shopee</th>
-              <th className="py-1.5 text-right font-medium">TikTok Shop</th>
+              {listed.map((item) => (
+                <th key={item.key} className="py-1.5 text-right font-medium">
+                  {item.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="tabular-nums">
@@ -67,8 +81,11 @@ export function OrdersChart({ days }: { days: DailyOrders[] }) {
                   {shortDay.format(new Date(day.date))},{' '}
                   {shortDate.format(new Date(day.date))}
                 </th>
-                <td className="text-right">{number.format(day.shopee)}</td>
-                <td className="text-right">{number.format(day.tiktok)}</td>
+                {listed.map((item) => (
+                  <td key={item.key} className="text-right">
+                    {number.format(day[item.key])}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -77,12 +94,12 @@ export function OrdersChart({ days }: { days: DailyOrders[] }) {
         <>
           <ol className="-mx-2 grid flex-1 grid-cols-7 sm:mx-0">
             {days.map((day) => {
-              const total = day.shopee + day.tiktok;
+              const total = totalOf(day);
               return (
                 <li key={day.date}>
                   <button
                     type="button"
-                    aria-label={`${fullDate.format(new Date(day.date))}: Shopee ${number.format(day.shopee)}, TikTok Shop ${number.format(day.tiktok)}`}
+                    aria-label={detailOf(day)}
                     onPointerEnter={() => setActive(day.date)}
                     onPointerLeave={() => setActive(undefined)}
                     onFocus={() => setActive(day.date)}
@@ -128,7 +145,7 @@ export function OrdersChart({ days }: { days: DailyOrders[] }) {
           </ol>
           <p aria-hidden className="min-h-5 text-sm text-muted-foreground">
             {shown
-              ? `${fullDate.format(new Date(shown.date))}: Shopee ${number.format(shown.shopee)}, TikTok Shop ${number.format(shown.tiktok)}`
+              ? detailOf(shown)
               : 'Arahkan atau ketuk batang untuk rincian per platform.'}
           </p>
         </>

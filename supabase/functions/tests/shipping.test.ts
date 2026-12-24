@@ -383,6 +383,12 @@ Deno.test('Push messages are summarized for large batches', () => {
   assert.equal(many[0].body, '4 pesanan baru perlu dikirim.');
 });
 
+Deno.test('Goods ready notices only reach sellers', () => {
+  const ready = { ...event, kind: 'ready' as const };
+  assert.deepEqual(pushMessages([ready]), []);
+  assert.equal(pushMessages([ready], 'seller')[0].url, '/seller?view=choice');
+});
+
 Deno.test('Sellers only receive push from their own stores', async () => {
   const ownStore = 'a0000000-0000-4000-8000-000000000001';
   const otherStore = 'a0000000-0000-4000-8000-000000000002';

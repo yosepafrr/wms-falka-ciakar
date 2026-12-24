@@ -284,6 +284,29 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 - Batasan: TikTok tidak memberi tahu kapan paket sampai atau hilang, jadi paket TikTok hanya tertangkap lewat batas tanggapan dan batas 14 hari. Shopee tidak mendokumentasikan nilai posisi untuk retur yang diajukan saat paket masih di jalan, jadi retur itu dianggap di perjalanan.
 - Contoh: pembeli mengirim balik 2 jas pada 1 Desember. Kurir mencatat paket sampai pada 5 Desember, tetapi gudang tidak pernah menscannya. Pada 6 Desember paket masuk **Belum kembali**.
 
+### ADR-032 — Pesanan manual
+
+- Tanggal: 2026-12-24.
+- Status: Alur seller ditetapkan oleh Rifal. Rincian penerapan menunggu konfirmasi Rifal dan tinjauan Yoseo.
+- Konteks: seller juga menjual di luar Shopee dan TikTok Shop, dan pesanan itu memakai stok serta produksi gudang yang sama.
+- Keputusan:
+  - Seller membuat pesanan manual dari portalnya. Admin Gudang, Owner, dan Super Admin juga bisa membuatnya.
+  - Barang yang siap masuk antrian packing. Barang yang kurang masuk antrian potong.
+  - Setelah barangnya siap, seller diberi tahu lalu memilih **Ambil di gudang** atau **Kirim dari gudang**.
+  - Untuk **Kirim dari gudang**, nama penerima, nomor telepon, alamat, dan metode pembayaran wajib diisi. Metodenya **DFOD** (paket dibayar pembeli di tempat) atau **Transfer** (seller transfer langsung ke kurir).
+  - Pesanan bisa dibatalkan selama belum dipacking. HPP, Escrow, dan Profit tidak dihitung.
+- Rincian penerapan:
+  - Pesanan belum bisa dipacking sebelum cara penyerahannya dipilih. Pilihan masih bisa diganti sampai pesanan dipacking. Gudang bisa memilihkannya di detail pesanan.
+  - Memilih **Ambil di gudang** menghapus data penerima yang sudah diisi.
+  - Seller hanya melihat pesanan manualnya sendiri. Data penerima hanya dibaca seller pemilik dan peran gudang.
+  - Pesanan yang diambil di gudang juga ditandai dipacking, karena stok rak berkurang pada langkah itu.
+  - Setelah dipacking, gudang menekan **Tandai sudah diserahkan** dan pesanan menjadi **Selesai**, karena tidak ada marketplace yang memperbarui statusnya. Sesudah itu packing tidak bisa dibatalkan, dan barang yang kembali dicatat lewat Retur.
+  - Giliran stok mengikuti waktu pesanan dibuat, sesuai [ADR-011](#adr-011--stok-tersedia-dan-cadangan-pesanan). Batas kirim opsional dan berlaku sampai pukul 23.59 WIB.
+  - Produk dipilih dari SKU Produk Master yang diproses gudang, termasuk paket. Barang dan paket milik seller belum bisa dipilih.
+  - Nomor dibuat WMS dengan pola `MNL-YYMMDD-001` dan bisa diketik di kolom scan packing.
+  - WMS belum menyimpan harga, ongkir, kurir, atau nomor resi pesanan manual, dan belum mencetak label alamat.
+- Contoh: rak berisi 9 jas. Seller memesan 2 jas, jadi barangnya langsung siap dan seller memilih cara penyerahan. Pesanan 3 kemeja tanpa stok masuk antrian potong, dan pilihan itu baru muncul setelah kemejanya ada di rak.
+
 ## Format entri baru
 
 ```markdown

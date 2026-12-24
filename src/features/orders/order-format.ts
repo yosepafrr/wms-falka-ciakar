@@ -35,6 +35,7 @@ export const groupTone: Record<string, string> = {
 export const platformLabels: Record<string, string> = {
   shopee: 'Shopee',
   tiktok: 'TikTok Shop',
+  manual: 'Manual',
 };
 
 const imageUrl = z

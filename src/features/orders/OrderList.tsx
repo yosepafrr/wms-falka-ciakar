@@ -4,6 +4,7 @@ import {
   Copy,
   MessageSquareText,
   PackageOpen,
+  Plus,
   Printer,
   RefreshCw,
   Search,
@@ -28,6 +29,7 @@ import {
   GroupBadge,
   OrderItemInfo,
 } from './OrderParts';
+import { ManualOrderSheet } from './ManualOrderSheet';
 import { PackageLabels } from './PackageLabels';
 import { PrintLabelsSheet } from './PrintLabelsSheet';
 import { StageTrack } from './StageTrack';
@@ -69,6 +71,7 @@ const platformOptions = [
   { value: 'all', label: 'Semua platform' },
   { value: 'shopee', label: 'Shopee' },
   { value: 'tiktok', label: 'TikTok Shop' },
+  { value: 'manual', label: 'Manual' },
 ] as const;
 type Platform = (typeof platformOptions)[number]['value'];
 
@@ -284,7 +287,7 @@ function OrderStatus({ order }: { order: Order }) {
       {order.has_buyer_message && (
         <p className="inline-flex items-center gap-1 rounded-md bg-warning px-2 py-0.5 text-xs font-semibold text-warning-foreground">
           <MessageSquareText aria-hidden className="size-3.5" />
-          Ada catatan pembeli
+          {order.platform === 'manual' ? 'Ada catatan' : 'Ada catatan pembeli'}
         </p>
       )}
     </div>
@@ -306,7 +309,10 @@ function OrderShipping({
       {/* Kurir sudah tertulis di setiap paket. */}
       {order.packages.length === 0 && (
         <p className="text-sm text-muted-foreground wrap-anywhere">
-          {service.join(', ') || 'Pengiriman belum tersedia'}
+          {service.join(', ') ||
+            (order.platform === 'manual'
+              ? 'Penyerahan di detail pesanan'
+              : 'Pengiriman belum tersedia')}
         </p>
       )}
       <PackageLabels
@@ -338,9 +344,11 @@ function SyncButton({ storeId }: { storeId: string }) {
       if (storeId === 'all') {
         const { data, error } = await client
           .from('marketplace_stores')
-          .select('id');
+          .select('id, platform');
         if (error) throw error;
-        ids = data.map((store) => store.id);
+        ids = data
+          .filter((store) => store.platform !== 'manual')
+          .map((store) => store.id);
       }
       const results = await Promise.all(
         ids.map((id) =>
@@ -395,6 +403,7 @@ export function OrderList() {
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
   const [arranging, setArranging] = useState<PackageTarget[] | null>(null);
   const [printing, setPrinting] = useState<PackageTarget[] | null>(null);
+  const [creating, setCreating] = useState(false);
   // Pesanan yang dibuka tersimpan di alamat agar bisa dituju dari notifikasi.
   const [params, setParams] = useSearchParams();
   const openId = params.get('order');
@@ -452,7 +461,8 @@ export function OrderList() {
         .order('display_name')
         .abortSignal(signal);
       if (error) throw new Error('Could not read marketplace stores.');
-      return data;
+      // Pesanan manual disaring lewat pilihan platform.
+      return data.filter((store) => store.platform !== 'manual');
     },
   });
   const orders = useQuery({
@@ -535,7 +545,25 @@ export function OrderList() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Daftar Pesanan</h1>
-        {hasManagementAccess(role) && <SyncButton storeId={storeId} />}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setCreating(true)}
+          >
+            <Plus aria-hidden />
+            Pesanan manual
+          </Button>
+          {hasManagementAccess(role) && <SyncButton storeId={storeId} />}
+        </div>
+        <ManualOrderSheet
+          open={creating}
+          onClose={() => setCreating(false)}
+          onCreated={(id) => {
+            setCreating(false);
+            openOrder(id);
+          }}
+        />
       </div>
 
       <nav

@@ -38,7 +38,7 @@ export function useCatalogStores() {
         .order('id')
         .abortSignal(signal);
       if (error) throw error;
-      return data;
+      return data.filter((store) => store.platform !== 'manual');
     },
   });
 }
