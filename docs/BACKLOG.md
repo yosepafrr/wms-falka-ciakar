@@ -548,7 +548,10 @@ PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**
 - [x] Migrasi `20261223330000_user_names.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
 - [x] Rifal menyetujui pemasangan isi beranda dan batas 48 jam pada 23 Desember 2026.
 - [x] Migrasi `20261223320000_hanca_home.sql` terpasang di Development pada 23 Desember 2026. Hak aksesnya sudah diperiksa.
-- [ ] Waktu pembatalan otomatis belum diambil dari marketplace. WMS baru menyimpan batas kirim. Periksa apakah Shopee dan TikTok Shop mengirim waktu pembatalannya.
+- [x] Waktu pembatalan otomatis TikTok Shop (`cancel_order_sla_time`) tampil di beranda PIC Hanca, beranda PIC Finishing, dan detail pesanan. Shopee hanya mengirim batas kirim menurut dokumentasi `v2.order.get_order_detail`, jadi waktunya tidak ditampilkan dan tidak diperkirakan. Urutan dan batas 48 jam di Target hari ini tetap memakai batas kirim.
+- [x] Pada 24 Desember 2026, seluruh tes SQL dan tes fungsi dengan jawaban tiruan lulus. Tampilan diperiksa di 360 × 800 (Hanca), 768 × 1024 (Finishing), dan 1024 × 768 (detail pesanan).
+- [ ] Terapkan migrasi `20261224120000_order_cancel_by.sql`, lalu `marketplace-worker`, di Development. Cocokkan waktunya dengan Seller Center memakai pesanan sandbox TikTok Shop. Definisi kolomnya baru dibaca dari salinan dokumentasi API.
+- [ ] Pertimbangkan penanda **Pembeli minta batal** dari `is_buyer_request_cancel` TikTok Shop, agar pesanan yang salah klik tidak telanjur dijahit atau dipacking.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-041 — Menu dan beranda PIC Finishing

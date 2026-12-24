@@ -86,6 +86,8 @@ Sesuai ADR-029, `team_members` menyimpan nama penjahit dan tukang potong. `sewer
 
 `set_wms_user_name(p_user_id, p_name)` mengisi `profiles.display_name`, hanya untuk Super Admin. Nama kosong menghapusnya. Tes: `supabase/tests/user-names.sql`.
 
+`orders.cancel_by` menyimpan waktu pembatalan otomatis dari `cancel_order_sla_time` TikTok Shop. Kolom ini kosong untuk Shopee dan untuk pesanan yang belum disinkronkan ulang sejak kolomnya ada.
+
 Beranda PIC Finishing memakai `get_finishing_deadlines()` untuk barang yang batas kirimnya dekat, `get_finishing_counts()` untuk jumlah pekerjaan, dan `get_finishing_history()` untuk 50 pemeriksaan terakhir. PIC Finishing juga membaca barang yang sedang diperbaiki dari `get_sewer_levels()`. Tes: `supabase/tests/finishing-home.sql`.
 
 `get_picking_list` dan `get_cutting_list` menyediakan data cetak A4 dari `packing_readiness` dan `pipeline_allocation`. Keduanya mengikuti akses gudang dan hanya memuat isi yang belum dicetak. Tes: `supabase/tests/print-lists.sql`.

@@ -87,6 +87,11 @@ function DeadlineRow({
             Batas kirim {stockDate.format(new Date(row.ship_by))} WIB · Pesanan{' '}
             {row.external_order_id} · {row.store_name}
           </span>
+          {row.cancel_by && (
+            <span className="block text-xs font-medium text-danger-foreground">
+              Batal otomatis {stockDate.format(new Date(row.cancel_by))} WIB
+            </span>
+          )}
         </span>
         <ChevronRight
           aria-hidden

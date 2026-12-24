@@ -19,6 +19,8 @@ from (values
   ('home-later', 6, 49, 'READY_TO_SHIP'), ('home-none', 5, null, 'READY_TO_SHIP'), ('home-cancelled', 4, 1, 'CANCELLED')
 ) v(name, age, due, status);
 
+update public.orders set cancel_by = now() + interval '20 hours' where external_order_id = 'home-late';
+
 create function pg_temp.listed() returns text language sql as $$
   select string_agg(concat_ws(':', external_order_id, stage, quantity, sewers), ',') from public.get_hanca_deadlines() where sku = 'HOME-JAS';
 $$;
@@ -33,6 +35,11 @@ begin
   if pg_temp.listed() is distinct from
     'home-late:sew:1,home-late:sewing:1:Tes Jahit 3 pcs,home-sewn:sewing:2:Tes Jahit 3 pcs,home-soon:cut:2' then
     raise exception 'Deadlines are wrong: %', pg_temp.listed();
+  end if;
+  if (select count(*) filter (where cancel_by is not null) from public.get_hanca_deadlines()
+      where external_order_id in ('home-late', 'home-sewn')) <> 2
+    or exists (select 1 from public.get_hanca_deadlines() where external_order_id <> 'home-late' and cancel_by is not null) then
+    raise exception 'Automatic cancellation time is wrong';
   end if;
   -- Barang yang sudah disetor bukan lagi tugas PIC Hanca, tetapi tetap terlihat menunggu diperiksa.
   perform public.record_production('HOME-JAS', 'finish_sewing', 2, 'de000000-0000-4000-8000-0000000000c2');

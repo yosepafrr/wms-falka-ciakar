@@ -111,6 +111,7 @@ Deno.test('Shopee order carries deadline, message, and tracking', async () => {
     async () => {
       const expected = {
         shipBy: new Date(1796700000 * 1000).toISOString(),
+        cancelBy: null,
         buyerMessage: 'Tolong cepat',
         shippingService: 'Reguler (Cashless)',
         shippingCarrier: 'SPX Standard',
@@ -147,6 +148,7 @@ Deno.test('Missing shipping details do not reject the order', async () => {
     async () => {
       const empty = {
         shipBy: null,
+        cancelBy: null,
         buyerMessage: null,
         shippingService: null,
         shippingCarrier: null,
@@ -170,6 +172,7 @@ Deno.test('TikTok order groups tracking by package', async () => {
               id: 'ORDER1',
               status: 'AWAITING_COLLECTION',
               rts_sla_time: 1796700000,
+              cancel_order_sla_time: 1796800000,
               buyer_message: 'Bungkus kado',
               delivery_option_name: 'Standar',
               shipping_provider: 'J&T Express',
@@ -190,6 +193,10 @@ Deno.test('TikTok order groups tracking by package', async () => {
       }),
     async () => {
       const { shipping } = await tiktok.getOrder(snapshot);
+      assert.equal(
+        shipping.cancelBy,
+        new Date(1796800000 * 1000).toISOString(),
+      );
       assert.equal(shipping.buyerMessage, 'Bungkus kado');
       assert.equal(shipping.shippingService, 'Standar');
       assert.deepEqual(shipping.packages, [

@@ -35,7 +35,7 @@ insert into wms_private.marketplace_events (id, store_id, delivery_key, external
 
 select public.complete_marketplace_event('b3000000-0000-4000-8000-0000000000e1', 'b3000000-0000-4000-8000-0000000000f1',
   'PROCESSED', now() - interval '1 day', now() - interval '1 hour', '[{"sku":"X","product":"X","quantity":1}]',
-  jsonb_build_object('shipBy', now() - interval '1 minute', 'buyerMessage', ' Tolong cepat ', 'shippingService', 'Reguler',
+  jsonb_build_object('shipBy', now() - interval '1 minute', 'cancelBy', now() + interval '1 day', 'buyerMessage', ' Tolong cepat ', 'shippingService', 'Reguler',
     'shippingCarrier', 'SPX Standard', 'packages', '[{"id":"PKG1","trackingNumber":"SPXID1","carrier":"SPX Standard"},{"id":"PKG2","trackingNumber":null,"carrier":null}]'::jsonb));
 -- Worker lama tidak mengirim detail pengiriman dan tidak boleh menghapusnya.
 select public.complete_marketplace_event('b3000000-0000-4000-8000-0000000000e2', 'b3000000-0000-4000-8000-0000000000f2',
@@ -51,6 +51,15 @@ insert into public.orders (store_id, external_order_id, ordered_at, source_statu
   ('b3000000-0000-4000-8000-0000000000a1', 'ship-mate', now() - interval '5 days', 'PROCESSED', now(), '[]', '[{"id":"PKG1"}]'),
   ('b3000000-0000-4000-8000-0000000000a1', 'ship-gone', now() - interval '6 days', 'CANCELLED', now(), '[]', '[{"id":"PKG1"}]'),
   ('b3000000-0000-4000-8000-0000000000a2', 'ship-other', now() - interval '7 days', 'PROCESSED', now(), '[]', '[{"id":"PKG1"}]');
+
+-- Waktu pembatalan otomatis tersimpan dan tidak dihapus worker lama.
+do $$
+begin
+  if (select cancel_by from public.orders where external_order_id = 'ship-1') is distinct from now() + interval '1 day' then
+    raise exception 'Automatic cancellation time was lost';
+  end if;
+end;
+$$;
 
 create temporary table mates on commit drop as
   select id, external_order_id from public.orders where external_order_id in ('ship-mate', 'ship-gone', 'ship-other');

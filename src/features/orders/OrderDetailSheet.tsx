@@ -211,6 +211,12 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
           </span>
         </div>
         <DueBadge status={order.due_status} shipBy={order.ship_by} />
+        {order.cancel_by && (
+          <p className="text-sm text-danger-foreground">
+            Batal otomatis {orderDate.format(new Date(order.cancel_by))} jika
+            belum dikirim
+          </p>
+        )}
         {order.packed_at && (
           <p className="text-sm text-muted-foreground">
             Dipacking {orderDate.format(new Date(order.packed_at))}

@@ -752,6 +752,8 @@ export const shopee: Provider &
       })),
       shipping: {
         shipBy: order.ship_by_date,
+        // Shopee hanya mengirim batas kirim, tanpa waktu pembatalan otomatis.
+        cancelBy: null,
         buyerMessage: order.message_to_seller,
         shippingService: order.checkout_shipping_carrier,
         shippingCarrier: order.shipping_carrier,

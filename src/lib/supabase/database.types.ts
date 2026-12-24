@@ -808,6 +808,7 @@ export type Database = {
       get_order_detail: {
         Args: { p_order_id: string };
         Returns: {
+          cancel_by: string | null;
           buyer_message: string;
           can_correct: boolean;
           can_print: boolean;
@@ -1552,6 +1553,7 @@ export type Database = {
       get_finishing_deadlines: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          cancel_by: string | null;
           external_order_id: string;
           order_id: string;
           product: string;
@@ -1582,6 +1584,7 @@ export type Database = {
       get_hanca_deadlines: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          cancel_by: string | null;
           external_order_id: string;
           order_id: string;
           product: string;

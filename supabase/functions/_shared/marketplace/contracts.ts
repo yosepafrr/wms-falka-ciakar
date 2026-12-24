@@ -91,6 +91,8 @@ export type Order = {
   }[];
   shipping: {
     shipBy: string | null;
+    /** Waktu pembatalan otomatis. Null jika marketplace tidak mengirimnya. */
+    cancelBy: string | null;
     buyerMessage: string | null;
     shippingService: string | null;
     shippingCarrier: string | null;
