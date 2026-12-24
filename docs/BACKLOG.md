@@ -643,6 +643,6 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] Lima pesanan paling mendesak tampil beserta toko dan tahapnya. Pesanan TikTok Shop menampilkan sisa waktu, dan pesanan Shopee ditandai sebagai perkiraan.
 - [x] Pesanan yang sudah dikirim atau batal tidak dihitung. Seller tidak menerima datanya.
 - [x] Pada 24 Desember 2026, `supabase/tests/auto-cancel.sql` dan seluruh tes SQL lain lulus di stack lokal. Dasbor diperiksa di browser pada 360 × 800 dan 768 × 1024 (gelap) serta 1024 × 768 (terang), termasuk saat kosong. Daftar yang terbuka diperiksa pada 1024 × 768.
-- [ ] Terapkan migrasi `20261224160000_auto_cancel_alert.sql` di Development.
+- [x] Migrasi `20261224160000_auto_cancel_alert.sql` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
 - [ ] Cocokkan tanggal Shopee dan waktu TikTok Shop dengan Seller Center, termasuk pesanan yang batas kirimnya berdekatan dengan hari Minggu atau libur.
 - [ ] Tinjauan Yoseo.
