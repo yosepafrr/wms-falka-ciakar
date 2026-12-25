@@ -6,6 +6,49 @@ export const orderDate = new Intl.DateTimeFormat('id-ID', {
   timeStyle: 'short',
   timeZone: 'Asia/Jakarta',
 });
+export const orderDay = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'medium',
+  timeZone: 'Asia/Jakarta',
+});
+const wibDayParts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Perkiraan tanggal batal otomatis Shopee (ADR-033), sama dengan `wms_private.auto_cancel_date`. */
+export function estimatedShopeeCancelDate(order: {
+  platform: string;
+  source_status: string;
+  status_group: string;
+  shipping_service?: string | null;
+  shipping_carrier?: string | null;
+  ship_by?: string | null;
+  cancel_by?: string | null;
+}) {
+  if (
+    order.platform !== 'shopee' ||
+    order.cancel_by ||
+    !order.ship_by ||
+    !['ready', 'arranged', 'packed'].includes(order.status_group)
+  ) {
+    return null;
+  }
+  const shipBy = new Date(order.ship_by);
+  if (Number.isNaN(shipBy.getTime())) return null;
+  const service = [order.shipping_service, order.shipping_carrier]
+    .filter(Boolean)
+    .join(' ');
+  const days =
+    order.source_status === 'READY_TO_SHIP'
+      ? 1
+      : /(next|same) ?day|instant/i.test(service)
+        ? 2
+        : 3;
+  const [year, month, day] = wibDayParts.format(shipBy).split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days));
+}
 
 /** Label kelompok status marketplace (ADR-014). */
 export const groupLabels: Record<string, string> = {

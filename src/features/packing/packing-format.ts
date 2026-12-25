@@ -37,6 +37,10 @@ export function platformName(platform: string) {
 }
 
 export function packingError(message: string | undefined) {
+  if (message?.includes('Shipment is not arranged'))
+    return 'Atur pengiriman di Daftar Pesanan sebelum menandai pesanan sudah dipacking.';
+  if (message?.includes('Shipping labels are not printed'))
+    return 'Cetak resi semua paket di Daftar Pesanan sebelum menandai pesanan sudah dipacking.';
   if (message?.includes('not enough'))
     return 'Stok rak belum cukup, atau masih dipakai pesanan yang lebih lama. Pack pesanan lama lebih dulu atau catat barang masuk.';
   if (message?.includes('not received'))

@@ -222,9 +222,13 @@ function ArrangeContent({
     async onSettled() {
       onBusyChange(false);
       await Promise.all(
-        ['marketplace-orders', 'marketplace-order-counts', 'order-detail'].map(
-          (key) => queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
+        [
+          'marketplace-orders',
+          'marketplace-order-counts',
+          'order-detail',
+          'packing-queue',
+          'packing-counts',
+        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
       );
     },
   });

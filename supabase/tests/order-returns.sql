@@ -47,6 +47,7 @@ begin
   perform public.record_stock_movement('RET-CLN', 'receipt', 1, null);
   select item->>'key' into v_key from public.get_order_detail(c1) d, jsonb_array_elements(d.seller_items) item;
   perform public.set_seller_item_received(c1, v_key, true);
+  perform public.mark_label_printed(c1, 'RPKG-c1');
   perform public.pack_order(c1);
   -- Masih di gudang: harus lewat Batalkan packing.
   if (select state from public.find_return_orders('JTRETC1')) <> 'not_shipped' then raise exception 'Packed order can be returned'; end if;

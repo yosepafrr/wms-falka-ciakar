@@ -63,6 +63,38 @@ begin
   -- Barang di luar gudang pada pesanan campuran harus diterima dulu (ADR-025).
   perform public.set_seller_item_received(q.id, i->>'key', true)
     from public.get_packing_queue() q, jsonb_array_elements(q.seller_items) i where q.external_order_id = 'pack-x';
+  begin
+    perform public.pack_order('c1000000-0000-4000-8000-00000000000a');
+    raise exception 'Packed before arranging shipment';
+  exception when check_violation then
+    if sqlerrm <> 'Shipment is not arranged' then raise; end if;
+  end;
+end;
+$$;
+
+reset role;
+update public.orders set source_status = 'PROCESSED', packages = '[{"id":"PACK-1"},{"id":"PACK-2"}]'
+  where id = 'c1000000-0000-4000-8000-00000000000a';
+set local role authenticated;
+do $$
+begin
+  perform public.mark_label_printed('c1000000-0000-4000-8000-00000000000a', 'PACK-1');
+  if (select ready from public.get_packing_queue() where id = 'c1000000-0000-4000-8000-00000000000a') then
+    raise exception 'An order with an unprinted package is ready';
+  end if;
+  begin
+    perform public.pack_order('c1000000-0000-4000-8000-00000000000a');
+    raise exception 'Packed before printing all labels';
+  exception when check_violation then
+    if sqlerrm <> 'Shipping labels are not printed' then raise; end if;
+  end;
+  if (select on_hand from public.get_stock_levels('PCK-A')) <> 5 then
+    raise exception 'A rejected packing changed stock';
+  end if;
+  perform public.mark_label_printed('c1000000-0000-4000-8000-00000000000a', 'PACK-2');
+  if not (select ready from public.get_packing_queue() where id = 'c1000000-0000-4000-8000-00000000000a') then
+    raise exception 'The order is not ready after both labels were printed';
+  end if;
   perform public.pack_order('c1000000-0000-4000-8000-00000000000a');
   if (select row(on_hand, reserved, available) from public.get_stock_levels('PCK-A')) <> row(1, 4, -3) then
     raise exception 'Packing does not move stock from reserved to shipped';

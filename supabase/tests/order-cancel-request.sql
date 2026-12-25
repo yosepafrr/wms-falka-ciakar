@@ -38,6 +38,7 @@ select pg_temp.sync('creq-3', 'CANCELLED', '{"cancelRequested":true}');
 -- Worker lama tidak menghapus penanda.
 select pg_temp.sync('creq-1', 'AWAITING_SHIPMENT', jsonb_build_object('shipBy', now() + interval '5 hours', 'packages', '[{"id":"CREQPKG"}]'::jsonb));
 
+update public.orders set source_status = 'AWAITING_COLLECTION' where external_order_id in ('creq-1', 'creq-2');
 set local role authenticated;
 set local request.jwt.claim.sub = 'dc000000-0000-4000-8000-000000000001';
 do $$
@@ -57,6 +58,7 @@ begin
   end if;
   -- Hanya peringatan: packing tetap bisa.
   perform public.record_stock_movement('CRQ-A', 'receipt', 2, null);
+  perform public.mark_label_printed(pg_temp.id_of('creq-1'), 'CREQPKG');
   perform public.pack_order(pg_temp.id_of('creq-1'));
   if pg_temp.asked() not like 'creq-1:true%' then raise exception 'Packing removed the flag'; end if;
   perform public.unpack_order(pg_temp.id_of('creq-1'));

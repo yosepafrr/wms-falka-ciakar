@@ -16,6 +16,8 @@ from (values ('b1', 's1', 'DUPS1'), ('b2', 's2', 'DUPS2'), ('b3', 'g1', 'DUPG'),
 
 set local role authenticated;
 set local request.jwt.claim.sub = 'db000000-0000-4000-8000-000000000001';
+select public.mark_label_printed('db000000-0000-4000-8000-0000000000b1', 'DUPS1');
+select public.mark_label_printed('db000000-0000-4000-8000-0000000000b3', 'DUPG');
 select public.record_stock_movement('DUP-A', 'receipt', 3, null);
 do $$
 begin

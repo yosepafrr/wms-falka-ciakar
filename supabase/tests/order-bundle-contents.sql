@@ -29,6 +29,8 @@ create function pg_temp.needs(p_order uuid) returns jsonb language sql as $$
   from public.get_order_detail(p_order) d, jsonb_array_elements(d.lines) l;
 $$;
 
+update public.orders set source_status = 'PROCESSED', packages = jsonb_build_array(jsonb_build_object('id', external_order_id))
+  where external_order_id in ('contents-1');
 set local role authenticated;
 set local request.jwt.claim.sub = 'b8000000-0000-4000-8000-000000000002';
 do $$
@@ -100,6 +102,7 @@ begin
     '[{"sku":"CTN-JAS","quantity":2},{"sku":"CTN-C35","quantity":2}]');
   perform public.record_stock_movement('CTN-JAS', 'receipt', 3);
   perform public.record_stock_movement('CTN-C35', 'receipt', 5);
+  perform public.mark_label_printed(v_order, 'contents-1');
   perform public.pack_order(v_order);
   begin
     perform public.correct_order_item(v_order, (select bundle from keys), 'telat', 'CTN-SET', 2, '[{"sku":"CTN-JAS","quantity":1}]');

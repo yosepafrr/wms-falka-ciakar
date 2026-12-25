@@ -126,7 +126,8 @@ begin
   end if;
 end;
 $$;
-update public.orders set source_status = 'READY_TO_SHIP' where external_order_id = 'prio-jas';
+update public.orders set source_status = 'PROCESSED', packages = jsonb_build_array(jsonb_build_object('id', external_order_id))
+  where external_order_id in ('prio-jas', 'prio-set', 'prio-siap');
 do $$ begin if pg_temp.changed() then raise exception 'Queue did not return to its order'; end if; end; $$;
 
 set local role authenticated;
@@ -181,6 +182,9 @@ $$;
 set local request.jwt.claim.sub = 'd8000000-0000-4000-8000-000000000001';
 do $$
 begin
+  perform public.mark_label_printed('d8000000-0000-4000-8000-0000000000b4', 'prio-jas');
+  perform public.mark_label_printed('d8000000-0000-4000-8000-0000000000b2', 'prio-set');
+  perform public.mark_label_printed('d8000000-0000-4000-8000-0000000000b1', 'prio-siap');
   perform public.pack_order('d8000000-0000-4000-8000-0000000000b4');
   if pg_temp.rak('siap', 'PRI-JAS') <> 1 or pg_temp.rak('mix', 'PRI-JAS') <> 1 or pg_temp.rak('set', 'PRI-JAS') <> 0 then
     raise exception 'Packing the prioritized order moved other orders';

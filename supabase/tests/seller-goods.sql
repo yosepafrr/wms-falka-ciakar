@@ -27,6 +27,8 @@ insert into public.orders (id, store_id, external_order_id, ordered_at, source_s
   ('b9000000-0000-4000-8000-0000000000b3', 'b9000000-0000-4000-8000-0000000000a1', 'goods-3', now() - interval '1 hour', 'READY_TO_SHIP', now(),
     '[{"sku":"GDS-BTK","product":"Batik","quantity":1,"productId":"2"}]');
 
+update public.orders set source_status = 'PROCESSED', packages = jsonb_build_array(jsonb_build_object('id', external_order_id))
+  where external_order_id in ('goods-1', 'goods-2');
 set local role authenticated;
 set local request.jwt.claim.sub = 'b9000000-0000-4000-8000-000000000001';
 do $$
@@ -107,6 +109,7 @@ begin
     raise exception 'A line without SKU is not shown: %', v_key;
   end if;
   perform public.set_seller_item_received(v_b2, v_key, true);
+  perform public.mark_label_printed(v_b2, 'goods-2');
   perform public.pack_order(v_b2);
 
   perform public.set_seller_item_received(v_b1, 'GDS-BTK', true);
@@ -157,6 +160,7 @@ set local request.jwt.claim.sub = 'b9000000-0000-4000-8000-000000000002';
 do $$
 begin
   perform public.set_seller_item_received('b9000000-0000-4000-8000-0000000000b1', 'GDS-BTK', true);
+  perform public.mark_label_printed('b9000000-0000-4000-8000-0000000000b1', 'goods-1');
   perform public.pack_order('b9000000-0000-4000-8000-0000000000b1');
   begin
     perform public.set_seller_item_received('b9000000-0000-4000-8000-0000000000b1', 'GDS-BTK', false);

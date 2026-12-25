@@ -956,6 +956,7 @@ export type Database = {
           cancel_requested: boolean;
           buyer_message: string | null;
           delivery: Json;
+          shipping: Json;
           external_order_id: string;
           id: string;
           items: Json;
@@ -1072,6 +1073,7 @@ export type Database = {
           cancel_requested: boolean;
           combined_orders: Json;
           delivery: Json;
+          shipping: Json;
           due_status: string | null;
           external_order_id: string;
           id: string;
@@ -1084,6 +1086,7 @@ export type Database = {
           ship_by: string | null;
           short_quantity: number;
           source_status: string;
+          store_id: string;
           store_name: string;
         }[];
       };

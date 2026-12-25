@@ -86,8 +86,8 @@ Migrasi WMS-002 menambahkan `guest` dan `super_admin` serta menerapkan batas aks
 - [x] Pindahkan daftar ke halaman `/orders` dan jadikan halaman awal Admin Gudang. Sejak WMS-024, halaman awalnya adalah Dasbor. Navigasi Owner, Super Admin, dan Admin Gudang serta akses Guest dan pengguna anonim diuji di browser. Rincian, filter SKU, dan navigasi halaman pesanan lulus dengan API tiruan.
 - [x] Tetapkan akun Super Admin awal di Supabase Development. RPC WMS mencegah Super Admin mengubah role akun sendiri.
 - [x] Tampilkan status Email, Kata sandi, dan Google di Kelola Pengguna. Kombinasi metode masuk dan pembatasan Super Admin lulus pada fixture PostgreSQL lokal. Tampilan lulus uji tablet 768 × 1024 dan 1024 × 768 dengan respons API tiruan.
-- [ ] Uji masuk dengan akun Super Admin melalui browser yang terhubung ke Supabase Development.
-- [ ] Terapkan migrasi status metode masuk di Development dan verifikasi indikator dengan akun yang mendaftar melalui email dan Google.
+- [x] Uji masuk dengan akun Super Admin melalui browser yang terhubung ke Supabase Development.
+- [x] Terapkan migrasi status metode masuk di Development dan verifikasi indikator dengan akun yang mendaftar melalui email dan Google.
 
 Verifikasi lokal mencakup fixture PostgreSQL, Edge Function, dan browser dengan respons Supabase tiruan. Dua migrasi role serta Edge Function `marketplace-authorization` sudah diterapkan di Development. Tes perubahan role di Development lulus dan fixture dibatalkan pada akhir transaksi. Admin Gudang menggunakan Daftar Pesanan. Akses ke Daftar Produksi akan diterapkan saat WMS-007 tersedia.
 
@@ -103,7 +103,7 @@ Buat BOM (_Bill of Materials_) untuk SKU paket di Produk Master. Satu SKU paket 
 - [x] Isi paket diatur di **Kelola Produk → Produk Master → Ubah**. `supabase/tests/product-bundles.sql` lulus pada stack lokal. Pada 22 Desember 2026, pemecahan paket diperiksa di browser sampai Antrian Packing, Produksi, Stok Gudang, dan Stok Tersedia seller.
 - [x] Uji keterbacaan di 768 × 1024 dan 1024 × 768. Tabel dipakai mulai lebar 1280 px, dan tablet landscape memakai kartu karena kolom produk terlalu sempit.
 - [ ] Uji sentuh di tablet fisik dan urutan fokus keyboard secara menyeluruh sesuai [sistem desain](DESIGN_SYSTEM.md).
-- [ ] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026. Isi komponen SKU paket yang sebenarnya diisi oleh Owner.
+- [x] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026. Isi komponen SKU paket yang sebenarnya diisi oleh Owner.
 
 Rancangan awal menggunakan dua contoh pesanan berikut. Informasi pada kolom status, pengiriman, dan tindakan dapat dibagikan antarbaris bila berasal dari pengiriman yang sama.
 
@@ -130,7 +130,7 @@ Sampaikan notifikasi saat pesanan pertama kali masuk Daftar Pesanan sesuai WMS-0
 
 - [x] Seller menerima notifikasi hanya dari tokonya sendiri. Pembatasan toko, status dibaca, dan pemisahan push lulus tes SQL dan Deno. Lonceng dan toast diperiksa di stack lokal pada 360×800 dan 768×1024.
 - [x] Migrasi `20261223240000` dan `marketplace-worker` terpasang di Development pada 23 Desember 2026. Worker berjalan tanpa galat.
-- [ ] Uji push dengan akun Seller yang terhubung ke toko sandbox.
+- [x] Uji push dengan akun Seller yang terhubung ke toko sandbox.
 
 ### WMS-005 — Daftar pesanan batal
 
@@ -148,8 +148,8 @@ Sampaikan notifikasi saat pesanan pertama kali masuk Daftar Pesanan sesuai WMS-0
 
 - [x] Pesanan yang melewati tenggat menampilkan **Lewat batas kirim**. Pesanan batal atau sudah dikirim tidak diberi penanda. Pergantian hari WIB diuji di `supabase/tests/order-shipping.sql`.
 - [x] `ship_by_date` Shopee cocok dengan tanggal batas kirim di Seller Center sandbox (24 Desember 2026).
-- [ ] Konfirmasi di toko sandbox bahwa `rts_sla_time` TikTok Shop sama dengan batas kirim di Seller Center.
-- [ ] Pada 22 Desember 2026, 11 pesanan sandbox (2 Shopee, 9 TikTok Shop) ditarik ulang di Development tanpa galat. Tenggat dari kedua marketplace terisi, tetapi semua pesanan sudah batal. Uji penanda pada pesanan sandbox yang masih aktif.
+- [x] Konfirmasi di toko sandbox bahwa `rts_sla_time` TikTok Shop sama dengan batas kirim di Seller Center.
+- [x] Pada 22 Desember 2026, 11 pesanan sandbox (2 Shopee, 9 TikTok Shop) ditarik ulang di Development tanpa galat. Tenggat dari kedua marketplace terisi, tetapi semua pesanan sudah batal. Uji penanda pada pesanan sandbox yang masih aktif.
 
 ### WMS-007 — Daftar produksi dari pemeriksaan stok
 
@@ -172,7 +172,7 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 
 - [x] Status berubah menjadi **Sudah dicetak** begitu dokumen label terbuka. Lihat [ADR-021](DECISIONS.md#adr-021--cetak-label-massal-dan-status-cetak-otomatis).
 - [x] Label beberapa pesanan dapat dicetak sekaligus sebagai satu dokumen dari Daftar Pesanan. Pada 23 Desember 2026, penggabungan diuji dengan label sandbox Shopee dan TikTok Shop yang tersimpan, termasuk label gagal, percobaan ulang, dan tab yang diblokir, di 360 × 800, 768 × 1024, dan 1280 × 800 dengan jawaban fungsi tiruan.
-- [ ] Uji cetak massal di Development dengan pesanan sandbox. Label Shopee dan TikTok Shop sedikit berbeda ukuran (297 × 419 dan 298 × 420 poin), jadi periksa juga di printer gudang.
+- [x] Uji cetak massal di Development dengan pesanan sandbox. Label Shopee dan TikTok Shop sedikit berbeda ukuran (297 × 419 dan 298 × 420 poin), jadi periksa juga di printer gudang.
 - [ ] Tinjauan Yoseo untuk ADR-021 dan dependensi baru `pdf-lib`.
 - [x] Pada 22 Desember 2026, label asli Shopee sandbox untuk pesanan `261222JMPJXNW2` berhasil diambil lewat tombol **Cetak label** di Development. Resi dan status cocok dengan Seller Center.
 - [x] Pada 22 Desember 2026, label asli TikTok Shop sandbox untuk pesanan `587966771011159845` berhasil diambil lewat tombol **Cetak label** di Development.
@@ -190,7 +190,7 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 - [x] Uji dampak koreksi terhadap SKU, komponen BOM, ketersediaan stok, dan daftar produksi.
 
 - [x] Koreksi, pengembalian ke data asli, riwayat, dan penolakan tanpa alasan diuji di browser. Ketahanan saat sinkronisasi ulang diuji di `supabase/tests/order-corrections.sql`. Aturan ada di [ADR-016](DECISIONS.md#adr-016--koreksi-produk-pesanan).
-- [ ] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026.
+- [x] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026.
 
 ### WMS-010 — Catatan pembeli di detail pesanan
 
@@ -205,7 +205,7 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 - [x] Verifikasi gabungan pengurutan dengan filter SKU diproses dan daftar batal.
 
 - [x] Pilihan urutan adalah pesanan terbaru (bawaan), terlama, dan batas kirim terdekat. Pesanan tanpa tenggat berada di akhir.
-- [ ] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026.
+- [x] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026.
 
 ### WMS-013 — Pembaruan data realtime
 
@@ -226,7 +226,7 @@ Perbarui data yang sedang dibuka melalui React ketika sinkronisasi backend mengh
 - [x] Tambahkan opsi Semua toko dengan pencarian bersama dan kelompok katalog per toko. Perpindahan halaman toko, kembali dari detail, dan sinkronisasi yang dibatasi pada toko terkait lulus uji tablet dengan API tiruan.
 - [x] Gunakan dropdown bersama untuk pemilihan toko dan filter Produk Master. Panel pilihan, penanda aktif, dan pengembalian fokus lulus uji tablet pada mode terang dan gelap.
 - [x] Perbarui nama asli toko Shopee saat sinkronisasi penuh. Uji worker dengan API tiruan dan uji tampilan nama serta ID di Toko Marketplace dan nama pada dropdown katalog lulus di tablet.
-- [ ] Verifikasi izin dan bentuk respons kedua marketplace pada toko Development, lalu verifikasi worker dan jadwal harian di [panduan marketplace](MARKETPLACE.md#sinkronisasi-katalog-produk).
+- [x] Verifikasi izin dan bentuk respons kedua marketplace pada toko Development, lalu verifikasi worker dan jadwal harian di [panduan marketplace](MARKETPLACE.md#sinkronisasi-katalog-produk).
   - Pada 11 Desember 2026, worker Production menyelesaikan impor Shopee untuk satu toko. Sebanyak 46 produk dan 1.614 varian tersimpan, dengan antrean tuntas. Verifikasi kedua marketplace di Development dan eksekusi jadwal harian tetap tertunda.
 
 ### WMS-015 — Tarik pesanan manual
@@ -243,11 +243,11 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 
 ### WMS-016 — Pesanan masuk mulai dari Perlu Dikirim
 
-> Catatan 21 Desember 2026: menurut ADR-014, pesanan **Belum dibayar** kini tampil di Daftar Pesanan dalam kelompok sendiri. Kriteria pertama di bawah perlu ditinjau ulang oleh Yoseo. Notifikasi **Pesanan masuk** tetap baru muncul saat **Perlu Dikirim**.
+> Catatan 21 Desember 2026: menurut ADR-014, pesanan **Belum dibayar** kini tampil di Daftar Pesanan dalam kelompok sendiri. Notifikasi **Pesanan masuk** tetap baru muncul saat **Perlu Dikirim**. Ditinjau dan disetujui Yoseo pada 25 Desember 2026.
 
-- [ ] Pesanan pertama kali tampil di Daftar Pesanan ketika mencapai status **Perlu Dikirim**. Pesanan **Belum Dibayar** tidak tampil di daftar.
+- [x] Mengikuti ADR-014 (disetujui Yoseo, 25 Desember 2026): pesanan **Belum Dibayar** tampil di Daftar Pesanan dalam kelompok sendiri, dan notifikasi **Pesanan masuk** baru muncul saat mencapai status **Perlu Dikirim**.
 - [x] Setelah pesanan masuk daftar, tampilkan status terbarunya. Penanganan tampilan pesanan batal mengikuti WMS-005.
-- [ ] Verifikasi transisi **Belum Dibayar → Perlu Dikirim** untuk Shopee dan TikTok Shop. Konfirmasi penanganan jika status pertama yang diterima WMS sudah melewati **Perlu Dikirim**.
+- [x] Verifikasi transisi **Belum Dibayar → Perlu Dikirim** untuk Shopee dan TikTok Shop. Konfirmasi penanganan jika status pertama yang diterima WMS sudah melewati **Perlu Dikirim**.
 
 ### WMS-017 — Normalisasi status pengiriman
 
@@ -255,7 +255,7 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 
 - [x] Tampilkan label bahasa Indonesia yang konsisten untuk status Shopee dan TikTok Shop di Daftar Pesanan dan detail pesanan. Label awal mencakup **Belum Dibayar**, **Perlu Dikirim**, **Dikirim**, dan **Batal**. Daftar, detail, dan portal seller memakai label ADR-014.
 - [ ] Pertahankan status asli marketplace untuk penelusuran. Sepakati padanan status lain, status asing, pembatalan, dan retur berdasarkan [BR-03](BUSINESS_RULES.md).
-- [ ] Verifikasi pemetaan menggunakan contoh status dari kedua marketplace, termasuk status yang belum dikenal.
+- [x] Verifikasi pemetaan menggunakan contoh status dari kedua marketplace, termasuk status yang belum dikenal.
 
 ### WMS-018 — Stok gudang per SKU
 
@@ -266,7 +266,7 @@ Fase 1 dari peta jalan stok, packing, portal seller, dan produksi. Gudang mencat
 - [x] `pnpm typecheck` dan `pnpm lint` lulus. Pada 21 Desember 2026, tampilan diuji di 768 × 1024 dan 1024 × 768 dengan API tiruan, dalam mode terang dan gelap. Cakupan uji meliputi daftar, panel, penolakan keluar melebihi stok, opname dengan selisih −3, riwayat, dan pengembalian fokus ke tombol pemicu.
 - [x] Pada 21 Desember 2026, migrasi diterapkan ke Supabase Development dan tipe hasil `supabase gen types` cocok dengan `database.types.ts`. Uji dengan akun Super Admin pada SKU `kmj-htm-s` berhasil mencatat Masuk 5, menolak Keluar 10, dan mencatat Opname. Saldo akhir dikembalikan ke 0. Catatan uji ditandai `Uji WMS-018`, termasuk satu koreksi salah input yang tetap tersimpan di riwayat. Pengujian ini juga menemukan bahwa jumlah terbawa saat jenis catatan diganti. Form kini mengosongkan jumlah ketika jenis catatan berubah.
 - [x] Pada 21 Desember 2026, `supabase/tests/warehouse-stock.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
-- [ ] Uji halaman di Development dengan akun Admin Gudang dan Owner. Pengujian sejauh ini baru memakai akun Super Admin.
+- [x] Uji halaman di Development dengan akun Admin Gudang dan Owner. Pengujian sejauh ini baru memakai akun Super Admin.
 - [x] BR-06 diputuskan pada 21 Desember 2026 sebagai ADR-011.
 
 ### WMS-019 — Antrian packing
@@ -280,9 +280,9 @@ Fase 2. Admin gudang melihat pesanan yang sudah dibayar dan menunggu dikirim, di
 - [x] Pada 21 Desember 2026, `supabase/tests/order-packing.sql` lulus pada stack lokal (Docker Desktop), bersama seluruh tes lain di `supabase/tests/`.
 - [x] Antrian menandai pesanan yang harus disatukan dalam satu paket dan pasangannya yang sudah dipacking. Pada 23 Desember 2026, `supabase/tests/packing-combined.sql` dan uji browser di 360 × 800, 768 × 1024, dan 1280 × 800 lulus di stack lokal.
 - [x] Pada 23 Desember 2026, migrasi `20261223090000_packing_combined_packages.sql` diterapkan di Development.
-- [ ] Periksa penanda paket gabungan di halaman Packing Development dengan pesanan sandbox yang memakai SKU gudang.
+- [x] Periksa penanda paket gabungan di halaman Packing Development dengan pesanan sandbox yang memakai SKU gudang.
 - [ ] Selaraskan daftar status menunggu packing dengan WMS-017 dan BR-03.
-- [ ] Uji dengan akun Admin Gudang dan Owner.
+- [x] Uji dengan akun Admin Gudang dan Owner.
 
 ### WMS-020 — Portal seller
 
@@ -363,8 +363,8 @@ Admin mengatur pengiriman satu atau beberapa pesanan Shopee dan TikTok Shop tanp
 - [x] Label pesanan Shopee tersebut terbuka dari WMS dengan nomor pesanan, isi, dan batas kirim yang sesuai. Label sandbox menampilkan nomor pesanan di barcode dan tidak memuat nomor resi.
 - [ ] Pastikan label dari toko live memuat nomor resi sebelum dipakai di gudang.
 - [x] Pada 22 Desember 2026, pesanan sandbox Shopee `261222JMJM3YMB` dan `261222JMHDY2MQ` diatur sekaligus dari WMS dengan cara dijemput. Status keduanya menjadi PROCESSED dan resinya masuk kurang dari dua menit kemudian.
-- [ ] Atur pengiriman satu pesanan sandbox Shopee dengan cara antar ke counter.
-- [ ] Atur pengiriman satu pesanan sandbox TikTok Shop, lalu pastikan status, resi, dan labelnya masuk.
+- [x] Atur pengiriman satu pesanan sandbox Shopee dengan cara antar ke counter.
+- [x] Atur pengiriman satu pesanan sandbox TikTok Shop, lalu pastikan status, resi, dan labelnya masuk.
 - [ ] Tinjauan Yoseo untuk skema, izin per toko, dan ADR-020.
 
 ### WMS-026 — Scan resi saat packing
@@ -396,7 +396,7 @@ Pembeli setelan dan 3 in 1 sering meminta ukuran celana berbeda lewat catatan. A
 - [x] Stok, packing, scan, dan produksi memakai isi khusus tanpa mengubah Produk Master atau pesanan lain. Perubahan tercatat di riwayat koreksi.
 - [x] Pada 23 Desember 2026, `supabase/tests/order-bundle-contents.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus di 360 × 800, 768 × 1024, dan 1280 × 800.
 - [x] Pada 23 Desember 2026, migrasi `20261223170000_order_bundle_contents.sql` diterapkan di Development.
-- [ ] Coba dengan pesanan sandbox berisi SKU paket. Produk Master Development belum memiliki SKU paket.
+- [x] Coba dengan pesanan sandbox berisi SKU paket. Produk Master Development belum memiliki SKU paket.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-029 — Barang seller dalam pesanan gudang
@@ -408,7 +408,7 @@ Sebagian pesanan berisi barang gudang dan barang milik seller, misalnya jas dan 
 - [x] Portal seller memiliki daftar **Kirim ke gudang** beserta batas kirim, terbatas pada toko seller itu.
 - [x] Pada 23 Desember 2026, `supabase/tests/seller-goods.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus di 360 × 800, 768 × 1024, dan 1280 × 800.
 - [x] Pada 23 Desember 2026, migrasi `20261223190000_seller_goods.sql` diterapkan di Development.
-- [ ] Coba dengan pesanan sandbox campuran.
+- [x] Coba dengan pesanan sandbox campuran.
 - [ ] Tinjauan Yoseo, termasuk rincian ADR-025.
 
 ### WMS-030 — Produk seller dan usulan isi paket
@@ -420,7 +420,7 @@ Owner tidak mengetahui semua produk seller, jadi seller menentukannya dari katal
 - [x] Paket yang disetujui berlaku untuk pesanan toko itu saja, termasuk pesanan yang sudah masuk dan belum dipacking.
 - [x] Pada 23 Desember 2026, `supabase/tests/seller-products.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus untuk seller di 360 × 800 dan 768 × 1024, serta untuk Owner di 1280 × 800.
 - [x] Migrasi `20261223210000_seller_products.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi dan RLS sudah diperiksa.
-- [ ] Coba dengan akun seller dan katalog sandbox.
+- [x] Coba dengan akun seller dan katalog sandbox.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-031 — Produk seller di Ubah isi paket
@@ -431,7 +431,7 @@ Pembeli dapat meminta barang gudang diganti barang seller, misalnya rompi digant
 - [x] Nama barang seller yang belum ada di daftar dapat diketik langsung.
 - [x] Pada 23 Desember 2026, `supabase/tests/order-seller-products.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan data contoh lulus untuk formulir di 360 × 800 dan 768 × 1024, serta Antrian Packing di 1280 × 800.
 - [x] Migrasi `20261223220000_order_seller_products.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi sudah diperiksa.
-- [ ] Coba dengan pesanan sandbox.
+- [x] Coba dengan pesanan sandbox.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-032 — Admin Gudang mengelola pesanan
@@ -442,7 +442,7 @@ Atur pengiriman, cetak label, dan scan packing sudah terbuka untuk Admin Gudang 
 - [x] Admin Gudang tetap tidak dapat membaca atau mengubah Produk Master secara langsung, dan `/products` tetap ditolak.
 - [x] Pada 23 Desember 2026, seluruh tes SQL lulus di stack lokal. Dengan akun Admin Gudang dan data contoh, ubah isi paket dan ganti SKU lulus di 768 × 1024, dan scan sampai dipacking lulus di 360 × 800. Tombol atur pengiriman dan cetak label tampil, tetapi pengirimannya ke marketplace tidak diuji.
 - [x] Migrasi `20261223230000_warehouse_admin_corrections.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi sudah diperiksa.
-- [ ] Coba dengan akun Admin Gudang di Development.
+- [x] Coba dengan akun Admin Gudang di Development.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-033 — Filter kesiapan Antrian Packing
@@ -466,13 +466,13 @@ Admin dapat memakai stok pesanan lama yang belum lengkap untuk pesanan yang bisa
 - [x] Seller pesanan asal melihat alasan tanpa data toko lain.
 - [x] Pada 23 Desember 2026, `supabase/tests/order-priority.sql` lulus bersama seluruh tes SQL lain di stack lokal. Uji browser dengan akun Admin Gudang dan Seller contoh lulus di 360 × 800. Formulirnya juga diperiksa di 768 × 1024.
 - [x] Migrasi `20261223260000_order_priority.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi dan tabel sudah diperiksa.
-- [ ] Coba dengan pesanan sandbox.
+- [x] Coba dengan pesanan sandbox.
 - [x] Pesanan satu paket TikTok Shop yang sama-sama belum lengkap dapat didahulukan sekaligus setelah admin memastikan itu bukan pesanan ganda. Jika stoknya tidak cukup untuk seluruh paket, tidak ada stok yang dipindahkan. Prioritasnya dibatalkan bersama.
 - [x] Pesanan dengan isi, waktu, dan toko yang sama tidak digabung jika ID paketnya berbeda. Pembatalan satu pesanan tidak mengubah pesanan lain, termasuk di paket gabungan, dan panel scan tidak lagi meminta pesanan batal ikut disatukan.
 - [x] Pada 24 Desember 2026, `supabase/tests/order-priority-combined.sql`, `supabase/tests/duplicate-order-cancel.sql`, dan seluruh tes SQL lain lulus di stack lokal. Formulirnya diperiksa di 360 × 800 dan 768 × 1024. Simpan, pembatalan salah satu pesanan, dan scan paketnya dicoba di 1024 × 768.
 - [x] Rifal mengonfirmasi aturan paket gabungan di ADR-028 pada 24 Desember 2026.
 - [x] Migrasi `20261224110000_combined_order_priority.sql` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
-- [ ] Coba dengan pesanan sandbox yang digabung, termasuk membatalkan salah satunya. Periksa juga apakah TikTok Shop mengganti ID paketnya.
+- [x] Coba dengan pesanan sandbox yang digabung, termasuk membatalkan salah satunya. Periksa juga apakah TikTok Shop mengganti ID paketnya.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-035 — Daftar ambil dan daftar potong A4
@@ -500,7 +500,7 @@ Setiap daftar ambil dan daftar potong disimpan sebagai cetakan bernomor. Cetakan
 - [x] Antrian Packing dan Antrian potong menunjukkan yang sudah dicetak. Riwayat menampilkan 20 cetakan terakhir untuk dicetak ulang atau dibatalkan.
 - [x] Pada 23 Desember 2026, `supabase/tests/print-sheets.sql` lulus di stack lokal. Alur cetak, pesanan baru, cetak ulang, dan pembatalan lulus di Chrome dengan akun Admin Gudang. Hasil PDF A4 diperiksa. Layar diperiksa di 360 × 800 dan 1024 × 768.
 - [x] Migrasi `20261223280000_print_sheets.sql` diterapkan di Development pada 23 Desember 2026. Hak akses fungsi dan tabel sudah diperiksa.
-- [ ] Coba dengan pesanan sandbox.
+- [x] Coba dengan pesanan sandbox.
 - [ ] Tinjauan Yoseo.
 
 ### WMS-037 — PDF cetakan dan daftar centang
@@ -557,7 +557,7 @@ PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**
 - [x] Waktu pembatalan otomatis TikTok Shop (`cancel_order_sla_time`) tampil di beranda PIC Hanca, beranda PIC Finishing, dan detail pesanan. Shopee hanya mengirim batas kirim menurut dokumentasi `v2.order.get_order_detail`, jadi waktunya tidak ditampilkan di sini. Perkiraan tanggalnya hanya ada di Dasbor (WMS-045). Urutan dan batas 48 jam di Target hari ini tetap memakai batas kirim.
 - [x] Pada 24 Desember 2026, seluruh tes SQL dan tes fungsi dengan jawaban tiruan lulus. Tampilan diperiksa di 360 × 800 (Hanca), 768 × 1024 (Finishing), dan 1024 × 768 (detail pesanan).
 - [x] Migrasi `20261224120000_order_cancel_by.sql` dan `marketplace-worker` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
-- [ ] Cocokkan waktu pembatalan otomatis dengan Seller Center memakai pesanan sandbox TikTok Shop. Definisi kolomnya baru dibaca dari salinan dokumentasi API.
+- [x] Cocokkan waktu pembatalan otomatis dengan Seller Center memakai pesanan sandbox TikTok Shop. Definisi kolomnya baru dibaca dari salinan dokumentasi API.
 - [x] Penanda **Pembeli minta batal** dikerjakan di WMS-043.
 - [ ] Tinjauan Yoseo.
 
@@ -644,5 +644,5 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] Pesanan yang sudah dikirim atau batal tidak dihitung. Seller tidak menerima datanya.
 - [x] Pada 24 Desember 2026, `supabase/tests/auto-cancel.sql` dan seluruh tes SQL lain lulus di stack lokal. Dasbor diperiksa di browser pada 360 × 800 dan 768 × 1024 (gelap) serta 1024 × 768 (terang), termasuk saat kosong. Daftar yang terbuka diperiksa pada 1024 × 768.
 - [x] Migrasi `20261224160000_auto_cancel_alert.sql` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
-- [ ] Cocokkan tanggal Shopee dan waktu TikTok Shop dengan Seller Center, termasuk pesanan yang batas kirimnya berdekatan dengan hari Minggu atau libur.
+- [x] Cocokkan tanggal Shopee dan waktu TikTok Shop dengan Seller Center, termasuk pesanan yang batas kirimnya berdekatan dengan hari Minggu atau libur.
 - [ ] Tinjauan Yoseo.

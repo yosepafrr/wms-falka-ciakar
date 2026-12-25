@@ -392,11 +392,17 @@ function SyncButton({ storeId }: { storeId: string }) {
 
 export function OrderList() {
   const { role } = useOutletContext<Profile>();
+  const [params, setParams] = useSearchParams();
+  const focusId = z.uuid().safeParse(params.get('focus')).data;
+  const initialSearch = focusId ? (params.get('search') ?? '') : '';
+  const initialStore = focusId
+    ? z.uuid().safeParse(params.get('store')).data
+    : undefined;
   const [tab, setTab] = useState<Tab>('to_ship');
   const [platform, setPlatform] = useState<Platform>('all');
-  const [storeId, setStoreId] = useState('all');
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
+  const [storeId, setStoreId] = useState(initialStore ?? 'all');
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [forProcessing, setForProcessing] = useState(false);
   const [sort, setSort] = useState<Sort>('newest');
   const [page, setPage] = useState(0);
@@ -405,7 +411,6 @@ export function OrderList() {
   const [printing, setPrinting] = useState<PackageTarget[] | null>(null);
   const [creating, setCreating] = useState(false);
   // Pesanan yang dibuka tersimpan di alamat agar bisa dituju dari notifikasi.
-  const [params, setParams] = useSearchParams();
   const openId = params.get('order');
   // Tahap dan saringan perhatian ada di alamat agar bisa dituju dari dasbor.
   const processed: Processed =
@@ -507,6 +512,18 @@ export function OrderList() {
   );
   const current = orders.data?.slice(0, pageSize) ?? [];
   const hasNext = (orders.data?.length ?? 0) > pageSize;
+  const targetId = current.find((order) => order.id === focusId)?.id;
+  useEffect(() => {
+    if (!targetId) return;
+    const row = document.getElementById('order-' + targetId);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  }, [targetId]);
   // Hanya pesanan yang sedang tampil yang ikut diproses.
   const selectable = current.filter(isSelectable);
   const selected = selectable.filter((order) => selection.has(order.id));
@@ -759,8 +776,19 @@ export function OrderList() {
             {current.map((order) => (
               <li
                 key={order.id}
-                className="@container overflow-hidden rounded-lg border bg-card"
+                id={'order-' + order.id}
+                tabIndex={order.id === targetId ? -1 : undefined}
+                className={cn(
+                  '@container overflow-hidden rounded-lg border bg-card transition-shadow',
+                  order.id === targetId &&
+                    'ring-2 ring-primary ring-offset-2 ring-offset-background',
+                )}
               >
+                {order.id === targetId && (
+                  <p className="bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground">
+                    Pesanan dari Antrian Packing
+                  </p>
+                )}
                 <OrderHeader
                   order={order}
                   selected={selection.has(order.id)}

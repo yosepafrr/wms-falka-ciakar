@@ -24,11 +24,11 @@ insert into public.orders (id, store_id, external_order_id, ordered_at, source_s
 select ('d7000000-0000-4000-8000-0000000000' || v.id)::uuid, 'd7000000-0000-4000-8000-0000000000a1',
   'rdy-' || v.name, now() - v.age * interval '1 hour', 'AWAITING_COLLECTION', now(), v.items::jsonb, v.packages::jsonb
 from (values
-  ('b1', 'set', 5, '[{"sku":"RDY-3IN1","product":"Setelan","quantity":1}]', '[]'),
+  ('b1', 'set', 5, '[{"sku":"RDY-3IN1","product":"Setelan","quantity":1}]', '[{"id":"SET"}]'),
   ('b2', 'jas', 4, '[{"sku":"RDY-JAS","product":"Jas","quantity":1}]', '[]'),
   ('b3', 'p1', 3, '[{"sku":"RDY-KEMEJA","product":"Kemeja","quantity":1}]', '[{"id":"PKG"}]'),
   ('b4', 'p2', 2, '[{"sku":"RDY-CELANA","product":"Celana","quantity":1}]', '[{"id":"PKG"}]'),
-  ('b5', 'batik', 1, '[{"sku":"RDY-KEMEJA","product":"Kemeja","quantity":1},{"sku":"RDY-BATIK","product":"Batik","quantity":1}]', '[]')
+  ('b5', 'batik', 1, '[{"sku":"RDY-KEMEJA","product":"Kemeja","quantity":1},{"sku":"RDY-BATIK","product":"Batik","quantity":1}]', '[{"id":"BATIK"}]')
 ) as v(id, name, age, items, packages);
 
 set local role authenticated;
@@ -37,6 +37,9 @@ do $$
 declare
   v_key text;
 begin
+  perform public.mark_label_printed('d7000000-0000-4000-8000-0000000000b1', 'SET');
+  perform public.mark_label_printed('d7000000-0000-4000-8000-0000000000b3', 'PKG');
+  perform public.mark_label_printed('d7000000-0000-4000-8000-0000000000b5', 'BATIK');
   perform public.record_stock_movement('RDY-JAS', 'receipt', 1, null);
   perform public.record_stock_movement('RDY-ROMPI', 'receipt', 1, null);
   perform public.record_stock_movement('RDY-KEMEJA', 'receipt', 2, null);

@@ -26,9 +26,11 @@ import { ManualOrderActions } from './ManualOrderActions';
 import { PackageLabels } from './PackageLabels';
 import {
   canArrangeShipment,
+  estimatedShopeeCancelDate,
   itemsSchema,
   type PackageTarget,
   orderDate,
+  orderDay,
   orderNumber,
   packagesSchema,
   platformLabels,
@@ -201,6 +203,8 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
       </>
     );
 
+  const estimatedCancelDate = estimatedShopeeCancelDate(order);
+
   return (
     <>
       <div className="space-y-2 pr-12 wrap-anywhere">
@@ -229,6 +233,12 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
         {order.cancel_by && (
           <p className="text-sm text-danger-foreground">
             Batal otomatis {orderDate.format(new Date(order.cancel_by))} jika
+            belum dikirim
+          </p>
+        )}
+        {estimatedCancelDate && (
+          <p className="text-sm text-danger-foreground">
+            Perkiraan batal otomatis <span className='font-bold'> {orderDay.format(estimatedCancelDate)} </span> jika
             belum dikirim
           </p>
         )}

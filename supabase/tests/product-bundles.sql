@@ -66,6 +66,7 @@ insert into public.orders (id, store_id, external_order_id, ordered_at, source_s
     'READY_TO_SHIP', now(), '[{"sku":"BDL-3IN1","product":"Paket","variant":"Navy, L","quantity":2},{"sku":"BDL-JAS","product":"Jas","quantity":1}]'),
   ('b1000000-0000-4000-8000-0000000000b2', 'b1000000-0000-4000-8000-0000000000a1', 'bundle-y', now() - interval '1 hour',
     'READY_TO_SHIP', now(), '[{"sku":"BDL-JAS","product":"Jas","quantity":1}]');
+update public.orders set source_status = 'PROCESSED', packages = '[{"id":"bundle-x"}]' where external_order_id = 'bundle-x';
 set local role authenticated;
 
 do $$
@@ -105,6 +106,7 @@ begin
   if (select available from public.get_seller_stock('BDL-3IN1') where sku = 'BDL-3IN1') <> 1 then
     raise exception 'Bundle availability is wrong';
   end if;
+  perform public.mark_label_printed('b1000000-0000-4000-8000-0000000000b1', 'bundle-x');
   perform public.pack_order('b1000000-0000-4000-8000-0000000000b1');
   if (select on_hand from public.get_stock_levels('BDL-CELANA')) <> 3
     or (select on_hand from public.get_stock_levels('BDL-JAS')) <> 3 then

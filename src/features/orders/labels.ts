@@ -58,6 +58,8 @@ export function invalidateLabels(queryClient: QueryClient) {
       'marketplace-order-counts',
       'order-detail',
       'dashboard-summary',
+      'packing-queue',
+      'packing-counts',
     ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );
 }

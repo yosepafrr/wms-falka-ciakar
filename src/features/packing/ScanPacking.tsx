@@ -21,6 +21,11 @@ import {
   sellerItemsSchema,
   useInvalidatePacking,
 } from './packing-format';
+import {
+  PackingShipping,
+  shippingReady,
+  shippingSchema,
+} from './PackingShipping';
 import { SellerItems } from './SellerItems';
 import { useScanner } from './useScanner';
 
@@ -40,6 +45,7 @@ async function findPackage(code: string) {
     return {
       ...order,
       delivery: manualDeliverySchema.parse(order.delivery),
+      shipping: shippingSchema.parse(order.shipping),
       sellerItems,
       items: [
         ...queueItemsSchema
@@ -346,6 +352,7 @@ export function ScanPacking() {
                 (order.state === 'waiting' || order.state === 'packed') && (
                   <ManualDeliveryInfo delivery={order.delivery} />
                 )}
+              {order.state === 'waiting' && <PackingShipping order={order} />}
               {order.state === 'waiting' && (
                 <ul className="divide-y overflow-hidden rounded-xl border">
                   {order.items.map((item) => {
@@ -442,7 +449,12 @@ export function ScanPacking() {
               <Button
                 type="button"
                 className="w-full sm:w-auto"
-                disabled={!complete || short > 0 || pack.isPending}
+                disabled={
+                  !complete ||
+                  short > 0 ||
+                  !waiting.every(shippingReady) ||
+                  pack.isPending
+                }
                 onClick={() => pack.mutate(waiting)}
               >
                 <PackageCheck aria-hidden />

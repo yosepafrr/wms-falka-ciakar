@@ -18,7 +18,7 @@ insert into public.master_products (sku, display_name, process_in_warehouse, sup
 -- p dan q satu paket, q menunggu barang seller. m dan n satu paket, stok hanya cukup untuk salah satunya.
 insert into public.orders (id, store_id, external_order_id, ordered_at, ship_by, source_status, source_updated_at, items, packages)
 select ('d9000000-0000-4000-8000-0000000000' || v.id)::uuid, ('d9000000-0000-4000-8000-0000000000' || v.store)::uuid,
-  'pkg-' || v.name, now() - v.age * interval '1 hour', now() + v.due * interval '1 hour', 'AWAITING_SHIPMENT', now(),
+  'pkg-' || v.name, now() - v.age * interval '1 hour', now() + v.due * interval '1 hour', 'AWAITING_COLLECTION', now(),
   (select jsonb_agg(jsonb_build_object('sku', 'PKG-' || i.sku, 'product', i.sku, 'quantity', i.qty))
     from jsonb_to_recordset(v.items::jsonb) as i(sku text, qty integer)),
   jsonb_build_array(jsonb_build_object('id', v.package))
@@ -119,6 +119,7 @@ begin
 
   -- Pesanan yang sudah dipacking tidak ikut dibatalkan.
   perform public.prioritize_order(pg_temp.oid('y'), 'Batas kirim hari ini', true);
+  perform public.mark_label_printed(pg_temp.oid('x'), 'PX');
   perform public.pack_order(pg_temp.oid('x'));
   if not pg_temp.ready('y') then raise exception 'Packing one order broke the package'; end if;
   perform public.cancel_order_priority(pg_temp.oid('y'));

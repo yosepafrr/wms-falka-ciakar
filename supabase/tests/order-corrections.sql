@@ -24,6 +24,8 @@ create temporary table line_keys on commit drop as
   where o.id = 'b2000000-0000-4000-8000-0000000000b1';
 grant select on line_keys to authenticated;
 
+update public.orders set source_status = 'AWAITING_COLLECTION', packages = jsonb_build_array(jsonb_build_object('id', external_order_id))
+  where external_order_id in ('correct-1');
 set local role authenticated;
 set local request.jwt.claim.sub = 'b2000000-0000-4000-8000-000000000003';
 do $$
@@ -97,6 +99,7 @@ begin
   end if;
 
   perform public.record_stock_movement('COR-M', 'receipt', 3);
+  perform public.mark_label_printed('b2000000-0000-4000-8000-0000000000b1', 'correct-1');
   perform public.pack_order('b2000000-0000-4000-8000-0000000000b1');
   begin
     perform public.correct_order_item('b2000000-0000-4000-8000-0000000000b1', (select line_key from line_keys where n = 1), 'telat', 'COR-L', 1);

@@ -43,6 +43,7 @@ begin
 
   -- Pesanan yang sudah dipacking tetap disebut pada pasangannya.
   perform public.record_stock_movement('CMB-A', 'receipt', 4, null);
+  perform public.mark_label_printed('d6000000-0000-4000-8000-0000000000c1', 'PKG');
   perform public.pack_order('d6000000-0000-4000-8000-0000000000c1');
   if not (select (combined_orders->0->>'packed')::boolean from public.get_packing_queue() where external_order_id = 'cmb-c2') then
     raise exception 'Packed partner is not marked';

@@ -26,6 +26,11 @@ import { PrioritizeOrder } from './PrioritizeOrder';
 import { PriorityNotes } from './PriorityNotes';
 import { priorityNotesSchema } from './priority';
 import { ScanPacking } from './ScanPacking';
+import {
+  PackingShipping,
+  shippingReady,
+  shippingSchema,
+} from './PackingShipping';
 import { SellerItems } from './SellerItems';
 
 type Tab = 'queue' | 'packed';
@@ -167,6 +172,7 @@ function PackingQueue() {
           .parse(order.priorities)
           .filter((note) => !note.cancelledAt),
         delivery: manualDeliverySchema.parse(order.delivery),
+        shipping: shippingSchema.parse(order.shipping),
         combinedOrders: combinedOrdersSchema.parse(order.combined_orders),
       }));
     },
@@ -200,6 +206,7 @@ function PackingQueue() {
       );
     },
     onError(error) {
+      void invalidate();
       toast.error(error.message);
     },
   });
@@ -313,7 +320,13 @@ function PackingQueue() {
                     {order.ready
                       ? 'Siap dipacking'
                       : complete
-                        ? 'Menunggu pesanan satu paket'
+                        ? !shippingReady(order)
+                          ? !order.shipping
+                            ? 'Status pengiriman belum tersedia'
+                            : order.shipping.arranged
+                              ? 'Menunggu cetak resi'
+                              : 'Menunggu atur pengiriman'
+                          : 'Menunggu pesanan satu paket'
                         : stocked
                           ? undecided && received
                             ? 'Menunggu pilihan penyerahan'
@@ -369,7 +382,7 @@ function PackingQueue() {
                 )}
                 <SellerItems items={order.sellerItems} orderId={order.id} />
                 <PriorityNotes notes={order.priorities} orderId={order.id} />
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {!stocked && received && (
                     <PrioritizeOrder
                       orderId={order.id}
@@ -379,12 +392,15 @@ function PackingQueue() {
                   <Button
                     type="button"
                     className="w-full sm:w-auto"
-                    disabled={!complete || pack.isPending}
+                    disabled={
+                      !complete || !shippingReady(order) || pack.isPending
+                    }
                     onClick={() => pack.mutate(order.id)}
                   >
                     <PackageCheck aria-hidden />
                     {busy ? 'Menyimpan…' : 'Tandai sudah dipacking'}
                   </Button>
+                  <PackingShipping order={order} />
                 </div>
               </li>
             );

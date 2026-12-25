@@ -25,6 +25,8 @@ insert into public.orders (id, store_id, external_order_id, ordered_at, source_s
   ('f1000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000002', 'seller-2-wait', now(), 'AWAITING_SHIPMENT', now(), '[{"sku":"SLR-A","product":"A","quantity":5}]'),
   ('f1000000-0000-4000-8000-000000000004', 'e1000000-0000-4000-8000-000000000001', 'seller-1-outside', now() - interval '3 hours', 'READY_TO_SHIP', now(), '[{"sku":"BUKAN-GUDANG","product":"B","quantity":1}]');
 
+update public.orders set source_status = 'PROCESSED', packages = jsonb_build_array(jsonb_build_object('id', external_order_id))
+  where external_order_id in ('seller-1-pack');
 set local role authenticated;
 
 set local request.jwt.claim.sub = 'd1000000-0000-4000-8000-000000000001';
@@ -58,6 +60,7 @@ set local request.jwt.claim.sub = 'd1000000-0000-4000-8000-000000000004';
 do $$
 begin
   perform public.record_stock_movement('SLR-A', 'receipt', 6, null);
+  perform public.mark_label_printed('f1000000-0000-4000-8000-000000000002', 'seller-1-pack');
   perform public.pack_order('f1000000-0000-4000-8000-000000000002');
 end;
 $$;

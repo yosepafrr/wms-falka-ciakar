@@ -52,6 +52,7 @@ begin
     raise exception 'Unknown code returned a package';
   end if;
 
+  perform public.mark_label_printed('d7000000-0000-4000-8000-0000000000c1', 'SPKG');
   perform public.pack_order('d7000000-0000-4000-8000-0000000000c1');
   if (select state || (packed_at is not null) from public.find_packing_package('JTSCAN1') where external_order_id = 'SCN-C1') <> 'packedtrue' then
     raise exception 'Packed order is not marked';
