@@ -1,50 +1,24 @@
-import {
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import {
-  ChevronLeft,
-  ClipboardList,
-  LayoutDashboard,
-  Menu,
-  Package,
-  Store,
-  Users,
-  X,
-} from 'lucide-react';
+import { Suspense, useState, useSyncExternalStore } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router';
 import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
 import type { Profile } from '@/features/auth/RequireProfile';
 import { SignOutButton } from '@/features/auth/SignOutButton';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import {
-  hasManagementAccess,
+  hasWarehouseAccess,
   roleLabels,
   type ProfileRole,
 } from '@/features/auth/roles';
 import { cn } from '@/lib/utils';
+import { BottomNavigation } from './BottomNavigation';
 import { Brand } from './Brand';
+import { BrandMark } from './BrandMark';
 import { LoadingState } from './LoadingState';
+import { matchesExactly, navigationFor } from './navigation';
 import { ThemeToggle } from './ThemeToggle';
 
-const navigation = [
-  { to: '/', label: 'Dasbor', Icon: LayoutDashboard },
-  { to: '/orders', label: 'Daftar Pesanan', Icon: ClipboardList },
-  { to: '/marketplace-stores', label: 'Toko Marketplace', Icon: Store },
-  { to: '/products', label: 'Kelola Produk', Icon: Package },
-  { to: '/users', label: 'Kelola Pengguna', Icon: Users },
-];
-
 const sidebarPreferenceKey = 'wms:sidebar';
-const tabletMediaQuery = '(min-width: 48rem)';
 const desktopMediaQuery = '(min-width: 64rem)';
 
 function subscribeToDesktop(callback: () => void) {
@@ -70,60 +44,39 @@ function readSidebarPreference() {
 
 function DashboardNavigation({
   role,
-  collapsed = false,
-  onNavigate,
+  collapsed,
 }: {
   role: ProfileRole;
-  collapsed?: boolean;
-  onNavigate?: () => void;
+  collapsed: boolean;
 }) {
   return (
     <nav aria-label="Navigasi utama" className="space-y-1 px-2.5 py-5">
-      {navigation
-        .filter(({ to }) => {
-          if (to === '/orders') return true;
-          if (to === '/users') return role === 'super_admin';
-          return hasManagementAccess(role);
-        })
-        .map(({ to, label, Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end
-            onClick={onNavigate}
-            title={collapsed ? label : undefined}
-            className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg py-2.5 pr-2 pl-4 text-sm font-medium text-sidebar-foreground/85 outline-none transition-colors duration-150 hover:bg-sidebar-accent active:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-reduce:transition-none aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
-          >
-            <Icon aria-hidden className="size-5 shrink-0" />
-            <span className="sidebar-label min-w-0 overflow-hidden whitespace-nowrap">
-              {label}
-            </span>
-          </NavLink>
-        ))}
+      {navigationFor(role).map(({ to, label, Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={matchesExactly(to)}
+          title={collapsed ? label : undefined}
+          className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg py-2.5 pr-2 pl-4 text-sm font-medium text-sidebar-foreground outline-none transition-colors duration-150 hover:bg-sidebar-accent active:bg-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-reduce:transition-none aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:text-sidebar-accent-foreground"
+        >
+          <Icon aria-hidden className="size-5 shrink-0" />
+          <span className="sidebar-label min-w-0 overflow-hidden whitespace-nowrap">
+            {label}
+          </span>
+        </NavLink>
+      ))}
     </nav>
   );
 }
 
 export function DashboardLayout() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarPreference, setSidebarPreference] = useState(
     readSidebarPreference,
   );
   const isDesktop = useSyncExternalStore(subscribeToDesktop, isDesktopViewport);
   const collapsed = sidebarPreference ?? !isDesktop;
-  const sidebarToggle = useRef<HTMLButtonElement>(null);
   const profile = useOutletContext<Profile>();
   const { pathname } = useLocation();
-
-  useEffect(() => {
-    const media = window.matchMedia(tabletMediaQuery);
-    function closeDrawerOnTablet(event: MediaQueryListEvent) {
-      if (event.matches) setMenuOpen(false);
-    }
-
-    media.addEventListener('change', closeDrawerOnTablet);
-    return () => media.removeEventListener('change', closeDrawerOnTablet);
-  }, []);
 
   function toggleSidebar() {
     const next = !collapsed;
@@ -144,7 +97,7 @@ export function DashboardLayout() {
         'min-h-svh md:grid md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:motion-safe:transition-[grid-template-columns] md:motion-safe:duration-280 md:motion-safe:ease-[cubic-bezier(0.2,0,0,1)]',
         collapsed
           ? '[--sidebar-width:4.5rem]'
-          : '[--sidebar-width:12rem] xl:[--sidebar-width:15rem]',
+          : '[--sidebar-width:12.5rem] xl:[--sidebar-width:14rem]',
       )}
     >
       <a
@@ -155,14 +108,13 @@ export function DashboardLayout() {
       </a>
       <aside
         data-collapsed={collapsed}
-        className="relative z-10 hidden min-w-0 bg-sidebar text-sidebar-foreground md:block"
+        className="relative z-10 hidden min-w-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block"
       >
         <div className="sticky top-0 flex h-svh flex-col">
           <div className="flex min-h-16 min-w-0 shrink-0 items-center overflow-hidden border-b border-sidebar-border px-4">
-            <Brand inverted />
+            <Brand />
           </div>
           <Button
-            ref={sidebarToggle}
             type="button"
             variant="ghost"
             size="icon"
@@ -191,67 +143,29 @@ export function DashboardLayout() {
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="flex min-h-16 items-center justify-between gap-2 border-b bg-card px-3 sm:gap-4 sm:px-6 lg:px-10">
-          <div className="flex min-w-0 items-center gap-1 sm:gap-3 md:hidden">
-            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Buka navigasi"
-                >
-                  <Menu aria-hidden />
-                </Button>
-              </SheetTrigger>
-              <SheetContent
-                side="left"
-                aria-describedby={undefined}
-                showCloseButton={false}
-                className="w-64 gap-0 border-sidebar-border bg-sidebar text-sidebar-foreground"
-                onCloseAutoFocus={(event) => {
-                  if (window.matchMedia(tabletMediaQuery).matches) {
-                    event.preventDefault();
-                    sidebarToggle.current?.focus();
-                  }
-                }}
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-sidebar-border p-4">
-                  <SheetTitle className="sr-only">Navigasi gudang</SheetTitle>
-                  <Brand inverted />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring"
-                    onClick={() => setMenuOpen(false)}
-                    aria-label="Tutup navigasi"
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </div>
-                <div className="min-h-0 overflow-y-auto">
-                  <DashboardNavigation
-                    role={profile.role}
-                    onNavigate={() => setMenuOpen(false)}
-                  />
-                </div>
-              </SheetContent>
-            </Sheet>
-            <span className="truncate font-semibold">Falka Ciakar</span>
+        <header className="flex min-h-16 items-center justify-between gap-2 border-b bg-card px-3 sm:gap-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 md:hidden">
+            <BrandMark className="size-9 shrink-0" />
+            <span className="text-sm leading-tight font-semibold">
+              WMS FALKA CIAKAR
+            </span>
           </div>
           <span className="hidden truncate text-sm font-medium text-muted-foreground md:block">
             {profile.display_name ?? roleLabels[profile.role]}
           </span>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {(hasWarehouseAccess(profile.role) ||
+              profile.role === 'seller') && (
+              <NotificationBell role={profile.role} />
+            )}
             <ThemeToggle />
-            <SignOutButton />
+            <SignOutButton className="hidden md:inline-flex" />
           </div>
         </header>
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-8 lg:px-10 lg:py-10"
+          className="mx-auto max-w-[90rem] px-4 pt-5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 md:py-6"
         >
           <Suspense fallback={<LoadingState />}>
             <div key={pathname} className="dashboard-page">
@@ -260,6 +174,7 @@ export function DashboardLayout() {
           </Suspense>
         </main>
       </div>
+      <BottomNavigation role={profile.role} />
     </div>
   );
 }

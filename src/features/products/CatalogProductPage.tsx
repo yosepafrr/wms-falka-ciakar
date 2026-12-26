@@ -73,9 +73,7 @@ export function CatalogProductPage() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 space-y-1 wrap-anywhere">
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                {item.display_name}
-              </h1>
+              <h1 className="text-2xl font-semibold">{item.display_name}</h1>
               <p className="text-sm text-muted-foreground">
                 {item.marketplace_stores?.platform === 'shopee'
                   ? 'Shopee'

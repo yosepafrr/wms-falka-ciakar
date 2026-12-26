@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/database.types';
+import { StoreShipping } from './StoreShipping';
+import { StoreOrderPull, useOrderPullStatus } from './order-pull';
 
 type MarketplaceStore =
   Database['public']['Tables']['marketplace_stores']['Row'];
@@ -27,7 +29,7 @@ async function getStores(signal: AbortSignal) {
     .order('id')
     .abortSignal(signal);
   if (error) throw new Error('Failed to load marketplace stores.');
-  return data;
+  return data.filter((store) => store.platform !== 'manual');
 }
 
 async function startAuthorization(platform: Platform) {
@@ -64,6 +66,7 @@ function MarketplaceCard({
   label: string;
   stores: MarketplaceStore[] | undefined;
 }) {
+  const pullStatus = useOrderPullStatus();
   const authorization = useMutation({
     mutationFn: () => startAuthorization(platform),
   });
@@ -90,13 +93,24 @@ function MarketplaceCard({
         {stores && stores.length > 0 && (
           <ul aria-label={`Toko ${label} yang terhubung`} className="divide-y">
             {stores.map((store) => (
-              <li key={store.id} className="py-2 first:pt-0 last:pb-0">
+              <li key={store.id} className="py-3 first:pt-0 last:pb-0">
                 <p className="font-medium wrap-anywhere">
                   {store.display_name}
                 </p>
                 <p className="text-sm text-muted-foreground wrap-anywhere">
                   ID toko {store.external_shop_id}
                 </p>
+                <StoreOrderPull
+                  storeId={store.id}
+                  storeName={store.display_name}
+                  job={pullStatus.data?.find(
+                    (job) => job.store_id === store.id,
+                  )}
+                />
+                <StoreShipping
+                  storeId={store.id}
+                  storeName={store.display_name}
+                />
               </li>
             ))}
           </ul>
@@ -157,9 +171,7 @@ export function MarketplaceStoresPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Toko Marketplace
-          </h1>
+          <h1 className="text-2xl font-semibold">Toko Marketplace</h1>
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">
             Hubungkan toko agar pesanan masuk ke WMS.
           </p>

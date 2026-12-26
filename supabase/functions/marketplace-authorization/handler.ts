@@ -1,4 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2.120.0/cors';
+import { requestRole } from '../_shared/marketplace/access.ts';
 import { platformSchema } from '../_shared/marketplace/contracts.ts';
 import { marketplaceDatabase, rpc } from '../_shared/marketplace/database.ts';
 import {
@@ -45,27 +46,9 @@ async function storeAuthorizationAccess(
       : 401;
   }
 
-  const [, token] =
-    /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '') ?? [];
-  if (!token) return 401;
-  const {
-    data: { user },
-    error: authError,
-  } = await database.auth.getUser(token);
-  if (authError && (!authError.status || authError.status >= 500)) {
-    throw new Error('Marketplace authorization session check failed.');
-  }
-  if (authError || !user) return 401;
-
-  const { data: profile, error } = await database
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle();
-  if (error) throw new Error('Marketplace authorization profile check failed.');
-  return profile?.role === 'owner' || profile?.role === 'super_admin'
-    ? 200
-    : 403;
+  const role = await requestRole(request, database);
+  if (role === null) return 401;
+  return role === 'owner' || role === 'super_admin' ? 200 : 403;
 }
 
 export async function marketplaceAuthorization(

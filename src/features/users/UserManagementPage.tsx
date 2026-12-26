@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, X } from 'lucide-react';
+import { Check, Pencil, X } from 'lucide-react';
 import { useOutletContext } from 'react-router';
 import { toast } from 'sonner';
 import { LoadingState } from '@/app/LoadingState';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import type { Profile } from '@/features/auth/RequireProfile';
 import { roleLabels, type ProfileRole } from '@/features/auth/roles';
@@ -62,6 +64,69 @@ function UserAuthMethods({ user }: { user: WmsUser }) {
   );
 }
 
+function UserNameForm({
+  user,
+  onClose,
+}: {
+  user: WmsUser;
+  onClose: () => void;
+}) {
+  const id = useId();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState(user.display_name ?? '');
+  const saveName = useMutation({
+    mutationFn: async () => {
+      const { error } = await getSupabaseClient().rpc('set_wms_user_name', {
+        p_user_id: user.id,
+        p_name: name,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: usersQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ['profile', user.id] }),
+      ]);
+      toast.success('Nama pengguna disimpan.');
+      onClose();
+    },
+    onError: () => toast.error('Nama gagal disimpan. Coba lagi.'),
+  });
+
+  return (
+    <form
+      className="mb-2 flex flex-wrap items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!saveName.isPending) saveName.mutate();
+      }}
+    >
+      <div className="flex min-w-48 flex-1 flex-col gap-1">
+        <Label htmlFor={id}>Nama untuk {user.email ?? user.id}</Label>
+        <Input
+          id={id}
+          value={name}
+          maxLength={60}
+          autoFocus
+          disabled={saveName.isPending}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+      <Button type="submit" disabled={saveName.isPending}>
+        {saveName.isPending ? 'Menyimpan…' : 'Simpan nama'}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={saveName.isPending}
+        onClick={onClose}
+      >
+        Batal
+      </Button>
+    </form>
+  );
+}
+
 function UserRoleRow({
   user,
   isCurrentUser,
@@ -71,6 +136,7 @@ function UserRoleRow({
 }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<ProfileRole>();
+  const [editingName, setEditingName] = useState(false);
   const role = draft ?? user.role;
   const userLabel = user.display_name ?? user.email ?? user.id;
   const saveRole = useMutation({
@@ -93,11 +159,28 @@ function UserRoleRow({
   return (
     <li className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div className="min-w-0">
-        <p className="break-words font-medium">{userLabel}</p>
-        {user.display_name && user.email && (
-          <p className="break-all text-sm text-muted-foreground">
-            {user.email}
-          </p>
+        {editingName ? (
+          <UserNameForm user={user} onClose={() => setEditingName(false)} />
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-x-2">
+              <p className="min-w-0 font-medium wrap-anywhere">{userLabel}</p>
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label={`${user.display_name ? 'Ubah' : 'Isi'} nama ${userLabel}`}
+                onClick={() => setEditingName(true)}
+              >
+                <Pencil aria-hidden />
+                {user.display_name ? 'Ubah nama' : 'Isi nama'}
+              </Button>
+            </div>
+            {user.display_name && user.email && (
+              <p className="break-all text-sm text-muted-foreground">
+                {user.email}
+              </p>
+            )}
+          </>
         )}
         <UserAuthMethods user={user} />
       </div>
@@ -150,9 +233,7 @@ export function UserManagementPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-        Kelola Pengguna
-      </h1>
+      <h1 className="text-2xl font-semibold">Kelola Pengguna</h1>
       {users.isPending && <LoadingState />}
       {users.isError && (
         <div className="space-y-3">

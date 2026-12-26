@@ -24,7 +24,7 @@ export function StatusPage({
           </div>
           <ThemeToggle />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{description}</p>
         <div className="mt-6 flex flex-wrap gap-2">{children}</div>
       </div>

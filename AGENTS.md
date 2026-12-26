@@ -19,6 +19,13 @@ File ini menjadi sumber instruksi bersama bagi kedua developer, Codex, dan Claud
 - Tempatkan webhook, pertukaran token marketplace, dan kredensial istimewa di backend. Data yang diakses browser mengikuti kebijakan RLS. Perubahan skema masuk lewat migrasi yang ditinjau bersama. Lihat [panduan database](docs/DATABASE.md).
 - Jangan menetapkan alokasi stok per order atau agregat, definisi batch, atau pemetaan status marketplace dari asumsi. Catat pertanyaan di [aturan bisnis](docs/BUSINESS_RULES.md) dan keputusan yang disepakati di [log keputusan](docs/DECISIONS.md).
 
+## Akses Production saat pengembangan
+
+- Periksa target Supabase dan akun toko sebelum menjalankan aplikasi lokal, skrip, pengujian, CLI, atau konfigurasi integrasi. Saat localhost atau preview terhubung ke Production, gunakan sesi itu hanya untuk membuka dan memeriksa data yang sudah ada.
+- Hentikan pengujian atau otomasi jika targetnya Production dan aksinya dapat mengubah data, koneksi, atau konfigurasi. Ini mencakup penghapusan produk, perubahan nama, atribut, varian, SKU, harga, stok, atau status listing, serta perubahan pesanan dan pengaturan toko live. Larangan berlaku melalui UI WMS, SQL, API, Edge Function, webhook, Cron, dan portal marketplace.
+- Gunakan Supabase Development atau stack lokal dan toko sandbox untuk menguji aksi tulis, migrasi, sinkronisasi manual, otorisasi ulang, dan perubahan konfigurasi integrasi. Gunakan kredensial pengembangan untuk pengujian dan fixture.
+- Rancang fitur baru agar aksi tulis ke toko live memerlukan persetujuan eksplisit pemilik proyek. Sebelum dirilis, batasi aksi tersebut di backend dan verifikasi penolakannya di Development. Konfigurasi Production seperti scope API, callback, webhook, secret, dan Cron hanya diubah melalui proses rilis yang disetujui.
+
 ## Sebelum meminta review
 
 - Jalankan pemeriksaan yang sudah tersedia dan relevan. Tulis hasil dan pemeriksaan yang belum dilakukan. Untuk perubahan UI, sertakan tangkapan layar portrait dan landscape serta viewport yang diperiksa.

@@ -27,12 +27,12 @@ function SheetContent({
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
-        className="fixed inset-0 z-50 bg-black/50"
+        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
       />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 bg-background shadow-lg',
+          'fixed z-50 flex flex-col gap-4 bg-card shadow-lg',
           side === 'right' &&
             'inset-y-0 right-0 h-full w-3/4 border-l [--sheet-x:1.5rem] sm:max-w-sm',
           side === 'left' &&

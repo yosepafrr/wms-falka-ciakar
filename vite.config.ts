@@ -14,14 +14,14 @@ export default defineConfig({
       includeManifestIcons: false,
       manifest: {
         id: '/',
-        name: 'WMS Falka Ciakar',
-        short_name: 'Falka Ciakar',
+        name: 'WMS FALKA CIAKAR',
+        short_name: 'WMS FALKA CIAKAR',
         lang: 'id',
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        theme_color: '#172b46',
-        background_color: '#f6f1e7',
+        theme_color: '#1b3a5c',
+        background_color: '#edf0f2',
         icons: [
           {
             src: '/icons/pwa-192.png',
@@ -45,7 +45,12 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
-        globPatterns: ['assets/**/*.{js,css}', 'favicon.svg', 'offline.html'],
+        importScripts: ['push-sw.js'],
+        globPatterns: [
+          'assets/**/*.{js,css,woff2}',
+          'favicon.svg',
+          'offline.html',
+        ],
         navigateFallback: undefined,
         runtimeCaching: [
           {

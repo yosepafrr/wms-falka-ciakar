@@ -1,5 +1,24 @@
 # Pengembangan Supabase
 
+## Akses tim dan login CLI
+
+| Kebutuhan developer                                         | Akses yang diperlukan                                                                                                                  |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Menjalankan frontend dengan Supabase Cloud Development      | URL dan publishable key Development di `.env.local`, serta akun uji WMS untuk masuk ke aplikasi.                                       |
+| Menjalankan Supabase lokal dengan Docker                    | Supabase CLI dari dependensi proyek dan runtime Docker. Login CLI ke Supabase Cloud tidak diperlukan.                                  |
+| Membuka Dashboard atau mengelola proyek cloud dari terminal | Akun Supabase pribadi, undangan ke proyek atau organisasi tim, dan izin sesuai tugas. Gunakan `supabase login` jika bekerja lewat CLI. |
+
+Pengelola mengundang developer melalui **Team Settings** di organisasi Supabase. Beri akses hanya sesuai kebutuhan dan batasi ke Development jika paket mendukung akses per proyek. Jika organisasi yang sama juga memuat Production dan paket hanya mendukung akses tingkat organisasi, developer yang hanya perlu menjalankan frontend cukup diberi URL, publishable key, dan akun uji WMS Development. [Pengaturan akses tim Supabase](https://supabase.com/docs/guides/platform/access-control)
+
+Setelah undangan diterima, developer yang perlu CLI cloud menjalankan perintah berikut dari akar repository.
+
+```powershell
+corepack pnpm exec supabase login
+corepack pnpm exec supabase projects list
+```
+
+Masuk dengan akun Supabase sendiri, lalu pastikan proyek Development terlihat. Akun Supabase untuk mengelola proyek dan akun WMS untuk menguji aplikasi punya akses terpisah. Simpan token CLI pribadi, kata sandi, service-role key, dan secret marketplace di luar Git dan file frontend. [Dokumentasi autentikasi CLI](https://supabase.com/docs/reference/cli/introduction)
+
 ## Menjalankan secara lokal
 
 1. Jalankan `corepack pnpm install --frozen-lockfile` dari akar proyek.
@@ -17,6 +36,8 @@ Untuk menguji pendaftaran, pilih **Daftar akun** di halaman masuk. Buka email ko
 - Buat file migrasi dengan `corepack pnpm exec supabase migration new nama_perubahan`. Simpan semua perubahan skema melalui file dalam `supabase/migrations/`.
 - Untuk menerapkan ulang migrasi dan `supabase/seed.sql`, jalankan `corepack pnpm exec supabase db reset` pada stack lokal. Perintah ini menghapus data lokal, termasuk akun uji. Buat ulang akun melalui Studio jika perlu.
 - Jalankan `corepack pnpm db:test` pada stack lokal. Tes membuat tiga akun sementara dan memeriksa penolakan bagi peran anonim, pembacaan profil sendiri, isolasi antar akun, serta penolakan penambahan dan perubahan profil oleh pengguna. Transaksi tes dibatalkan pada akhir eksekusi.
+- `supabase db query --file` menolak file berisi banyak perintah. Jalankan file tes lain dengan `psql` di container database lokal, misalnya `Get-Content supabase/tests/production-queue.sql -Raw | docker exec -i supabase_db_wms-falka-ciakar psql -U postgres -v ON_ERROR_STOP=1`. Kode keluar selain 0 berarti tes gagal.
+- Jika `supabase start` gagal mengunduh image `postgrest` dengan versi dari proyek tertaut, ganti nama `supabase/.temp/rest-version` lalu ulangi. Folder `.temp` tidak masuk Git.
 - Setelah perubahan skema, perbarui `src/lib/supabase/database.types.ts` dengan hasil CLI. Jalankan blok berikut di PowerShell dari akar proyek. Berkas lama hanya ditimpa jika pembuatan tipe berhasil.
 
   ```powershell

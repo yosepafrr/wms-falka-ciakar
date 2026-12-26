@@ -1,6 +1,18 @@
 @import 'tailwindcss';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-700.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+  --radius-md: 0.3rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.45rem;
+  --radius-2xl: 0.5rem;
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -20,6 +32,15 @@
   --color-ring: var(--ring);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-tape: var(--tape);
+  --color-logo-wall: var(--logo-wall);
+  --color-logo-roof: var(--logo-roof);
+  --color-logo-parcel: var(--logo-parcel);
+  --color-chart-shopee: var(--chart-shopee);
+  --color-chart-tiktok: var(--chart-tiktok);
+  --color-chart-manual: var(--chart-manual);
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
   --color-destructive: var(--destructive);
@@ -34,64 +55,82 @@
 
 :root {
   color-scheme: light;
-  --background: #f6f1e7;
-  --foreground: #1d2939;
-  --card: #fffcf6;
-  --primary: #172b46;
-  --primary-foreground: #fff9ee;
-  --primary-hover: #243d5d;
-  --secondary: #eae1d1;
-  --secondary-foreground: #24344a;
-  --muted: #f0e8db;
-  --muted-foreground: #526074;
-  --accent: #e5eaf0;
-  --accent-foreground: #203a58;
-  --border: #d8d0c2;
-  --input: #7d7569;
-  --ring: #304f78;
-  --success: #e5f1e9;
-  --success-foreground: #24543b;
-  --danger: #f9e5e4;
-  --danger-foreground: #842c32;
+  --background: #edf0f2;
+  --foreground: #1b2733;
+  --card: #ffffff;
+  --primary: #1b3a5c;
+  --primary-foreground: #ffffff;
+  --primary-hover: #274d77;
+  --secondary: #e1e7ec;
+  --secondary-foreground: #22364a;
+  --muted: #eff3f5;
+  --muted-foreground: #52616d;
+  --accent: #e2ebf5;
+  --accent-foreground: #1b3a5c;
+  --border: #d5dde3;
+  --input: #768490;
+  --ring: #2f6299;
+  --success: #dff1e6;
+  --success-foreground: #1c573a;
+  --warning: #fbeac8;
+  --warning-foreground: #694608;
+  --danger: #fbe4e2;
+  --danger-foreground: #8a2929;
+  --tape: #b57a26;
+  --logo-wall: #1b3a5c;
+  --logo-roof: #2f7fc4;
+  --logo-parcel: #d99536;
+  --chart-shopee: #d4572a;
+  --chart-tiktok: #2f6299;
+  --chart-manual: #7a8694;
   --destructive: var(--danger-foreground);
-  --destructive-foreground: var(--primary-foreground);
-  --sidebar: var(--primary);
-  --sidebar-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--primary-hover);
-  --sidebar-accent-foreground: var(--primary-foreground);
-  --sidebar-border: #39516f;
-  --sidebar-ring: var(--primary-foreground);
+  --destructive-foreground: #ffffff;
+  --sidebar: var(--card);
+  --sidebar-foreground: #3a4a57;
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --background: #111827;
-  --foreground: #f4efe6;
-  --card: #1a2639;
-  --primary: #a6c4f7;
-  --primary-foreground: #13243b;
-  --primary-hover: #c3d7fc;
-  --secondary: #2b3b53;
-  --secondary-foreground: #e7edf9;
-  --muted: #263349;
-  --muted-foreground: #b7c4d9;
-  --accent: #2d405d;
-  --accent-foreground: #edf3ff;
-  --border: #3d4b63;
-  --input: #8493ab;
-  --ring: #a8c7fb;
-  --success: #213b35;
-  --success-foreground: #aff0cf;
-  --danger: #42252e;
-  --danger-foreground: #ffbbc0;
+  --background: #10181f;
+  --foreground: #e6ecf1;
+  --card: #18232d;
+  --primary: #9cc3ee;
+  --primary-foreground: #10263d;
+  --primary-hover: #b9d6f5;
+  --secondary: #273643;
+  --secondary-foreground: #e0e8ef;
+  --muted: #202d38;
+  --muted-foreground: #a9b8c4;
+  --accent: #22384e;
+  --accent-foreground: #d6e7f9;
+  --border: #2f3e4b;
+  --input: #7f90a0;
+  --ring: #9cc3ee;
+  --success: #1b3a2c;
+  --success-foreground: #a5e3c0;
+  --warning: #40331b;
+  --warning-foreground: #f3d594;
+  --danger: #45262a;
+  --danger-foreground: #ffbdbd;
+  --tape: #d9a355;
+  --logo-wall: #f3f7fa;
+  --logo-roof: #7fb6ea;
+  --logo-parcel: #e8ab4f;
+  --chart-shopee: #e0703f;
+  --chart-tiktok: #4f8fd0;
+  --chart-manual: #a3afbd;
   --destructive: #f5a6aa;
   --destructive-foreground: #431d25;
-  --sidebar: #101928;
-  --sidebar-foreground: #f4efe6;
-  --sidebar-accent: #284061;
-  --sidebar-accent-foreground: #edf3ff;
-  --sidebar-border: #405775;
-  --sidebar-ring: #bdd3fa;
+  --sidebar: #141e27;
+  --sidebar-foreground: #c3cfd9;
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 @layer base {
@@ -101,6 +140,15 @@
 
   body {
     @apply bg-background font-sans text-foreground;
+    /* Konten tidak masuk ke area takik saat ponsel diputar. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
+  /* Elemen yang mendapat fokus tidak tertutup bar navigasi bawah. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
   }
 
   :where(
@@ -117,6 +165,32 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+}
+
+/* Jalur kerja pengiriman: setiap tahap menunjuk ke tahap berikutnya. */
+.stage {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 0.75rem) 0,
+    100% 50%,
+    calc(100% - 0.75rem) 100%,
+    0 100%,
+    0.75rem 50%
+  );
+}
+
+.stage:first-child {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 0.75rem) 0,
+    100% 50%,
+    calc(100% - 0.75rem) 100%,
+    0 100%
+  );
+}
+
+.stage:last-child {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0.75rem 50%);
 }
 
 [data-collapsed='true'] .sidebar-label {

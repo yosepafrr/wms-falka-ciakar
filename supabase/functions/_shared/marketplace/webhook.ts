@@ -15,6 +15,8 @@ import {
 } from './security.ts';
 import { processMarketplaceEvents } from './worker.ts';
 
+// 1 = status pesanan berubah, 11 = permintaan pembatalan berubah. Keduanya hanya sinyal untuk mengambil ulang pesanan.
+const tiktokOrderTopics = [1, 11];
 const tiktokTopic = z.object({ type: z.number().int() });
 const tiktokOrderEvent = z.object({
   shop_id: externalId,
@@ -34,7 +36,8 @@ const shopeeOrderEvent = z.object({
 async function parseEvent(platform: Platform, raw: string) {
   const payload = parsePayload(raw);
   if (platform === 'tiktok') {
-    if (tiktokTopic.parse(payload).type !== 1) return null;
+    if (!tiktokOrderTopics.includes(tiktokTopic.parse(payload).type))
+      return null;
     const event = tiktokOrderEvent.parse(payload);
     return {
       shopId: event.shop_id,

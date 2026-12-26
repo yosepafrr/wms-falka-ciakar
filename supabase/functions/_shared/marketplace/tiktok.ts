@@ -1,16 +1,28 @@
 import { z } from 'npm:zod@4.6.7';
 import {
+  buyerMessage,
   catalogPrice,
   type CatalogProvider,
   externalId,
   fetchPayload,
+  fetchPdf,
   label,
+  type LabelProvider,
+  lenientLabel,
+  type MarketplaceReturn,
   optionalExternalId,
   optionalImageUrl,
   optionalLabel,
+  optionalTimestamp,
+  type OrderListProvider,
+  type OrderPackage,
   type Provider,
+  providerMessage,
+  type ReturnProvider,
+  type ShipmentProvider,
   SyncError,
   timestamp,
+  unixSeconds,
   validated,
 } from './contracts.ts';
 import { requiredEnv, signHex } from './security.ts';
@@ -97,8 +109,22 @@ const orderResult = resultSchema.extend({
         status: label,
         create_time: timestamp,
         update_time: timestamp,
+        rts_sla_time: optionalTimestamp,
+        cancel_order_sla_time: optionalTimestamp,
+        is_buyer_request_cancel: z.boolean().nullish().catch(null),
+        buyer_message: buyerMessage,
+        delivery_option_name: lenientLabel,
+        shipping_provider: lenientLabel,
+        tracking_number: lenientLabel,
+        packages: z
+          .array(z.object({ id: externalId }))
+          .nullish()
+          .catch(null),
         line_items: z.array(
           z.object({
+            package_id: optionalExternalId,
+            tracking_number: lenientLabel,
+            shipping_provider_name: lenientLabel,
             product_id: optionalExternalId,
             sku_id: optionalExternalId,
             product_name: label,
@@ -111,6 +137,69 @@ const orderResult = resultSchema.extend({
     ),
   }),
 });
+
+const returnListResult = z.object({
+  return_orders: z
+    .array(
+      z.object({
+        return_id: externalId,
+        order_id: externalId,
+        return_type: label,
+        return_status: label,
+        create_time: timestamp,
+        update_time: timestamp,
+        return_reason_text: lenientLabel,
+        return_tracking_number: lenientLabel,
+        return_provider_name: lenientLabel,
+        can_buyer_keep_item: z.boolean().nullish().catch(null),
+        seller_next_action_response: z
+          .array(z.object({ deadline: optionalTimestamp }))
+          .nullish()
+          .catch(null),
+        return_line_items: z
+          .array(
+            z.object({
+              product_name: lenientLabel,
+              sku_name: lenientLabel,
+              seller_sku: lenientLabel,
+            }),
+          )
+          .nullish()
+          .transform((value) => value ?? []),
+      }),
+    )
+    .nullish()
+    .transform((value) => value ?? []),
+  next_page_token: z.string().max(2048).nullish(),
+});
+
+/** TikTok mengirim satu entri untuk setiap unit, seperti pada pesanan. */
+function returnItems(
+  lines: {
+    product_name: string | null;
+    sku_name: string | null;
+    seller_sku: string | null;
+  }[],
+) {
+  const items = new Map<string, MarketplaceReturn['items'][number]>();
+  for (const line of lines) {
+    const key = JSON.stringify([
+      line.seller_sku,
+      line.product_name,
+      line.sku_name,
+    ]);
+    const item = items.get(key);
+    if (item) item.quantity++;
+    else
+      items.set(key, {
+        product: line.product_name,
+        variant: line.sku_name,
+        sku: line.seller_sku,
+        quantity: 1,
+      });
+  }
+  return [...items.values()];
+}
 
 const productResult = z.object({
   id: externalId,
@@ -161,12 +250,37 @@ async function catalogResponse(url: URL, accessToken: string, body?: string) {
     body,
   });
   if (validated(resultSchema, response).code !== 0) {
-    throw new SyncError('provider_rejected');
+    throw new SyncError('provider_rejected', providerMessage(response));
   }
   return validated(z.object({ data: z.unknown() }), response).data;
 }
 
-export const tiktok: Provider & CatalogProvider = {
+type TikTokOrder = z.infer<typeof orderResult>['data']['orders'][number];
+
+function orderPackages(order: TikTokOrder): OrderPackage[] {
+  const ids = new Set([
+    ...(order.packages ?? []).map(({ id }) => id),
+    ...order.line_items.flatMap(({ package_id }) => package_id ?? []),
+  ]);
+  return Array.from(ids, (id) => {
+    const item = order.line_items.find((entry) => entry.package_id === id);
+    return {
+      id,
+      // Resi tingkat pesanan hanya dipakai jika paketnya satu.
+      trackingNumber:
+        item?.tracking_number ??
+        (ids.size === 1 ? order.tracking_number : null),
+      carrier: item?.shipping_provider_name ?? order.shipping_provider,
+    };
+  });
+}
+
+export const tiktok: Provider &
+  CatalogProvider &
+  OrderListProvider &
+  LabelProvider &
+  ReturnProvider &
+  ShipmentProvider = {
   authorizationUrl(state) {
     const url = new URL(requiredEnv('TIKTOK_AUTHORIZATION_URL'));
     if (
@@ -280,6 +394,75 @@ export const tiktok: Provider & CatalogProvider = {
       })),
     };
   },
+  async listOrders({ shopCipher, accessToken }, window, cursor) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const body = JSON.stringify({
+      update_time_ge: Number(unixSeconds(window.from)),
+      update_time_lt: Number(unixSeconds(window.to)),
+    });
+    const url = await tiktokUrl(
+      '/order/202309/orders/search',
+      {
+        shop_cipher: shopCipher,
+        page_size: '100',
+        ...(cursor ? { page_token: cursor } : {}),
+      },
+      body,
+    );
+    const page = validated(
+      z.object({
+        orders: z.array(z.object({ id: externalId })).default([]),
+        next_page_token: z.string().max(2048).nullish(),
+      }),
+      await catalogResponse(url, accessToken, body),
+    );
+    return {
+      ids: page.orders.map(({ id }) => id),
+      nextCursor: page.next_page_token || null,
+    };
+  },
+  async listReturns({ shopCipher, accessToken }, window, cursor) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const body = JSON.stringify({
+      update_time_ge: Number(unixSeconds(window.from)),
+      update_time_lt: Number(unixSeconds(window.to)),
+    });
+    const url = await tiktokUrl(
+      '/return_refund/202309/returns/search',
+      {
+        shop_cipher: shopCipher,
+        page_size: '50',
+        ...(cursor ? { page_token: cursor } : {}),
+      },
+      body,
+    );
+    const page = validated(
+      returnListResult,
+      (await catalogResponse(url, accessToken, body)) ?? {},
+    );
+    return {
+      returns: page.return_orders.map((entry) => ({
+        id: entry.return_id,
+        orderId: entry.order_id,
+        status: entry.return_status,
+        needsGoods:
+          entry.return_type !== 'REFUND' && !entry.can_buyer_keep_item,
+        withCourier: false,
+        viaMarketplace: false,
+        trackingNumber: entry.return_tracking_number,
+        carrier: entry.return_provider_name,
+        reason: entry.return_reason_text,
+        items: returnItems(entry.return_line_items),
+        requestedAt: entry.create_time,
+        updatedAt: entry.update_time,
+        respondBy:
+          (entry.seller_next_action_response ?? [])
+            .flatMap(({ deadline }) => deadline ?? [])
+            .sort()[0] ?? null,
+      })),
+      nextCursor: page.next_page_token || null,
+    };
+  },
   async getOrder({ shopCipher, orderId, accessToken }) {
     if (!shopCipher) throw new SyncError('invalid_provider_response');
     const url = await tiktokUrl('/order/202309/orders', {
@@ -310,6 +493,54 @@ export const tiktok: Provider & CatalogProvider = {
         variantId: item.sku_id,
         imageUrl: item.sku_image,
       })),
+      shipping: {
+        shipBy: order.rts_sla_time,
+        cancelBy: order.cancel_order_sla_time,
+        cancelRequested: order.is_buyer_request_cancel ?? false,
+        buyerMessage: order.buyer_message,
+        shippingService: order.delivery_option_name,
+        shippingCarrier: order.shipping_provider,
+        packages: orderPackages(order),
+      },
     };
+  },
+  async getShipmentOptions() {
+    // Di Indonesia, cara serah barang diatur per gudang di Seller Center.
+    return [
+      {
+        method: 'default',
+        address: null,
+        date: null,
+        time: null,
+        recommended: true,
+      },
+    ];
+  },
+  async arrangeShipment({ shopCipher, accessToken, packageId }) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const body = '{}';
+    const url = await tiktokUrl(
+      `/fulfillment/202309/packages/${encodeURIComponent(packageId)}/ship`,
+      { shop_cipher: shopCipher },
+      body,
+    );
+    await catalogResponse(url, accessToken, body);
+  },
+  async getLabel({ shopCipher, accessToken, packageId }) {
+    if (!shopCipher) throw new SyncError('invalid_provider_response');
+    const url = await tiktokUrl(
+      `/fulfillment/202309/packages/${encodeURIComponent(packageId)}/shipping_documents`,
+      {
+        shop_cipher: shopCipher,
+        // Daftar isi paket ikut dicetak agar petugas tahu barang yang dikemas, termasuk pada paket gabungan.
+        document_type: 'SHIPPING_LABEL_AND_PACKING_SLIP',
+        document_size: 'A6',
+      },
+    );
+    const { doc_url } = validated(
+      z.object({ doc_url: z.url({ protocol: /^https$/ }) }),
+      await catalogResponse(url, accessToken),
+    );
+    return await fetchPdf(new URL(doc_url));
   },
 };

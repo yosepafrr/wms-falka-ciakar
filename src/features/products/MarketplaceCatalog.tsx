@@ -12,6 +12,7 @@ import {
   catalogDate,
   catalogNumber,
   parseCatalogVariants,
+  useCatalogStores,
   useCatalogSync,
   type CatalogVariant,
 } from './catalog';
@@ -342,20 +343,7 @@ export function MarketplaceCatalog({ onAdd }: { onAdd: AddToMaster }) {
   const [input, setInput] = useState('');
   const [search, setSearch] = useState('');
   const [storePage, setStorePage] = useState(0);
-  const stores = useQuery({
-    queryKey: ['catalog-stores'],
-    async queryFn({ signal }) {
-      const { data, error } = await getSupabaseClient()
-        .from('marketplace_stores')
-        .select('id, display_name, platform')
-        .order('platform')
-        .order('display_name')
-        .order('id')
-        .abortSignal(signal);
-      if (error) throw error;
-      return data;
-    },
-  });
+  const stores = useCatalogStores();
   const store =
     stores.data?.find(({ id }) => selection === id) ?? stores.data?.[0];
   if (stores.isPending)

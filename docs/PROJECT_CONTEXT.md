@@ -2,7 +2,7 @@
 
 ## Tujuan
 
-WMS Falka Ciakar dirancang untuk membantu admin gudang mengolah pesanan marketplace menjadi daftar kerja yang mudah diperiksa. Admin perlu melihat pesanan, memeriksa ketersediaan barang, dan mengetahui kebutuhan yang perlu ditindaklanjuti. Susun alur agar informasi dan aksi utama cepat ditemukan saat tablet dipakai di meja kerja gudang.
+WMS FALKA CIAKAR dirancang untuk membantu admin gudang mengolah pesanan marketplace menjadi daftar kerja yang mudah diperiksa. Admin perlu melihat pesanan, memeriksa ketersediaan barang, dan mengetahui kebutuhan yang perlu ditindaklanjuti. Susun alur agar informasi dan aksi utama cepat ditemukan saat tablet dipakai di meja kerja gudang.
 
 ## Pengguna dan tim
 
