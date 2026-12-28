@@ -170,7 +170,7 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 - [x] Aksi dan status merujuk pada pengiriman yang benar ketika satu pesanan punya lebih dari satu paket.
 - [x] Dokumen yang belum tersedia atau gagal diambil menampilkan pesan yang dapat ditindaklanjuti.
 
-- [x] Status berubah menjadi **Sudah dicetak** begitu dokumen label terbuka. Lihat [ADR-021](DECISIONS.md#adr-021--cetak-label-massal-dan-status-cetak-otomatis).
+- [x] Status berubah menjadi **Sudah dicetak** setelah pengguna memilih cetak dan PDF berhasil dibuat. Lihat [ADR-021](DECISIONS.md#adr-021--cetak-label-massal-dan-status-cetak-otomatis).
 - [x] Label beberapa pesanan dapat dicetak sekaligus sebagai satu dokumen dari Daftar Pesanan. Pada 23 Desember 2026, penggabungan diuji dengan label sandbox Shopee dan TikTok Shop yang tersimpan, termasuk label gagal, percobaan ulang, dan tab yang diblokir, di 360 × 800, 768 × 1024, dan 1280 × 800 dengan jawaban fungsi tiruan.
 - [x] Uji cetak massal di Development dengan pesanan sandbox. Label Shopee dan TikTok Shop sedikit berbeda ukuran (297 × 419 dan 298 × 420 poin), jadi periksa juga di printer gudang.
 - [ ] Tinjauan Yoseo untuk ADR-021 dan dependensi baru `pdf-lib`.
@@ -179,7 +179,9 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 - [x] Label TikTok Shop memuat daftar isi paket. Pada 22 Desember 2026, `shipping-label` versi 2 di Development menghasilkan satu halaman A6 dengan nama produk, varian, SKU, dan jumlah gabungan untuk pesanan `587966771011159845` dan `587966815355111205`. Label Shopee `261222JMPJXNW2` sudah memuat rincian yang sama.
 - [ ] Cetak label kedua marketplace di printer gudang, lalu periksa ukuran dan isinya.
 - [x] Buat APK uji Cetak Falka untuk PDF dan label contoh. Build, tanda tangan APK, dan uji bitmap lokal lulus.
-- [ ] Uji pratinjau di XPAD 20 Pro dan cetak lewat OTG pada XP-420B. Periksa ukuran, jarak antarlabel, dan keterbacaan barcode.
+- [x] Pemilik proyek mengonfirmasi cetak lewat OTG pada XPAD 20 Pro dan XP-420B berhasil dengan APK awal.
+- [x] Tambahkan pengiriman PDF terenkripsi dari WMS ke Cetak Falka 0.2, pratinjau gulir, tata letak landscape, dan pilihan warna. Build APK, verifikasi tanda tangan, uji bitmap dan dekripsi, simulasi browser, 43 skrip SQL lokal dengan PGlite, dan 13 tes Edge Function lulus.
+- [ ] Uji versi 0.2 di Development dengan tablet dan printer. Periksa pembukaan aplikasi dari WMS, label tunggal dan massal, rotasi, kedua mode, ukuran, jarak, barcode, serta jalur PDF saat aplikasi tidak terpasang.
 - [x] Tangani paket gabungan. Status cetak berlaku untuk semua pesanan dengan ID paket yang sama di satu toko, dan detail menampilkan pesanan yang digabung. Tes SQL dan alur browser lulus di stack lokal pada 22 Desember 2026.
 - [x] `20261222140000_combined_packages.sql` diterapkan ke Development pada 22 Desember 2026. Pesanan TikTok Shop `587966771011159845` dan `587966815355111205` saling tampil sebagai satu paket.
 - [ ] Konfirmasi izin API label di kedua Partner Center serta ukuran label printer gudang. TikTok Shop meminta A6 dan Shopee memakai label termal jika tersedia.
