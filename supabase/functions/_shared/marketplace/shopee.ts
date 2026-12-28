@@ -755,7 +755,7 @@ export const shopee: Provider &
         // Shopee hanya mengirim batas kirim, tanpa waktu pembatalan otomatis.
         cancelBy: null,
         // Permintaan batal di Shopee sudah berupa status IN_CANCEL.
-        cancelRequested: false,
+        cancelRequested: order.order_status === 'IN_CANCEL',
         buyerMessage: order.message_to_seller,
         shippingService: order.checkout_shipping_carrier,
         shippingCarrier: order.shipping_carrier,

@@ -27,6 +27,15 @@ begin
   update public.orders set source_status = 'READY_TO_SHIP' where external_order_id in ('n-unpaid', 'n-ready');
   update public.orders set source_status = 'PROCESSED' where external_order_id = 'n-ready';
   update public.orders set source_status = 'IN_CANCEL' where external_order_id = 'n-ready';
+  if exists (select 1 from public.order_notifications where kind = 'cancelled')
+    or not (select cancel_requested from public.orders where external_order_id = 'n-ready') then
+    raise exception 'A pending cancellation must only display a warning';
+  end if;
+  update public.orders set source_status = 'PROCESSED' where external_order_id = 'n-ready';
+  if (select cancel_requested from public.orders where external_order_id = 'n-ready') then
+    raise exception 'A rejected request must clear the warning';
+  end if;
+  update public.orders set source_status = 'IN_CANCEL' where external_order_id = 'n-ready';
   update public.orders set source_status = 'CANCELLED' where external_order_id in ('n-ready', 'n-old-cancel');
   if (select array_agg(o.external_order_id || ':' || n.kind order by o.external_order_id, n.kind) from public.order_notifications n
       join public.orders o on o.id = n.order_id where o.external_order_id like 'n-%')

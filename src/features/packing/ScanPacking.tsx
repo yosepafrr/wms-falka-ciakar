@@ -327,7 +327,7 @@ export function ScanPacking() {
               <StateNotice order={order} />
               {order.cancel_requested && (
                 <p className="rounded-md bg-danger px-3 py-2 text-sm font-semibold text-danger-foreground">
-                  Pembeli minta batal. Pastikan dulu di Seller Center sebelum
+                  Pembatalan diajukan. Pastikan dulu di Seller Center sebelum
                   dipacking atau dikirim.
                 </p>
               )}
