@@ -50,6 +50,14 @@ Semua nilai `VITE_*` masuk ke aset frontend yang dapat dibaca browser. Simpan ha
 
 Setelah deployment pertama berhasil, tambahkan `wms.finesheet.id` di **Custom domains** pada proyek Pages. Buat CNAME bernama `wms` di Biznet dengan target `.pages.dev` yang ditampilkan Cloudflare. Tunggu status **Active**, lalu uji login dari URL baru. [Panduan subdomain Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/#add-a-custom-subdomain)
 
+## Cetak Falka untuk Android
+
+1. Di Development, terapkan migrasi `20261228160000_print_transfer.sql` dan pastikan Cron `wms-print-cleanup` aktif. Deploy `print-transfer` dengan `--use-api --no-verify-jwt` sesuai konfigurasi Supabase. Fungsi memeriksa sesi dan role untuk unggahan. Pengambilan hanya mengembalikan berkas terenkripsi sekali pakai.
+2. Pasang APK 0.2 dari folder `android-print` di tablet. Untuk build lokal, jalankan `powershell.exe -NoProfile -ExecutionPolicy Bypass -File android-print/build.ps1`. Skrip memakai JDK 17, Android SDK 35 dan Build Tools 35 di `node_modules/.android-tools`, serta kunci uji lokal. Hasil build berada di `node_modules/.android-tools/build/Cetak-Falka.apk`.
+3. Buka WMS Development di Android dengan koneksi internet. Pilih **Cetak label** atau **Buka** pada panel cetak massal. Jika browser tidak membuka aplikasi, pilih **Buka dokumen label**. Batas pengiriman 8 MiB dan 100 halaman. Untuk dokumen lebih besar, bagi menjadi beberapa kelompok.
+4. Periksa rotasi, urutan halaman dan kedua pilihan warna. XP-420B mencetak hitam putih. **Warna asli** menampilkan warna PDF dan memakai gradasi untuk printer termal. Periksa barcode dan hasil cetak sebelum rilis.
+5. Setelah persetujuan rilis, terapkan migrasi dan fungsi di Production sebelum menerbitkan frontend. APK dan kunci penandatanganan dikelola terpisah.
+
 ## Batas cache service worker
 
 Precache mencakup JavaScript dan CSS build, ikon tab, manifest, dan halaman offline statis. Navigasi mengambil halaman dari jaringan. Workbox menampilkan halaman offline saat permintaan navigasi gagal karena jaringan. Permintaan API, respons autentikasi, profil, dan data pesanan berjalan melalui jaringan dan berada di luar Cache Storage service worker.

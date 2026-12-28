@@ -147,6 +147,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 - Status: Diminta oleh Rifal. Menunggu tinjauan Yoseo. Entri ini mengganti konfirmasi operator pada ADR-017.
 - Keputusan: label dari beberapa pesanan dibuka sebagai satu dokumen PDF. Paket ditandai **Sudah dicetak** begitu dokumennya terbuka, seperti di Seller Center.
 - Dampak: browser tidak dapat mengetahui apakah printer berhasil. Jika kertas macet atau cetakan dibatalkan, statusnya tetap **Sudah dicetak** dan operator memakai **Cetak ulang**.
+- Perubahan 28 Desember 2026. WMS mencatat cetak saat pengguna memilih cetak dan PDF berhasil dibuat. Di Android, WMS membuka Cetak Falka dan mengirim PDF terenkripsi sekali pakai. Tautan PDF tetap tersedia jika aplikasi gagal terbuka.
 - Label yang gagal diambil dilewati dan tidak ditandai. Label lain tetap dapat dicetak.
 - Paket gabungan menghasilkan satu label untuk semua pesanan di dalamnya.
 

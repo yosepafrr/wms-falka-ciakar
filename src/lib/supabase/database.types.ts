@@ -1399,6 +1399,10 @@ export type Database = {
         }[];
       };
       pack_order: { Args: { p_order_id: string }; Returns: undefined };
+      put_print_transfer: {
+        Args: { p_id: string; p_payload: string };
+        Returns: undefined;
+      };
       record_production: {
         Args: {
           p_action: string;
@@ -1739,6 +1743,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      take_print_transfer: { Args: { p_id: string }; Returns: string | null };
       unpack_order: { Args: { p_order_id: string }; Returns: undefined };
     };
     Enums: {

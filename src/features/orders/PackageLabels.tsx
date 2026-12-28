@@ -4,12 +4,13 @@ import { Printer } from 'lucide-react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { fetchLabel, invalidateLabels, markLabelPrinted } from './labels';
 import {
-  documentUrl,
-  fetchLabel,
-  invalidateLabels,
-  markLabelPrinted,
-} from './labels';
+  openPdf,
+  sendPrint,
+  startPrint,
+  useAndroidPrint,
+} from './print-transfer';
 import { orderDate, orderNumber, type OrderPackage } from './order-format';
 
 function PackageLabel({
@@ -26,7 +27,6 @@ function PackageLabel({
   const mark = useMutation({
     mutationFn: () => markLabelPrinted(orderId, item.id),
     async onSuccess() {
-      setBlockedUrl(undefined);
       await invalidateLabels(queryClient);
     },
     onError(error) {
@@ -36,25 +36,21 @@ function PackageLabel({
     },
   });
   const print = useMutation({
-    async mutationFn() {
-      // Tab dibuka sebelum menunggu data agar tidak diblokir browser.
-      const tab = window.open('', '_blank');
+    async mutationFn(job: ReturnType<typeof startPrint>) {
+      const tab = job ? null : window.open('', '_blank');
       if (tab) {
         tab.document.title = 'Menyiapkan label…';
         tab.document.body.textContent = 'Menyiapkan label…';
       }
       try {
-        const url = documentUrl(await fetchLabel(orderId, item.id));
-        if (tab) tab.location.href = url;
-        return { url, opened: Boolean(tab) };
+        const pdf = await fetchLabel(orderId, item.id);
+        mark.mutate();
+        setBlockedUrl(openPdf(pdf, tab));
+        if (job) await sendPrint(job, pdf);
       } catch (error) {
         tab?.close();
         throw error;
       }
-    },
-    onSuccess({ url, opened }) {
-      if (opened) mark.mutate();
-      else setBlockedUrl(url);
     },
     onError(error) {
       toast.error(error.message);
@@ -109,24 +105,31 @@ function PackageLabel({
       )}
       {blockedUrl && (
         <div role="status">
-          <p>Browser memblokir tab baru.</p>
+          <p>
+            {useAndroidPrint
+              ? 'Jika aplikasi tidak terbuka, gunakan PDF.'
+              : 'Browser memblokir tab baru.'}
+          </p>
           <a
             href={blockedUrl}
             target="_blank"
             rel="noreferrer"
             className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
-            onClick={() => mark.mutate()}
+            onClick={() => setBlockedUrl(undefined)}
           >
             Buka dokumen label
           </a>
         </div>
       )}
-      {canPrint && !blockedUrl && (
+      {canPrint && (!blockedUrl || useAndroidPrint) && (
         <Button
           type="button"
           variant="outline"
           disabled={print.isPending || mark.isPending}
-          onClick={() => print.mutate()}
+          onClick={() => {
+            setBlockedUrl(undefined);
+            print.mutate(startPrint());
+          }}
         >
           <Printer aria-hidden />
           {print.isPending

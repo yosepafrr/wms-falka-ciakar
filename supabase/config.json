@@ -36,6 +36,7 @@
     "tiktok-webhook": { "verify_jwt": false },
     "marketplace-authorization": { "verify_jwt": false },
     "marketplace-worker": { "verify_jwt": false },
+    "print-transfer": { "verify_jwt": false },
     "shipping-label": { "verify_jwt": false },
     "arrange-shipment": { "verify_jwt": false }
   }

@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, Printer, TriangleAlert } from 'lucide-react';
+import { toast } from 'sonner';
 import type { PDFDocument } from 'pdf-lib';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { runAll } from '@/lib/run-all';
+import { fetchLabel, invalidateLabels, markLabelPrinted } from './labels';
 import {
-  documentUrl,
-  fetchLabel,
-  invalidateLabels,
-  markLabelPrinted,
-} from './labels';
+  openPdf,
+  sendPrint,
+  startPrint,
+  useAndroidPrint,
+} from './print-transfer';
 import {
   orderNumber,
   packageKey,
@@ -135,11 +137,14 @@ function PrintContent({
 
   function open() {
     if (!prepared.data?.merged) return;
-    const url = documentUrl(prepared.data.merged);
-    if (window.open(url, '_blank')) {
-      setBlockedUrl(undefined);
-      mark.mutate();
-    } else setBlockedUrl(url);
+    const job = startPrint();
+    const tab = job ? null : window.open('', '_blank');
+    setBlockedUrl(openPdf(prepared.data.merged, tab));
+    mark.mutate();
+    if (job)
+      void sendPrint(job, prepared.data.merged).catch((error: Error) =>
+        toast.error(error.message),
+      );
   }
 
   return (
@@ -148,7 +153,7 @@ function PrintContent({
         <div className="space-y-1 pr-12">
           <SheetTitle className="text-lg">Cetak label</SheetTitle>
           <p className="text-sm text-muted-foreground">
-            Semua label dibuka dalam satu dokumen dan langsung ditandai sudah
+            Saat dibuka, hanya label yang berhasil dibuat ditandai sudah
             dicetak.
           </p>
         </div>
@@ -174,16 +179,17 @@ function PrintContent({
             role="status"
             className="rounded-md bg-warning px-3 pt-2 text-sm text-warning-foreground"
           >
-            <p>Browser memblokir tab baru.</p>
+            <p>
+              {useAndroidPrint
+                ? 'Jika aplikasi tidak terbuka, gunakan PDF.'
+                : 'Browser memblokir tab baru.'}
+            </p>
             <a
               href={blockedUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-              onClick={() => {
-                setBlockedUrl(undefined);
-                mark.mutate();
-              }}
+              onClick={() => setBlockedUrl(undefined)}
             >
               Buka dokumen label
             </a>

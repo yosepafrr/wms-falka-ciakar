@@ -37,11 +37,12 @@ export async function fetchLabel(orderId: string, packageId: string) {
         'Label gagal diambil. Periksa koneksi Anda, lalu coba lagi.',
     );
   }
-  if (!(data instanceof Blob)) throw new Error('Dokumen label tidak valid.');
+  if (!(data instanceof Blob) || (await data.slice(0, 5).text()) !== '%PDF-')
+    throw new Error('Dokumen label tidak valid.');
   return data;
 }
 
-/** Dipanggil begitu dokumen label terbuka, sama seperti di Seller Center (ADR-021). */
+/** Catat setelah PDF berhasil dibuat, tanpa menunggu konfirmasi printer. */
 export async function markLabelPrinted(orderId: string, packageId: string) {
   const { error } = await getSupabaseClient().rpc('mark_label_printed', {
     p_order_id: orderId,
