@@ -19,7 +19,7 @@ import { matchesExactly, navigationFor } from './navigation';
 import { ThemeToggle } from './ThemeToggle';
 
 const sidebarPreferenceKey = 'wms:sidebar';
-const desktopMediaQuery = '(min-width: 64rem)';
+const desktopMediaQuery = '(width > 80rem) and (pointer: fine)';
 
 function subscribeToDesktop(callback: () => void) {
   const media = window.matchMedia(desktopMediaQuery);
@@ -74,7 +74,7 @@ export function DashboardLayout() {
     readSidebarPreference,
   );
   const isDesktop = useSyncExternalStore(subscribeToDesktop, isDesktopViewport);
-  const collapsed = sidebarPreference ?? !isDesktop;
+  const collapsed = sidebarPreference ?? false;
   const profile = useOutletContext<Profile>();
   const { pathname } = useLocation();
 
@@ -94,7 +94,7 @@ export function DashboardLayout() {
   return (
     <div
       className={cn(
-        'min-h-svh md:grid md:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] md:motion-safe:transition-[grid-template-columns] md:motion-safe:duration-280 md:motion-safe:ease-[cubic-bezier(0.2,0,0,1)]',
+        'min-h-svh desktop:grid desktop:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] desktop:motion-safe:transition-[grid-template-columns] desktop:motion-safe:duration-280 desktop:motion-safe:ease-[cubic-bezier(0.2,0,0,1)]',
         collapsed
           ? '[--sidebar-width:4.5rem]'
           : '[--sidebar-width:12.5rem] xl:[--sidebar-width:14rem]',
@@ -108,7 +108,7 @@ export function DashboardLayout() {
       </a>
       <aside
         data-collapsed={collapsed}
-        className="relative z-10 hidden min-w-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block"
+        className="relative z-10 hidden min-w-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground desktop:block"
       >
         <div className="sticky top-0 flex h-svh flex-col">
           <div className="flex min-h-16 min-w-0 shrink-0 items-center overflow-hidden border-b border-sidebar-border px-4">
@@ -144,13 +144,13 @@ export function DashboardLayout() {
       </aside>
       <div className="min-w-0">
         <header className="flex min-h-16 items-center justify-between gap-2 border-b bg-card px-3 sm:gap-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2 md:hidden">
+          <div className="flex min-w-0 items-center gap-2 desktop:hidden">
             <BrandMark className="size-9 shrink-0" />
             <span className="text-sm leading-tight font-semibold">
               WMS FALKA CIAKAR
             </span>
           </div>
-          <span className="hidden truncate text-sm font-medium text-muted-foreground md:block">
+          <span className="hidden truncate text-sm font-medium text-muted-foreground desktop:block">
             {profile.display_name ?? roleLabels[profile.role]}
           </span>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -159,13 +159,13 @@ export function DashboardLayout() {
               <NotificationBell role={profile.role} />
             )}
             <ThemeToggle />
-            <SignOutButton className="hidden md:inline-flex" />
+            <SignOutButton className="hidden desktop:inline-flex" />
           </div>
         </header>
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto max-w-[90rem] px-4 pt-5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 md:py-6"
+          className="mx-auto max-w-[90rem] px-4 pt-5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 desktop:py-6"
         >
           <Suspense fallback={<LoadingState />}>
             <div key={pathname} className="dashboard-page">
@@ -174,7 +174,7 @@ export function DashboardLayout() {
           </Suspense>
         </main>
       </div>
-      <BottomNavigation role={profile.role} />
+      {!isDesktop && <BottomNavigation role={profile.role} />}
     </div>
   );
 }

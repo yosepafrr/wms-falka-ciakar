@@ -5,12 +5,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { fetchLabel, invalidateLabels, markLabelPrinted } from './labels';
-import {
-  openPdf,
-  sendPrint,
-  startPrint,
-  useAndroidPrint,
-} from './print-transfer';
+import { openPdf, usePrintTransfer, useAndroidPrint } from './print-transfer';
 import { orderDate, orderNumber, type OrderPackage } from './order-format';
 
 function PackageLabel({
@@ -23,6 +18,7 @@ function PackageLabel({
   canPrint: boolean;
 }) {
   const queryClient = useQueryClient();
+  const app = usePrintTransfer();
   const [blockedUrl, setBlockedUrl] = useState<string>();
   const mark = useMutation({
     mutationFn: () => markLabelPrinted(orderId, item.id),
@@ -36,8 +32,8 @@ function PackageLabel({
     },
   });
   const print = useMutation({
-    async mutationFn(job: ReturnType<typeof startPrint>) {
-      const tab = job ? null : window.open('', '_blank');
+    async mutationFn() {
+      const tab = useAndroidPrint ? null : window.open('', '_blank');
       if (tab) {
         tab.document.title = 'Menyiapkan label…';
         tab.document.body.textContent = 'Menyiapkan label…';
@@ -46,7 +42,7 @@ function PackageLabel({
         const pdf = await fetchLabel(orderId, item.id);
         mark.mutate();
         setBlockedUrl(openPdf(pdf, tab));
-        if (job) await sendPrint(job, pdf);
+        if (useAndroidPrint) await app.transfer(pdf);
       } catch (error) {
         tab?.close();
         throw error;
@@ -107,9 +103,14 @@ function PackageLabel({
         <div role="status">
           <p>
             {useAndroidPrint
-              ? 'Jika aplikasi tidak terbuka, gunakan PDF.'
+              ? 'Pilih cara membuka label.'
               : 'Browser memblokir tab baru.'}
           </p>
+          {app.ready && (
+            <Button type="button" onClick={app.openApp}>
+              Buka Cetak Falka
+            </Button>
+          )}
           <a
             href={blockedUrl}
             target="_blank"
@@ -117,7 +118,7 @@ function PackageLabel({
             className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
             onClick={() => setBlockedUrl(undefined)}
           >
-            Buka dokumen label
+            Buka PDF
           </a>
         </div>
       )}
@@ -128,7 +129,8 @@ function PackageLabel({
           disabled={print.isPending || mark.isPending}
           onClick={() => {
             setBlockedUrl(undefined);
-            print.mutate(startPrint());
+            app.reset();
+            print.mutate();
           }}
         >
           <Printer aria-hidden />

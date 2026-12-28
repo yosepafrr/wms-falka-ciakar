@@ -277,7 +277,7 @@ export function PicHome({
         <OperationalDate />
       </div>
       {children}
-      <SignOutButton className="w-full md:hidden" />
+      <SignOutButton className="w-full desktop:hidden" />
     </div>
   );
 }
