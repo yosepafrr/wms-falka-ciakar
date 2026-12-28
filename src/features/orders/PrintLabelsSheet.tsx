@@ -7,12 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { runAll } from '@/lib/run-all';
 import { fetchLabel, invalidateLabels, markLabelPrinted } from './labels';
-import {
-  openPdf,
-  sendPrint,
-  startPrint,
-  useAndroidPrint,
-} from './print-transfer';
+import { openPdf, usePrintTransfer, useAndroidPrint } from './print-transfer';
 import {
   orderNumber,
   packageKey,
@@ -87,6 +82,7 @@ function PrintContent({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const app = usePrintTransfer();
   const [progress, setProgress] = useState(0);
   const [blockedUrl, setBlockedUrl] = useState<string>();
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
@@ -137,14 +133,14 @@ function PrintContent({
 
   function open() {
     if (!prepared.data?.merged) return;
-    const job = startPrint();
-    const tab = job ? null : window.open('', '_blank');
+    app.reset();
+    const tab = useAndroidPrint ? null : window.open('', '_blank');
     setBlockedUrl(openPdf(prepared.data.merged, tab));
     mark.mutate();
-    if (job)
-      void sendPrint(job, prepared.data.merged).catch((error: Error) =>
-        toast.error(error.message),
-      );
+    if (useAndroidPrint)
+      void app
+        .transfer(prepared.data.merged)
+        .catch((error: Error) => toast.error(error.message));
   }
 
   return (
@@ -181,9 +177,14 @@ function PrintContent({
           >
             <p>
               {useAndroidPrint
-                ? 'Jika aplikasi tidak terbuka, gunakan PDF.'
+                ? 'Pilih cara membuka label.'
                 : 'Browser memblokir tab baru.'}
             </p>
+            {app.ready && (
+              <Button type="button" onClick={app.openApp}>
+                Buka Cetak Falka
+              </Button>
+            )}
             <a
               href={blockedUrl}
               target="_blank"
@@ -191,7 +192,7 @@ function PrintContent({
               className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
               onClick={() => setBlockedUrl(undefined)}
             >
-              Buka dokumen label
+              Buka PDF
             </a>
           </div>
         )}

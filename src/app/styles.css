@@ -4,6 +4,7 @@
 @import '@fontsource/barlow/latin-600.css';
 @import '@fontsource/barlow/latin-700.css';
 
+@custom-variant desktop (@media (width > 80rem) and (pointer: fine));
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
@@ -145,7 +146,7 @@
   }
 
   /* Elemen yang mendapat fokus tidak tertutup bar navigasi bawah. */
-  @media (width < 48rem) {
+  @media not all and (width > 80rem) and (pointer: fine) {
     html {
       scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     }

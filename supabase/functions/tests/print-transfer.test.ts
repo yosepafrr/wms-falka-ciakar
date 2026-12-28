@@ -14,7 +14,8 @@ Deno.test(
     );
     const original = globalThis.fetch;
     const id = crypto.randomUUID();
-    const bytes = crypto.getRandomValues(new Uint8Array(64));
+    const bytes = new Uint8Array(256 * 1024);
+    crypto.getRandomValues(bytes.subarray(0, 65536));
     let payload: string | null = null;
     let role = 'guest';
     const upload = () =>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Ellipsis, type LucideIcon } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import {
@@ -14,7 +14,6 @@ import { matchesExactly, navigationFor } from './navigation';
 
 /** Tempat kelima dipakai Lainnya, yang juga memuat tombol Keluar. */
 const maxItems = 4;
-const tabletMediaQuery = '(min-width: 48rem)';
 
 const itemClass =
   'flex min-h-16 w-full min-w-0 flex-col items-center justify-center gap-1 text-xs font-medium text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset';
@@ -50,7 +49,7 @@ function ItemContent({
   );
 }
 
-/** Navigasi utama di ponsel. Mulai lebar tablet, sidebar yang dipakai. */
+/** Navigasi utama di ponsel dan tablet. */
 export function BottomNavigation({ role }: { role: ProfileRole }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
@@ -60,19 +59,10 @@ export function BottomNavigation({ role }: { role: ProfileRole }) {
   const visible = showMore ? items.slice(0, maxItems) : items;
   const more = showMore ? items.slice(maxItems) : [];
 
-  useEffect(() => {
-    const media = window.matchMedia(tabletMediaQuery);
-    function closeOnTablet(event: MediaQueryListEvent) {
-      if (event.matches) setMoreOpen(false);
-    }
-    media.addEventListener('change', closeOnTablet);
-    return () => media.removeEventListener('change', closeOnTablet);
-  }, []);
-
   return (
     <nav
       aria-label="Navigasi utama"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex">
         {visible.map(({ to, shortLabel, Icon }) => (
@@ -97,7 +87,7 @@ export function BottomNavigation({ role }: { role: ProfileRole }) {
               <SheetContent
                 side="bottom"
                 aria-describedby={undefined}
-                className="gap-2 rounded-t-2xl px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+                className="max-h-[90svh] overflow-y-auto gap-2 rounded-t-2xl px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
               >
                 <SheetTitle className="flex min-h-11 items-center">
                   Menu lainnya

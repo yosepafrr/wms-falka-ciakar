@@ -80,7 +80,7 @@ export function PwaStatus() {
   return (
     <section
       aria-label="Status aplikasi"
-      className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 grid gap-3 sm:right-5 md:bottom-5 sm:left-auto sm:w-96"
+      className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 grid gap-3 sm:right-5 desktop:bottom-5 sm:left-auto sm:w-96"
     >
       {!online && (
         <p

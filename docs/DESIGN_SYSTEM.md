@@ -4,17 +4,17 @@ Tablet menjadi acuan utama. Gunakan abu-abu beton sebagai latar, putih untuk pan
 
 ## Tablet portrait dan landscape
 
-| Viewport dalam CSS px     | Pemeriksaan                                                                                                                                   |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 768 × 1024 dan 800 × 1280 | Portrait. Sidebar mulai dalam mode ikon dan bisa diperluas. Judul, pencarian, dan aksi utama dapat digunakan saat filter terbuka.             |
-| 1024 × 768 dan 1280 × 800 | Landscape. Sidebar mulai dalam mode lengkap dan bisa diciutkan. Periksa ruang untuk tabel, aksi baris, dan form pada layar yang lebih pendek. |
-| 360 × 800 dan 1440 × 900  | Ponsel menggunakan bar navigasi bawah. Desktop menggunakan sidebar yang bisa diciutkan.                                                       |
+| Viewport dalam CSS px     | Pemeriksaan                                                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 768 × 1024 dan 800 × 1280 | Portrait. Navigasi bawah seperti ponsel. Judul, pencarian, dan aksi utama dapat digunakan saat filter terbuka.          |
+| 1024 × 768 dan 1280 × 800 | Landscape. Navigasi bawah seperti ponsel. Periksa ruang untuk tabel, aksi baris, dan form pada layar yang lebih pendek. |
+| 360 × 800 dan 1440 × 900  | Ponsel menggunakan bar navigasi bawah. Desktop menggunakan sidebar yang bisa diciutkan.                                 |
 
 - Target sentuh kontrol utama minimal 44 × 44 CSS px, termasuk area klik tombol ikon. Targetkan tinggi baris 48–56 px. Beri jarak antaraksi yang rawan salah tekan.
 - Pertahankan fungsi utama setelah rotasi. Jaga konteks daftar ketika detail ditutup. Saat ruang sempit, prioritaskan kolom utama dan sediakan detail untuk kolom tambahan. Jika perlu, batasi gulir horizontal ke kontainer tabel dengan petunjuk yang terlihat.
 - Gunakan header tabel yang tetap terlihat jika membantu membaca daftar panjang. Pastikan header dan bilah aksi tidak menutupi formulir atau fokus, termasuk ketika keyboard layar muncul.
 - Gunakan label input yang persisten, fokus keyboard yang terlihat, dan nama aksesibel untuk tombol ikon. Aksi harus dapat ditemukan tanpa hover. Untuk kuantitas bilangan bulat, sediakan keyboard numerik dan validasi sesuai kontrak domain yang sudah disepakati.
-- Gunakan sidebar mulai lebar 768 CSS px. Simpan pilihan ciut atau lengkap di browser. Saat belum ada pilihan, tampilkan mode ikon di bawah 1024 CSS px agar konten tablet portrait mendapat lebih banyak ruang. Di bawah 768 CSS px, gunakan bar navigasi bawah berisi paling banyak empat menu dan tombol **Lainnya**. Panel **Lainnya** memuat menu sisanya dan tombol **Keluar**, sehingga tombol itu tidak tampil di bar atas ponsel. Konten dan pemberitahuan memberi ruang agar tidak tertutup bar. Pengecualian: menu PIC Hanca dan PIC Finishing tampil semua dengan label huruf besar, sehingga tombol Keluar ada di bawah Beranda (WMS-040 dan WMS-041).
+- Gunakan sidebar pada layar di atas 1.280 CSS px dengan pointer presisi. Simpan pilihan ciut atau lengkap di browser. Gunakan navigasi bawah di ponsel, tablet, dan layar lain dengan pointer sentuh utama. Tampilkan paling banyak empat menu dan tombol **Lainnya**. Panel **Lainnya**** memuat menu sisanya dan tombol **Keluar**, sehingga tombol itu tidak tampil di bar atas ponsel. Konten dan pemberitahuan memberi ruang agar tidak tertutup bar. Pengecualian: menu PIC Hanca dan PIC Finishing tampil semua dengan label huruf besar, sehingga tombol Keluar ada di bawah Beranda (WMS-040 dan WMS-041).
 
 ## Token semantik mode terang dan gelap
 

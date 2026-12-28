@@ -181,7 +181,10 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 - [x] Buat APK uji Cetak Falka untuk PDF dan label contoh. Build, tanda tangan APK, dan uji bitmap lokal lulus.
 - [x] Pemilik proyek mengonfirmasi cetak lewat OTG pada XPAD 20 Pro dan XP-420B berhasil dengan APK awal.
 - [x] Tambahkan pengiriman PDF terenkripsi dari WMS ke Cetak Falka 0.2, pratinjau gulir, tata letak landscape, dan pilihan warna. Build APK, verifikasi tanda tangan, uji bitmap dan dekripsi, simulasi browser, 43 skrip SQL lokal dengan PGlite, dan 13 tes Edge Function lulus.
-- [ ] Uji versi 0.2 di Development dengan tablet dan printer. Periksa pembukaan aplikasi dari WMS, label tunggal dan massal, rotasi, kedua mode, ukuran, jarak, barcode, serta jalur PDF saat aplikasi tidak terpasang.
+- [x] WMS mengenali Android melalui informasi platform browser dan menyediakan tautan Buka PDF. Lint, build, dan simulasi Android dalam mode desktop serta Windows lulus.
+- [x] WMS mengunggah PDF sebelum membuka Cetak Falka. Uji lokal untuk unggahan 256 KiB, pembukaan otomatis dan manual, serta kegagalan unggahan lulus.
+- [ ] Verifikasi pengiriman di tablet setelah rilis fungsi dan frontend.
+- [ ] Uji versi 0.2 di Development dengan tablet dan printer. Periksa pembukaan aplikasi dari WMS, label tunggal dan massal, rotasi, warna asli, ukuran, jarak, barcode, serta jalur PDF saat aplikasi tidak terpasang.
 - [x] Tangani paket gabungan. Status cetak berlaku untuk semua pesanan dengan ID paket yang sama di satu toko, dan detail menampilkan pesanan yang digabung. Tes SQL dan alur browser lulus di stack lokal pada 22 Desember 2026.
 - [x] `20261222140000_combined_packages.sql` diterapkan ke Development pada 22 Desember 2026. Pesanan TikTok Shop `587966771011159845` dan `587966815355111205` saling tampil sebagai satu paket.
 - [ ] Konfirmasi izin API label di kedua Partner Center serta ukuran label printer gudang. TikTok Shop meminta A6 dan Shopee memakai label termal jika tersedia.
@@ -333,7 +336,9 @@ Daftar Pesanan dikelompokkan menjadi **Belum dibayar**, **Siap dikirim**, **Suda
 
 Status: **Selesai**
 
-Antrian Packing, Produksi, dan Stok Gudang disatukan menjadi satu menu **WMS** di sidebar agar navigasi lebih sederhana (permintaan Rifal, 21 Desember 2026).
+Antrian Packing, Produksi, dan Stok Gudang disatukan menjadi satu menu **WMS** di navigasi utama agar navigasi lebih sederhana (permintaan Rifal, 21 Desember 2026).
+
+- [x] Navigasi bawah di tablet portrait dan landscape. Uji browser dengan profil tiruan, sentuhan, menu Lainnya dan Escape lulus di 768 x 1024, 1024 x 768, 1280 x 800, dan 1366 x 1024. Sidebar desktop diperiksa di 1440 x 900.
 
 - [x] Menu **WMS** (`/wms`) membuka sub tab **Antrian Packing** (`/wms/packing`), **Produksi** (`/wms/production`), dan **Stok Gudang** (`/wms/stock`). `/wms` langsung membuka Antrian Packing.
 - [x] Alamat lama `/packing`, `/production`, dan `/stock` dialihkan ke alamat baru. Hak akses tetap sama (Admin Gudang, Owner, Super Admin).
@@ -547,7 +552,7 @@ Setiap barang tercatat dikerjakan oleh siapa, dan PIC bekerja dengan akunnya sen
 
 ### WMS-040 — Menu dan beranda PIC Hanca
 
-PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**, **HANCA**, **JAHIT**, dan **SETOR**. Di tablet dan komputer, menu yang sama ada di sidebar.
+PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**, **HANCA**, **JAHIT**, dan **SETOR**. Tablet memakai bar bawah yang sama. Desktop lebar memakai sidebar.
 
 - [x] **POTONG** berisi antrian potong, **HANCA** antrian jahit, **JAHIT** barang yang dipegang tiap penjahit, dan **SETOR** penyerahan ke PIC Finishing beserta barang yang menunggu diperiksa.
 - [x] Beranda menyapa PIC dengan nama akunnya dan menuliskan **Akun : PIC HANCA**. Super Admin mengisi nama akun lewat **Isi nama** di Kelola Pengguna. Gambar menu: keranjang untuk HANCA, mesin jahit untuk JAHIT, dan tangan untuk SETOR.
@@ -567,7 +572,7 @@ PIC Hanca bekerja dari HP dengan lima menu di bar bawah: **BERANDA**, **POTONG**
 
 ### WMS-041 — Menu dan beranda PIC Finishing
 
-PIC Finishing memakai empat menu di bar bawah HP: **BERANDA**, **PERIKSA**, **DIPERBAIKI**, dan **RIWAYAT**. Di tablet dan komputer, menu yang sama ada di sidebar.
+PIC Finishing memakai empat menu di bar bawah HP: **BERANDA**, **PERIKSA**, **DIPERBAIKI**, dan **RIWAYAT**. Tablet memakai bar bawah yang sama. Desktop lebar memakai sidebar.
 
 - [x] **PERIKSA** berisi barang yang disetor PIC Hanca, dengan **Lolos, masuk rak** dan **Perlu diperbaiki**.
 - [x] **DIPERBAIKI** menampilkan barang yang dikembalikan dan masih di penjahit, beserta alasannya. **RIWAYAT** menampilkan 50 pemeriksaan terakhir.
