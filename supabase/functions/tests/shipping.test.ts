@@ -128,6 +128,19 @@ Deno.test('Shopee order carries deadline, message, and tracking', async () => {
   );
 });
 
+Deno.test('Shopee distinguishes pending and final cancellations', async () => {
+  for (const status of ['IN_CANCEL', 'CANCELLED', 'READY_TO_SHIP']) {
+    await withFetch(
+      () => Response.json(shopeeOrder({ order_status: status })),
+      async () => {
+        const order = await shopee.getOrder(snapshot);
+        assert.equal(order.status, status);
+        assert.equal(order.shipping.cancelRequested, status === 'IN_CANCEL');
+      },
+    );
+  }
+});
+
 Deno.test('Missing shipping details do not reject the order', async () => {
   await withFetch(
     ({ url }) =>

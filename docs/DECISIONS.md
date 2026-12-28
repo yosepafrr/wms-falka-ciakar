@@ -63,16 +63,17 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 | Kelompok                        | Shopee                                                                  | TikTok Shop                                                  |
 | ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Belum dibayar                   | UNPAID                                                                  | UNPAID, ON_HOLD                                              |
-| Perlu Dikirim · Perlu Diproses  | READY_TO_SHIP yang belum dipacking                                      | AWAITING_SHIPMENT yang belum dipacking                       |
+| Perlu Dikirim · Perlu Diproses  | READY_TO_SHIP atau IN_CANCEL yang belum dipacking                       | AWAITING_SHIPMENT yang belum dipacking                       |
 | Perlu Dikirim · Telah Diproses  | PROCESSED yang belum dipacking (pengiriman sudah diatur dan punya resi) | AWAITING_COLLECTION, PARTIALLY_SHIPPING yang belum dipacking |
 | Perlu Dikirim · Sudah Dipacking | Status Perlu Dikirim yang sudah dipacking di WMS                        | Status Perlu Dikirim yang sudah dipacking di WMS             |
 | Dikirim                         | SHIPPED, TO_CONFIRM_RECEIVE                                             | IN_TRANSIT                                                   |
 | Selesai                         | COMPLETED                                                               | DELIVERED, COMPLETED                                         |
-| Dibatalkan                      | IN_CANCEL, CANCELLED                                                    | CANCELLED                                                    |
+| Dibatalkan                      | CANCELLED                                                               | CANCELLED                                                    |
 | Gagal kirim                     | RETRY_SHIP                                                              | Belum ada status order                                       |
 | Pengembalian                    | TO_RETURN                                                               | Belum ada status order                                       |
 | Lainnya                         | Status yang belum dikenal                                               | Status yang belum dikenal                                    |
 
+- Perubahan 28 Desember 2026. Shopee `IN_CANCEL` dan permintaan pembeli TikTok Shop ditandai **Pembatalan diajukan** sampai diputuskan. Shopee tetap di Perlu Dikirim dengan cadangan stok aktif jika belum dipacking. Pengaturan pengiriman menunggu keputusan Shopee. Hanya `CANCELLED` memicu notifikasi batal.
 - Tab Perlu Dikirim dibagi Perlu Diproses, Telah Diproses, dan Sudah Dipacking (diputuskan Rifal, 21 Desember 2026). Resi tidak dibaca langsung. Status marketplace di atas baru muncul setelah pengiriman diatur. Pesanan yang dipacking sebelum pengiriman diatur juga masuk Sudah Dipacking.
 - Dampak: pesanan Belum dibayar tampil di Daftar Pesanan, berbeda dengan rencana WMS-016. Status asli tetap ditampilkan untuk penelusuran.
 - Tambahan 24 Desember 2026 (disetujui Rifal, menunggu tinjauan Yoseo): pesanan Dikirim, Selesai, Dibatalkan, atau Lainnya berpindah kelompok menurut data retur (ADR-031) dan penerimaan di gudang (ADR-030).

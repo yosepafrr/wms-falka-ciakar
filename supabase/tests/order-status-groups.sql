@@ -22,7 +22,7 @@ from (values
   (4, 'a3000000-0000-4000-8000-0000000000a1'::uuid, 'grp-s-retry', 'RETRY_SHIP', '[{"sku":"GRP-A","product":"A","quantity":1}]'),
   (5, 'a3000000-0000-4000-8000-0000000000a1'::uuid, 'grp-s-shipped', 'TO_CONFIRM_RECEIVE', '[{"sku":"GRP-A","product":"A","quantity":1}]'),
   (6, 'a3000000-0000-4000-8000-0000000000a1'::uuid, 'grp-s-return', 'TO_RETURN', '[{"sku":"GRP-A","product":"A","quantity":1}]'),
-  (7, 'a3000000-0000-4000-8000-0000000000a1'::uuid, 'grp-s-cancel', 'IN_CANCEL', '[{"sku":"LAIN","product":"B","quantity":1}]'),
+  (7, 'a3000000-0000-4000-8000-0000000000a1'::uuid, 'grp-s-cancel', 'CANCELLED', '[{"sku":"LAIN","product":"B","quantity":1}]'),
   (8, 'a3000000-0000-4000-8000-0000000000a2'::uuid, 'grp-t-hold', 'ON_HOLD', '[{"sku":"GRP-A","product":"A","quantity":1}]'),
   (9, 'a3000000-0000-4000-8000-0000000000a2'::uuid, 'grp-t-transit', 'IN_TRANSIT', '[{"sku":"GRP-A","product":"A","quantity":1}]'),
   (10, 'a3000000-0000-4000-8000-0000000000a2'::uuid, 'grp-t-delivered', 'DELIVERED', '[{"sku":"GRP-A","product":"A","quantity":1}]'),
@@ -92,6 +92,24 @@ begin
   end if;
   if (select total from public.get_order_group_counts(p_platform => 'tiktok') where status_group = 'unpaid') <> 1 then
     raise exception 'Counts ignore the platform filter';
+  end if;
+end;
+$$;
+
+-- Pengajuan Shopee tetap ada di daftar kerja, termasuk jika sudah dipacking.
+reset role;
+update public.orders set source_status = 'IN_CANCEL'
+where external_order_id in ('grp-s-ready', 'grp-s-packed');
+set local role authenticated;
+do $$
+begin
+  if (select count(*) from public.get_order_list('to_ship', p_attention => 'cancel_request')
+      where external_order_id in ('grp-s-ready', 'grp-s-packed') and cancel_requested) <> 2
+    or exists (select 1 from public.get_order_list('cancelled') where external_order_id in ('grp-s-ready', 'grp-s-packed'))
+    or not exists (select 1 from public.get_order_list('to_ship', 'packed') where external_order_id = 'grp-s-packed')
+    or not exists (select 1 from public.get_packing_queue() where external_order_id = 'grp-s-ready' and cancel_requested and not ready)
+    or (public.get_dashboard_summary()->'attention'->>'cancel_request')::integer <> 2 then
+    raise exception 'Pending Shopee cancellations must stay visible without being cancelled';
   end if;
 end;
 $$;

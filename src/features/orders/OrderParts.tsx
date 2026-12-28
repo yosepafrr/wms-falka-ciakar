@@ -101,7 +101,7 @@ export function CancelRequestBadge({ requested }: { requested: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-md bg-danger px-2 py-0.5 text-xs font-semibold text-danger-foreground">
       <Ban aria-hidden className="size-3.5" />
-      Pembeli minta batal
+      Pembatalan diajukan
     </span>
   );
 }

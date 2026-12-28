@@ -112,4 +112,23 @@ begin
 end;
 $$;
 
+-- Pengajuan batal Shopee tidak memberi izin untuk mengatur pengiriman.
+reset role;
+insert into public.marketplace_stores (id, platform, external_shop_id, display_name)
+values ('d5000000-0000-4000-8000-0000000000a2', 'shopee', 'arrange-shopee', 'Toko Shopee');
+insert into public.orders (id, store_id, external_order_id, ordered_at, source_status, source_updated_at, items, packages)
+values ('d5000000-0000-4000-8000-0000000000b4', 'd5000000-0000-4000-8000-0000000000a2',
+  'arr-4', now(), 'IN_CANCEL', now(), '[]', '[{"id":"P4"}]');
+set local role authenticated;
+set local request.jwt.claim.sub = 'd5000000-0000-4000-8000-000000000002';
+select public.set_store_shipping('d5000000-0000-4000-8000-0000000000a2', true);
+reset role;
+do $$
+begin
+  if pg_temp.start('b4', 'P4', '1')->>'code' is distinct from 'not_ready' then
+    raise exception 'Pending Shopee cancellation must block shipment';
+  end if;
+end;
+$$;
+
 rollback;

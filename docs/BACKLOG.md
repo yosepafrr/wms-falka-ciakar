@@ -178,6 +178,8 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 - [x] Pada 22 Desember 2026, label asli TikTok Shop sandbox untuk pesanan `587966771011159845` berhasil diambil lewat tombol **Cetak label** di Development.
 - [x] Label TikTok Shop memuat daftar isi paket. Pada 22 Desember 2026, `shipping-label` versi 2 di Development menghasilkan satu halaman A6 dengan nama produk, varian, SKU, dan jumlah gabungan untuk pesanan `587966771011159845` dan `587966815355111205`. Label Shopee `261222JMPJXNW2` sudah memuat rincian yang sama.
 - [ ] Cetak label kedua marketplace di printer gudang, lalu periksa ukuran dan isinya.
+- [x] Buat APK uji Cetak Falka untuk PDF dan label contoh. Build, tanda tangan APK, dan uji bitmap lokal lulus.
+- [ ] Uji pratinjau di XPAD 20 Pro dan cetak lewat OTG pada XP-420B. Periksa ukuran, jarak antarlabel, dan keterbacaan barcode.
 - [x] Tangani paket gabungan. Status cetak berlaku untuk semua pesanan dengan ID paket yang sama di satu toko, dan detail menampilkan pesanan yang digabung. Tes SQL dan alur browser lulus di stack lokal pada 22 Desember 2026.
 - [x] `20261222140000_combined_packages.sql` diterapkan ke Development pada 22 Desember 2026. Pesanan TikTok Shop `587966771011159845` dan `587966815355111205` saling tampil sebagai satu paket.
 - [ ] Konfirmasi izin API label di kedua Partner Center serta ukuran label printer gudang. TikTok Shop meminta A6 dan Shopee memakai label termal jika tersedia.
