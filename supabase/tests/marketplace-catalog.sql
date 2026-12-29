@@ -95,4 +95,21 @@ begin
 end;
 $$;
 
+insert into public.marketplace_catalog_products (store_id, external_product_id, display_name, images, variants)
+select s.id, 'page-' || n, 'Produk ' || n, '{}', jsonb_build_array(jsonb_build_object('sku','PAGE-TEST-' || n))
+from public.marketplace_stores s cross join generate_series(1, 41) n
+where s.id = (select store_id from public.marketplace_catalog_products order by store_id limit 1);
+set local role authenticated;
+set local request.jwt.claim.sub = 'c4710000-0000-4000-8000-000000000001';
+do $$
+declare
+  shop uuid := (select store_id from public.marketplace_catalog_products order by store_id limit 1);
+begin
+  if (select count(*) from public.list_marketplace_catalog(shop, 'page-test-', 40)) <> 1
+    or (select total_count from public.list_marketplace_catalog(shop, 'page-test-', 40)) <> 41
+    or (select min(total_count) from public.list_marketplace_catalog(shop, 'page-test-', 0)) <> 41 then
+    raise exception 'Jumlah katalog per filter atau halaman salah';
+  end if;
+end;
+$$;
 rollback;

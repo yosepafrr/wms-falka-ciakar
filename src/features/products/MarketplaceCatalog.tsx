@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { ListPagination } from '@/components/shared/ListPagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -438,25 +439,15 @@ function StoreCatalog({
           ))}
         </ul>
       )}
-      {(page > 0 || (products.data?.length ?? 0) > pageSize) && (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={(products.data?.length ?? 0) <= pageSize}
-            onClick={() => setPage(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
+      {products.isSuccess && (
+        <ListPagination
+          page={page}
+          pageSize={pageSize}
+          total={products.data[0]?.total_count ?? 0}
+          unit="produk"
+          onPage={setPage}
+          hasNext={products.data.length > pageSize}
+        />
       )}
     </div>
   );

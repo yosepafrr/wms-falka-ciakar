@@ -680,3 +680,4 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] Pencocokan SKU master mengabaikan kapitalisasi di pesanan, Dasbor, katalog, paket, dan stok. Tes lokal memverifikasi SKU duplikat ditolak dan SKU asli marketplace tetap tersimpan.
 - [x] WMS-046. Konversi maksimal 50 produk katalog per toko melalui pilihan checkbox. Tes SQL memeriksa SKU kosong, duplikat lintas produk, master lama, dan konversi ulang.
 - [x] WMS-046. Ubah kategori hingga 50 SKU master sekaligus ke Diproses gudang atau Barang seller. Tes SQL memeriksa kedua arah dan pembatalan batch jika ada stok.
+- [x] Ringkasan halaman dan jumlah hasil di Produk Marketplace, Produk Master, dan Daftar Pesanan. Uji browser 768 x 1024 dan 1024 x 768 lulus dengan data simulasi.

@@ -1364,6 +1364,7 @@ export type Database = {
           synced_at: string;
           variant_count: number;
           master_count: number;
+          total_count: number;
         }[];
       };
       list_unmatched_skus: {

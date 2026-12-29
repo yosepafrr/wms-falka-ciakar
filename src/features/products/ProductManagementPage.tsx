@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { ListPagination } from '@/components/shared/ListPagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -467,21 +468,22 @@ export function ProductManagementPage() {
     queryKey: ['master-products', search, page],
     enabled: tab === 'master',
     async queryFn({ signal }) {
-      const { data, error } = await getSupabaseClient()
+      const { data, error, count } = await getSupabaseClient()
         .from('master_products')
         .select(
           '*, components:product_components!product_components_bundle_sku_fkey(component_sku, quantity)',
+          { count: 'exact' },
         )
         .ilike(search.field, pattern)
         .order('sku')
         .range(first, first + pageSize)
         .abortSignal(signal);
       if (error) throw error;
-      return data;
+      return { rows: data, total: count ?? undefined };
     },
   });
   const current = master;
-  const count = current.data?.length ?? 0;
+  const count = current.data?.rows.length ?? 0;
 
   function edit(product: MasterProduct) {
     setSelected([]);
@@ -689,7 +691,7 @@ export function ProductManagementPage() {
           )}
           {count > 0 && (
             <ul className="divide-y rounded-2xl border bg-card">
-              {master.data?.slice(0, pageSize).map((item) => (
+              {master.data?.rows.slice(0, pageSize).map((item) => (
                 <li
                   key={item.sku}
                   className="flex flex-wrap items-center gap-3 p-4"
@@ -795,25 +797,15 @@ export function ProductManagementPage() {
           </div>
         </SheetContent>
       </Sheet>
-      {tab === 'master' && (page > 0 || count > pageSize) && (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
-            Sebelumnya
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={count <= pageSize}
-            onClick={() => setPage(page + 1)}
-          >
-            Berikutnya
-          </Button>
-        </div>
+      {tab === 'master' && master.isSuccess && (
+        <ListPagination
+          page={page}
+          pageSize={pageSize}
+          total={master.data.total}
+          unit="produk"
+          onPage={setPage}
+          hasNext={count > pageSize}
+        />
       )}
     </div>
   );
