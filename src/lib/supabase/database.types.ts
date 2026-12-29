@@ -1342,6 +1342,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      delete_master_products: {
+        Args: { p_skus: string[] };
+        Returns: number;
+      };
       convert_catalog_to_master: {
         Args: {
           p_store_id: string;
@@ -1364,6 +1368,7 @@ export type Database = {
           synced_at: string;
           variant_count: number;
           master_count: number;
+          total_count: number;
         }[];
       };
       list_unmatched_skus: {

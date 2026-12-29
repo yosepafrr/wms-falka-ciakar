@@ -88,11 +88,18 @@ begin
     raise exception 'Relasi paket atau pesanan tidak diperbarui';
   end if;
   begin
-    delete from public.master_products where sku = 'MR-C';
+    perform public.delete_master_products(array['MR-B','MR-C']);
     raise exception 'SKU terpakai terhapus';
   exception when foreign_key_violation then null;
   end;
-  delete from public.master_products where sku = 'MR-B';
+  begin
+    perform public.delete_master_products(array['MR-B','ABSENT']);
+    raise exception 'Pilihan usang diterima';
+  exception when no_data_found then null;
+  end;
+  if public.delete_master_products(array['MR-B','BULK-B']) <> 2 then
+    raise exception 'Jumlah penghapusan salah';
+  end if;
   if (select master_count from public.list_marketplace_catalog(shop, 'Kemeja')) <> 1 then
     raise exception 'Status katalog belum berubah';
   end if;
@@ -101,8 +108,11 @@ $$;
 set local request.jwt.claim.sub = 'ac010000-0000-4000-8000-000000000002';
 do $$
 begin
-  delete from public.master_products where sku = 'MR-P';
-  if found then raise exception 'Admin gudang dapat menghapus master'; end if;
+  begin
+    perform public.delete_master_products(array['MR-P']);
+    raise exception 'Admin gudang dapat menghapus master';
+  exception when no_data_found then null;
+  end;
 end;
 $$;
 reset role;

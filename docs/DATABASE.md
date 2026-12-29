@@ -171,3 +171,9 @@ Daftar Pesanan selalu mengirim `p_warehouse_only = true` pada daftar, jumlah per
 `list_marketplace_catalog` menyertakan `master_count` per produk. `get_catalog_master_skus` mengembalikan SKU terdaftar untuk varian produk tersebut. Status master mencakup produk nonaktif dan barang seller yang sesuai dengan toko.
 
 Konversi massal WMS-046 memakai `convert_catalog_to_master` dengan RLS, maksimal 50 produk per toko. Setiap SKU unik menghasilkan satu master. Pilihan Diproses gudang hanya berlaku untuk SKU baru.
+
+Kolom total_count pada list_marketplace_catalog menghitung produk per toko setelah pencarian nama atau SKU varian, sebelum batas halaman.
+
+Notifikasi masuk dan batal memakai warehouse_order_items untuk pemicu, riwayat, RLS, dan push. Riwayat lama tetap tersimpan. Notifikasi siap serah pesanan manual tetap khusus seller. Dasbor membatasi ringkasan produksi ke SKU aktif gudang.
+
+Fungsi delete_master_products memakai RLS dan satu transaksi untuk 1 sampai 50 SKU. Jika ada relasi terlindungi atau jumlah SKU terhapus berbeda dari pilihan, seluruh transaksi dibatalkan.

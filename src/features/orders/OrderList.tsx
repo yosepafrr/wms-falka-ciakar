@@ -14,6 +14,7 @@ import {
 import { useOutletContext, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { ListPagination } from '@/components/shared/ListPagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -535,7 +536,7 @@ export function OrderList() {
             .filter((stage) => processed === 'all' || stage.value === processed)
             .map((stage) => stage.group),
         )
-      : countOf(activeTab.groups);
+      : stageCountOf(activeTab.groups);
   const visibleTabs = tabs.filter(
     (option) =>
       option.value !== 'other' || (counts.data?.get('other') ?? 0) > 0,
@@ -829,30 +830,15 @@ export function OrderList() {
             ))}
           </ul>
         )}
-        {(hasNext || page > 0) && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground">
-              Halaman {orderNumber.format(page + 1)}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={page === 0}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!hasNext || orders.isPending}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                Berikutnya
-              </Button>
-            </div>
-          </div>
+        {orders.isSuccess && (
+          <ListPagination
+            page={page}
+            pageSize={pageSize}
+            total={activeTotal}
+            unit="pesanan"
+            onPage={setPage}
+            hasNext={hasNext}
+          />
         )}
       </section>
       <ArrangeShipmentSheet
