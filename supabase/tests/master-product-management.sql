@@ -76,6 +76,23 @@ begin
   if (select count(*) from public.master_products where lower(sku) like 'bulk-%' and process_in_warehouse) <> 2 then
     raise exception 'Perubahan kategori sebagian';
   end if;
+  if public.import_master_products('[{"sku":"mr-a","name":"Lain","category":"Barang seller"}]')->0->>'issue' <> 'SKU sudah terdaftar'
+    or public.import_master_products('[{"sku":"NEW","name":"Baru","category":"Nonaktif"},{"sku":"new","name":"Baru","category":"Nonaktif"}]')->1->>'issue' <> 'SKU berulang di file' then
+    raise exception 'Duplikat impor master tidak dikenali';
+  end if;
+  begin
+    perform public.import_master_products('[{"sku":"NEW","name":"Baru","category":"Diproses gudang"},{"sku":"MR-A","name":"Lain","category":"Barang seller"}]', true);
+    raise exception 'Impor menimpa SKU lama';
+  exception when check_violation then null;
+  end;
+  if exists (select 1 from public.master_products where sku = 'NEW') then
+    raise exception 'Impor master tersimpan sebagian';
+  end if;
+  perform public.import_master_products('[{"sku":"NEW","name":"Baru","category":"Diproses gudang"},{"sku":"NEW-S","name":"Seller","category":"Barang seller"}]', true);
+  if not exists (select 1 from public.master_products where sku = 'NEW' and process_in_warehouse)
+    or not exists (select 1 from public.master_products where sku = 'NEW-S' and supplied_by_seller) then
+    raise exception 'Kategori impor salah';
+  end if;
   perform public.set_product_components('MR-P','[{"sku":"MR-A","quantity":1}]');
   begin
     perform public.save_master_product('MR-A','mr-b','A',null,true,false,null);
@@ -112,6 +129,11 @@ begin
     perform public.delete_master_products(array['MR-P']);
     raise exception 'Admin gudang dapat menghapus master';
   exception when no_data_found then null;
+  end;
+  begin
+    perform public.import_master_products('[{"sku":"TEST","name":"Tes","category":"Nonaktif"}]', true);
+    raise exception 'Admin gudang dapat mengimpor master';
+  exception when insufficient_privilege then null;
   end;
 end;
 $$;
