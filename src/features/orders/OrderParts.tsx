@@ -42,7 +42,7 @@ export function OrderItemInfo({
   item: OrderItem;
   compact?: boolean;
 }) {
-  const sku = item.sku ? 'SKU ' + item.sku.toUpperCase() : 'SKU belum tersedia';
+  const sku = item.sku?.toUpperCase();
   const replaced = item.corrected && !matchesOriginal(item);
   return (
     <div className="flex items-start gap-3 text-sm">
@@ -52,7 +52,9 @@ export function OrderItemInfo({
           {Boolean(item.components?.length) && <BundleBadge />}
           <p className="line-clamp-2 min-w-36 flex-1 font-medium wrap-anywhere">
             {compact ? (
-              <strong className="text-base font-bold">{sku}</strong>
+              <strong className="text-base font-bold">
+                {sku || 'SKU belum tersedia'}
+              </strong>
             ) : (
               item.product
             )}
@@ -66,7 +68,9 @@ export function OrderItemInfo({
         </p>
         {!compact && (
           <p className="text-xs text-muted-foreground wrap-anywhere">
-            <strong className="text-sm font-bold text-foreground">{sku}</strong>
+            <strong className="text-sm font-bold text-foreground">
+              {sku ? 'SKU ' + sku : 'SKU belum tersedia'}
+            </strong>
           </p>
         )}
         {replaced && (

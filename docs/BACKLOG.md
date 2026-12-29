@@ -96,7 +96,7 @@ Pengembangan setelah role awal stabil. Super Admin dapat membuat role baru dan m
 
 ### WMS-003 — BOM produk dan rincian di daftar pesanan
 
-- [x] Daftar Pesanan menampilkan foto, SKU kapital tebal, varian, kuantitas, dan SKU komponen kapital tebal. Nama produk dan komponen tersedia di detail pesanan. Badge Paket dipakai di daftar, detail, dan katalog.
+- [x] Daftar Pesanan menampilkan foto, kode SKU kapital tebal tanpa awalan "SKU", varian, kuantitas, dan SKU komponen kapital tebal. Nama produk dan komponen tersedia di detail pesanan. Badge Paket dipakai di daftar, detail, dan katalog.
 
 - [x] Badge **BOM Paket** pada baris berkomponen di Daftar Pesanan dan detail. Uji browser dengan data simulasi lulus pada 768 x 1024 (terang) dan 1024 x 768 (gelap).
 
