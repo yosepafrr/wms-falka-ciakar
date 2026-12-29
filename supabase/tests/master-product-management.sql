@@ -60,6 +60,22 @@ begin
     where store_id = shop and external_product_id in ('2','3')), false) <> '{"created":0,"skipped":5}'::jsonb then
     raise exception 'Konversi ulang menghasilkan duplikat';
   end if;
+  update public.master_products set process_in_warehouse = false, supplied_by_seller = true
+    where lower(sku) in ('bulk-a', 'bulk-b');
+  if (select count(*) from public.master_products where lower(sku) like 'bulk-%' and supplied_by_seller) <> 2 then
+    raise exception 'Kategori seller gagal';
+  end if;
+  update public.master_products set process_in_warehouse = true, supplied_by_seller = false
+    where lower(sku) in ('bulk-a', 'bulk-b');
+  begin
+    update public.master_products set process_in_warehouse = false, supplied_by_seller = true
+      where lower(sku) in ('bulk-a', 'mr-a');
+    raise exception 'SKU dengan stok dialihkan';
+  exception when check_violation then null;
+  end;
+  if (select count(*) from public.master_products where lower(sku) like 'bulk-%' and process_in_warehouse) <> 2 then
+    raise exception 'Perubahan kategori sebagian';
+  end if;
   perform public.set_product_components('MR-P','[{"sku":"MR-A","quantity":1}]');
   begin
     perform public.save_master_product('MR-A','mr-b','A',null,true,false,null);
