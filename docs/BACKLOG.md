@@ -368,6 +368,8 @@ Dasbor menunjukkan pekerjaan gudang hari ini dan setiap angkanya membuka daftar 
 
 ### WMS-025 — Atur pengiriman dari WMS
 
+- [x] 29 Desember 2026. Tahap, perhatian, risiko batal otomatis (WMS-045), dan grafik harian mengikuti filter SKU gudang Daftar Pesanan. Tes lokal lulus untuk pesanan campuran, SKU nonaktif, dan SKU tanpa master.
+
 Status: **Dalam pengerjaan**
 
 Admin mengatur pengiriman satu atau beberapa pesanan Shopee dan TikTok Shop tanpa membuka Seller Center (permintaan Rifal, 22 Desember 2026). Lihat [ADR-020](DECISIONS.md#adr-020--atur-pengiriman-dari-wms).

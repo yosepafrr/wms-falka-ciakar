@@ -38,9 +38,11 @@ insert into public.marketplace_stores (id, platform, external_shop_id, display_n
   ('ac000000-0000-4000-8000-0000000000a1', 'shopee', 'cancel-shopee', 'Batal Shopee'),
   ('ac000000-0000-4000-8000-0000000000a2', 'tiktok', 'cancel-tiktok', 'Batal TikTok');
 
+insert into public.master_products (sku, display_name, process_in_warehouse) values ('CX-A', 'Kemeja', true);
+
 -- d = akhir hari ini WIB.
 insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items, ship_by, cancel_by)
-select v.store_id::uuid, v.external_order_id, now(), v.status, now(), '[]', d.day_end + v.ship, d.day_end + v.cancel
+select v.store_id::uuid, v.external_order_id, now(), v.status, now(), '[{"sku":"CX-A","product":"A","quantity":1}]', d.day_end + v.ship, d.day_end + v.cancel
 from (select ((now() at time zone 'Asia/Jakarta')::date + 1)::timestamp at time zone 'Asia/Jakarta' - interval '1 second' as day_end) d,
 (values
   ('ac000000-0000-4000-8000-0000000000a1', 'cx-s-new-today', 'READY_TO_SHIP', interval '-1 day', null::interval),
@@ -69,11 +71,11 @@ begin
     ('tomorrow', array['cx-s-arranged-tomorrow', 'cx-s-new-tomorrow', 'cx-t-tomorrow'])
   ) as e(kind, orders) loop
     if (select array_agg(external_order_id order by external_order_id)
-        from public.get_order_list('to_ship', p_attention => 'cancel_' || v_kind)
+        from public.get_order_list('to_ship', p_warehouse_only => true, p_attention => 'cancel_' || v_kind)
         where external_order_id like 'cx-%') is distinct from v_expected then
       raise exception 'Auto cancel list % is wrong', v_kind;
     end if;
-    if (select coalesce(sum(total), 0) from public.get_order_group_counts(p_attention => 'cancel_' || v_kind))
+    if (select coalesce(sum(total), 0) from public.get_order_group_counts(p_warehouse_only => true, p_attention => 'cancel_' || v_kind))
         <> (v_summary->>v_kind)::integer then
       raise exception 'Auto cancel count % differs from the dashboard', v_kind;
     end if;
@@ -92,7 +94,7 @@ $$;
 set local request.jwt.claim.sub = 'ac000000-0000-4000-8000-000000000002';
 do $$
 begin
-  if public.get_dashboard_summary() is not null or exists (select 1 from public.get_order_list(p_attention => 'cancel_today')) then
+  if public.get_dashboard_summary() is not null or exists (select 1 from public.get_order_list(p_warehouse_only => true, p_attention => 'cancel_today')) then
     raise exception 'Seller can read the auto cancel alert';
   end if;
 end;

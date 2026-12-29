@@ -374,6 +374,7 @@ async function refreshMasterData(
       'unmatched-skus',
       'marketplace-orders',
       'marketplace-order-counts',
+      'dashboard-summary',
       'order-detail',
       'packing-queue',
       'production-board',
