@@ -204,4 +204,19 @@ begin
 end;
 $$;
 
+reset role;
+insert into public.master_products (sku, display_name, process_in_warehouse, supplied_by_seller)
+values ('BATIK-L', 'Batik', false, true), ('MRK JAS', 'Jas', false, false);
+set local role authenticated;
+set local request.jwt.claim.sub = 'ba000000-0000-4000-8000-000000000003';
+do $$
+begin
+  if not exists (select 1 from public.get_seller_catalog('own') c, jsonb_array_elements(c.variants) v
+    where v->>'sku' = 'batik-l' and v->>'state' = 'own' and (v->>'masterSeller')::boolean)
+    or pg_temp.states('all') not like '%MRK JAS:inactive%'
+    or pg_temp.states('all') not like '%mrk-jas:warehouse%' then
+    raise exception 'Kategori master seller, nonaktif, atau gudang salah';
+  end if;
+end;
+$$;
 rollback;

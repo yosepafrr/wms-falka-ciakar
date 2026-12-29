@@ -686,3 +686,4 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] WMS-004 dan WMS-024. Notifikasi masuk dan ringkasan produksi mengikuti SKU gudang. Tes lokal mencakup pesanan campuran, riwayat lama, push, dan saldo SKU nonaktif.
 - [x] WMS-046. Hapus hingga 50 SKU master dengan konfirmasi. Tes SQL dan browser dengan data simulasi lulus pada 768 x 1024 dan 1024 x 768.
 - [x] WMS-014. Filter status dan jumlah produk per toko Shopee dan TikTok Shop. Tes SQL dan browser dengan data simulasi pada 768 x 1024 dan 1024 x 768 lulus.
+- [x] WMS-030. Portal seller membedakan Barang seller, Produk gudang, dan Nonaktif. Tes SQL dan browser dengan data simulasi lulus pada 768 x 1024 dan 1024 x 768.

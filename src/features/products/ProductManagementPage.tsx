@@ -385,6 +385,7 @@ async function refreshMasterData(
       'sewing-queue',
       'stock-levels',
       'seller-goods',
+      'seller-catalog',
     ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );
 }
