@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { runAll } from '@/lib/run-all';
 import { fetchLabel, invalidateLabels, markLabelPrinted } from './labels';
+import { LabelActions } from './LabelActions';
 import { openPdf, usePrintTransfer, useAndroidPrint } from './print-transfer';
 import {
   orderNumber,
@@ -171,30 +172,11 @@ function PrintContent({
           </p>
         )}
         {blockedUrl && (
-          <div
-            role="status"
-            className="rounded-md bg-warning px-3 pt-2 text-sm text-warning-foreground"
-          >
-            <p>
-              {useAndroidPrint
-                ? 'Pilih cara membuka label.'
-                : 'Browser memblokir tab baru.'}
-            </p>
-            {app.ready && (
-              <Button type="button" onClick={app.openApp}>
-                Buka Cetak Falka
-              </Button>
-            )}
-            <a
-              href={blockedUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-              onClick={() => setBlockedUrl(undefined)}
-            >
-              Buka PDF
-            </a>
-          </div>
+          <LabelActions
+            url={blockedUrl}
+            app={app}
+            onOpenPdf={() => setBlockedUrl(undefined)}
+          />
         )}
         {mark.isError && (
           <div role="alert" className="space-y-2 text-sm">
@@ -272,7 +254,7 @@ function PrintContent({
         {(prepared.isFetching || ready.length > 0) && (
           <Button
             type="button"
-            disabled={prepared.isFetching || mark.isPending}
+            disabled={prepared.isFetching || mark.isPending || app.sending}
             onClick={open}
           >
             <Printer aria-hidden />

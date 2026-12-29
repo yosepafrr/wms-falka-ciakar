@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { documentUrl } from './labels';
@@ -47,29 +48,54 @@ function launch(intent: string) {
 }
 
 export function usePrintTransfer() {
-  const [ready, setReady] = useState<{ intent: string; expires: number }>();
+  const [pdf, setPdf] = useState<Blob>();
+  const [unused, setUnused] = useState<{ intent: string; expires: number }>();
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!pdf) return;
+    const timer = window.setTimeout(() => {
+      setPdf(undefined);
+      setUnused(undefined);
+    }, 10 * 60_000);
+    return () => window.clearTimeout(timer);
+  }, [pdf]);
+
   function reset() {
-    setReady(undefined);
+    setPdf(undefined);
+    setUnused(undefined);
   }
 
-  async function transfer(pdf: Blob) {
+  async function transfer(document: Blob) {
     const job = startPrint();
     if (!job) return;
-    await sendPrint(job, pdf);
-    setReady({ intent: job.intent, expires: Date.now() + 110_000 });
-    if (navigator.userActivation?.isActive) launch(job.intent);
+    setSending(true);
+    try {
+      await sendPrint(job, document);
+      setPdf(document);
+      // Setelah dicoba, tautan sekali pakai tidak boleh digunakan lagi.
+      if (navigator.userActivation?.isActive) {
+        setUnused(undefined);
+        launch(job.intent);
+      } else {
+        setUnused({ intent: job.intent, expires: Date.now() + 110_000 });
+      }
+    } finally {
+      setSending(false);
+    }
   }
 
   function openApp() {
-    if (!ready) return;
-    if (Date.now() >= ready.expires) {
-      reset();
+    if (!pdf || sending) return;
+    if (unused && Date.now() < unused.expires) {
+      setUnused(undefined);
+      launch(unused.intent);
       return;
     }
-    launch(ready.intent);
+    void transfer(pdf).catch((error: Error) => toast.error(error.message));
   }
 
-  return { transfer, openApp, reset, ready: Boolean(ready) };
+  return { transfer, openApp, reset, ready: Boolean(pdf), sending };
 }
 
 async function sendPrint(

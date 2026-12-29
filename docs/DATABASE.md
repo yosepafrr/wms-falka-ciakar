@@ -124,7 +124,7 @@ Migrasi `20261228160000_print_transfer.sql` menambahkan `wms_private.print_trans
 
 ### Notifikasi dan realtime
 
-Sesuai ADR-018, trigger `notify_order_change` menulis `order_notifications` yang unik per pesanan dan jenis. `notification_reads` menyimpan batas baca per pengguna. `push_subscriptions` menyimpan perangkat dan hanya menerima host layanan push yang dikenal. `claim_push_notifications` memberikan setiap notifikasi satu kali kepada worker. Perangkat seller dikirim terpisah di `sellerSubscriptions` beserta daftar tokonya, dan worker hanya mengirim peristiwa dari toko itu. Seller membaca notifikasi lewat `get_order_notifications`, bukan langsung dari tabel. `orders` dan `order_notifications` masuk publikasi `supabase_realtime`, dan RLS tabel berlaku untuk setiap penerima. Tes: `supabase/tests/order-notifications.sql`.
+Sesuai ADR-018, trigger `notify_order_change` menulis `order_notifications` yang unik per pesanan dan jenis. Notifikasi `cancelled` memerlukan catatan `new_order` untuk pesanan yang sama sebagai bukti pernah masuk Perlu Dikirim. `notification_reads` menyimpan batas baca per pengguna. `push_subscriptions` menyimpan perangkat dan hanya menerima host layanan push yang dikenal. `claim_push_notifications` memberikan setiap notifikasi satu kali kepada worker. Perangkat seller dikirim terpisah di `sellerSubscriptions` beserta daftar tokonya, dan worker hanya mengirim peristiwa dari toko itu. Seller membaca notifikasi lewat `get_order_notifications`, bukan langsung dari tabel. `orders` dan `order_notifications` masuk publikasi `supabase_realtime`, dan RLS tabel berlaku untuk setiap penerima. Tes: `supabase/tests/order-notifications.sql`.
 
 ## Model konseptual
 
