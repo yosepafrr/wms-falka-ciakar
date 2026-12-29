@@ -96,6 +96,8 @@ Pengembangan setelah role awal stabil. Super Admin dapat membuat role baru dan m
 
 ### WMS-003 — BOM produk dan rincian di daftar pesanan
 
+- [x] Daftar Pesanan menampilkan foto, SKU kapital tebal, varian, kuantitas, dan SKU komponen kapital tebal. Nama produk dan komponen tersedia di detail pesanan. Badge Paket dipakai di daftar, detail, dan katalog.
+
 - [x] Badge **BOM Paket** pada baris berkomponen di Daftar Pesanan dan detail. Uji browser dengan data simulasi lulus pada 768 x 1024 (terang) dan 1024 x 768 (gelap).
 
 Buat BOM (_Bill of Materials_) untuk SKU paket di Produk Master. Satu SKU paket merujuk ke komponen fisik dan kuantitas per paket. Tampilkan komponen dan checkbox ketersediaan pada baris produk di pesanan. Gunakan [ADR-008 dan ADR-009](DECISIONS.md) untuk identitas SKU dan ruang lingkup barang gudang.

@@ -336,8 +336,8 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
                       ×{orderNumber.format(line.quantity)}
                     </span>
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    SKU {line.sku}
+                  <p className="text-sm font-semibold text-foreground wrap-anywhere">
+                    SKU {line.sku.toUpperCase()}
                   </p>
                 </div>
                 {line.short === 0 ? (
@@ -426,7 +426,7 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
                 className="space-y-1 p-3 text-sm wrap-anywhere"
               >
                 <p>
-                  {entry.originalSku ?? 'Tanpa SKU'} ×
+                  {entry.originalSku?.toUpperCase() ?? 'Tanpa SKU'} ×
                   {orderNumber.format(entry.originalQuantity)} →{' '}
                   <strong>
                     {entry.sku === null
@@ -436,7 +436,7 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
                             entry.originalSku?.trim().toLowerCase() &&
                           entry.quantity === entry.originalQuantity
                         ? 'isi paket diubah'
-                        : `${entry.sku} ×${orderNumber.format(entry.quantity ?? 0)}`}
+                        : `${entry.sku.toUpperCase()} ×${orderNumber.format(entry.quantity ?? 0)}`}
                   </strong>
                 </p>
                 {entry.components && (
@@ -445,7 +445,7 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
                     {entry.components
                       .map(
                         (component) =>
-                          `${readableSku(component.sku)} ×${orderNumber.format(component.quantity)}`,
+                          `${readableSku(component.sku).toUpperCase()} ×${orderNumber.format(component.quantity)}`,
                       )
                       .join(' · ')}
                   </p>

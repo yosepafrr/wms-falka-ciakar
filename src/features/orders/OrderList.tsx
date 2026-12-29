@@ -269,7 +269,7 @@ function OrderItems({ order }: { order: Order }) {
     <ul className="space-y-3">
       {order.items.map((item, index) => (
         <li key={item.lineKey ?? index}>
-          <OrderItemInfo item={item} />
+          <OrderItemInfo item={item} compact />
         </li>
       ))}
     </ul>
