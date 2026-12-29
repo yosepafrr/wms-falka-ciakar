@@ -691,3 +691,5 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] WMS-003. Impor Excel BOM dengan pratinjau, validasi server dan perlindungan BOM lama. Uji lokal 485 paket dan browser 768 x 1024 serta 1024 x 768 lulus.
 
 - [x] WMS-003. Badge BOM Paket di Produk Master dan katalog marketplace per produk dan varian. Uji browser 768 x 1024 dan 1024 x 768 lulus dengan data simulasi.
+
+- [x] WMS-046. Impor Excel Produk Master dengan pratinjau, kategori dan perlindungan SKU duplikat. Uji lokal 78 komponen dan 143 BOM susulan lulus.
