@@ -21,6 +21,7 @@ import { orderDate, platformLabels } from '@/features/orders/order-format';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import { disablePush, enablePush, isPushSupported, syncPush } from './push';
+import { useNotificationSound } from './useNotificationSound';
 import { useOrderRealtime } from './useOrderRealtime';
 
 const kindLabels = {
@@ -113,6 +114,7 @@ export function NotificationBell({ role }: { role: ProfileRole }) {
   const isWarehouse = hasWarehouseAccess(role);
   // Siaran realtime mengikuti RLS gudang. Seller memakai pembaruan berkala.
   useOrderRealtime(isWarehouse);
+  const playSound = useNotificationSound();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -151,6 +153,7 @@ export function NotificationBell({ role }: { role: ProfileRole }) {
     const fresh = notifications.data.filter(
       (row) => row.unread && !previous.has(row.id),
     );
+    playSound(fresh.map((row) => row.platform));
     if (fresh.length > 3) {
       toast.info(`${fresh.length} notifikasi pesanan baru.`, {
         id: 'order-notifications',
@@ -170,7 +173,7 @@ export function NotificationBell({ role }: { role: ProfileRole }) {
           },
         },
       );
-  }, [notifications.data, navigate, isWarehouse]);
+  }, [notifications.data, navigate, isWarehouse, playSound]);
 
   return (
     <Sheet
