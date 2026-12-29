@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, CalendarClock, ImageIcon } from 'lucide-react';
+import { Ban, CalendarClock, ImageIcon, PackageOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   groupLabels,
@@ -40,7 +40,17 @@ export function OrderItemInfo({ item }: { item: OrderItem }) {
     <div className="flex items-start gap-3 text-sm">
       <OrderItemThumbnail key={item.imageUrl} imageUrl={item.imageUrl} />
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 font-medium wrap-anywhere">{item.product}</p>
+        <div className="flex flex-wrap items-start gap-2">
+          {Boolean(item.components?.length) && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-bold text-primary-foreground">
+              <PackageOpen aria-hidden className="size-4" />
+              BOM Paket
+            </span>
+          )}
+          <p className="line-clamp-2 min-w-36 flex-1 font-medium wrap-anywhere">
+            {item.product}
+          </p>
+        </div>
         <p className="mt-0.5 text-muted-foreground wrap-anywhere">
           {item.variant ?? 'Tanpa varian'}{' '}
           <strong className="font-semibold text-foreground tabular-nums">
@@ -59,7 +69,7 @@ export function OrderItemInfo({ item }: { item: OrderItem }) {
             {orderNumber.format(item.originalQuantity ?? 0)}
           </p>
         )}
-        {item.components && (
+        {item.components && item.components.length > 0 && (
           <p className="mt-1 text-xs wrap-anywhere">
             {item.contents && (
               <>
