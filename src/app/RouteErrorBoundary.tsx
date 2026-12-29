@@ -4,11 +4,34 @@ import { Link, useRouteError } from 'react-router';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { StatusPage } from './StatusPage';
 
+// Hanya coba sekali per rute dalam satu menit, agar gangguan jaringan tidak memicu loop.
+function retryFailedModule(error: unknown) {
+  if (!navigator.onLine || !(error instanceof TypeError)) return;
+  if (
+    !/failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed/i.test(
+      error.message,
+    )
+  )
+    return;
+
+  const key = 'wms:module-retry:' + window.location.pathname;
+  try {
+    const now = Date.now();
+    if (now - Number(sessionStorage.getItem(key)) < 60_000) return;
+    sessionStorage.setItem(key, String(now));
+  } catch {
+    // Bila penyimpanan diblokir, gunakan tombol Muat ulang.
+    return;
+  }
+  window.location.reload();
+}
+
 export function RouteErrorBoundary() {
   const error = useRouteError();
 
   useEffect(() => {
     console.error('Route failed to load or render.', error);
+    retryFailedModule(error);
   }, [error]);
 
   return (
