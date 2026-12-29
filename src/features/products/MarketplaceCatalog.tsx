@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import type { Database } from '@/lib/supabase/database.types';
+import { cn } from '@/lib/utils';
 import {
   catalogDate,
   catalogNumber,
@@ -22,8 +22,38 @@ import {
 } from './catalog';
 import { ProductPhoto } from './ProductPhoto';
 
-type CatalogRow =
-  Database['public']['Functions']['list_marketplace_catalog']['Returns'][number];
+const catalogPage = z.object({
+  counts: z.record(z.string(), z.number()),
+  rows: z.array(
+    z.object({
+      id: z.string(),
+      display_name: z.string(),
+      source_status: z.string().nullable(),
+      image_url: z.string().nullable(),
+      variant_count: z.number(),
+      master_count: z.number(),
+      synced_at: z.string(),
+    }),
+  ),
+});
+type CatalogRow = z.infer<typeof catalogPage>['rows'][number];
+
+const statusTabs = {
+  shopee: [
+    ['live', 'Live'],
+    ['action', 'Perlu Tindakan'],
+    ['review', 'Sedang Ditinjau Shopee'],
+    ['inactive', 'Belum Ditampilkan'],
+  ],
+  tiktok: [
+    ['live', 'Aktif'],
+    ['review', 'Sedang ditinjau'],
+    ['action', 'Perlu tindak lanjut'],
+    ['inactive', 'Nonaktif'],
+    ['draft', 'Draf'],
+    ['deleted', 'Dihapus'],
+  ],
+};
 type AddToMaster = (
   productId: string,
   name: string,
@@ -246,14 +276,17 @@ function CatalogRowItem({
 }
 
 function StoreCatalog({
+  platform,
   storeId,
   search,
   onAdd,
 }: {
+  platform: keyof typeof statusTabs;
   storeId: string;
   search: string;
   onAdd: AddToMaster;
 }) {
+  const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const client = useQueryClient();
@@ -285,21 +318,60 @@ function StoreCatalog({
   });
   const { status, sync } = useCatalogSync(storeId, () => setSelected([]));
   const products = useQuery({
-    queryKey: ['catalog', storeId, search, page],
+    queryKey: ['catalog', storeId, search, filter, page],
     async queryFn({ signal }) {
       const { data, error } = await getSupabaseClient()
-        .rpc('list_marketplace_catalog', {
+        .rpc('get_catalog_page', {
+          p_status: filter,
           p_store_id: storeId,
           p_search: search,
           p_offset: page * pageSize,
         })
         .abortSignal(signal);
       if (error) throw error;
-      return data;
+      return catalogPage.parse(data);
     },
   });
+  const counts = products.data?.counts;
+  const total = counts
+    ? Object.values(counts).reduce((sum, value) => sum + value, 0)
+    : undefined;
+  const tabs = [['all', 'Semua'], ...statusTabs[platform]];
+  if (counts?.unknown || filter === 'unknown')
+    tabs.push(['unknown', 'Belum diketahui']);
   return (
     <div className="space-y-4">
+      <nav
+        aria-label="Status produk"
+        className="flex flex-wrap gap-x-3 border-b"
+      >
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
+            className={cn(
+              'min-h-11 cursor-pointer border-b-2 px-2 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring',
+              filter === key
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
+            )}
+            onClick={() => {
+              setFilter(key);
+              setPage(0);
+              setSelected([]);
+            }}
+          >
+            {label}
+            {counts &&
+              ' (' +
+                catalogNumber.format(
+                  key === 'all' ? (total ?? 0) : (counts[key] ?? 0),
+                ) +
+                ')'}
+          </button>
+        ))}
+      </nav>
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
@@ -409,16 +481,16 @@ function StoreCatalog({
           Katalog gagal dimuat. Coba lagi
         </Button>
       )}
-      {products.isSuccess && !products.data.length && (
+      {products.isSuccess && !products.data.rows.length && (
         <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-          {search
+          {search || filter !== 'all'
             ? 'Tidak ada produk yang cocok.'
             : 'Katalog toko masih kosong.'}
         </p>
       )}
-      {products.data && products.data.length > 0 && (
+      {products.data && products.data.rows.length > 0 && (
         <ul className="divide-y rounded-2xl border bg-card">
-          {products.data.slice(0, pageSize).map((product) => (
+          {products.data.rows.slice(0, pageSize).map((product) => (
             <CatalogRowItem
               key={product.id}
               storeId={storeId}
@@ -443,10 +515,10 @@ function StoreCatalog({
         <ListPagination
           page={page}
           pageSize={pageSize}
-          total={products.data[0]?.total_count ?? 0}
+          total={filter === 'all' ? total : (counts?.[filter] ?? 0)}
           unit="produk"
           onPage={setPage}
-          hasNext={products.data.length > pageSize}
+          hasNext={products.data.rows.length > pageSize}
         />
       )}
     </div>
@@ -553,6 +625,7 @@ export function MarketplaceCatalog({ onAdd }: { onAdd: AddToMaster }) {
                 </h2>
                 <StoreCatalog
                   key={search}
+                  platform={item.platform === 'shopee' ? 'shopee' : 'tiktok'}
                   storeId={item.id}
                   search={search}
                   onAdd={onAdd}
@@ -590,6 +663,7 @@ export function MarketplaceCatalog({ onAdd }: { onAdd: AddToMaster }) {
       ) : (
         <StoreCatalog
           key={`${store.id}:${search}`}
+          platform={store.platform === 'shopee' ? 'shopee' : 'tiktok'}
           storeId={store.id}
           search={search}
           onAdd={onAdd}
