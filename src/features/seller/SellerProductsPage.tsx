@@ -49,7 +49,12 @@ function badge(variant: CatalogVariant): [string, string] {
         'bg-success text-success-foreground',
       ];
     case 'own':
-      return ['Produk Anda', 'bg-accent text-accent-foreground'];
+      return [
+        variant.masterSeller ? 'Barang seller' : 'Produk Anda',
+        'bg-accent text-accent-foreground',
+      ];
+    case 'inactive':
+      return ['Nonaktif', 'bg-muted text-muted-foreground'];
     case 'proposed':
       return ['Menunggu persetujuan', 'bg-warning text-warning-foreground'];
     case 'rejected':
@@ -177,7 +182,7 @@ function VariantRow({
               Batalkan usulan
             </Button>
           )}
-          {variant.state === 'own' && (
+          {variant.state === 'own' && !variant.masterSeller && (
             <Button
               type="button"
               variant="ghost"

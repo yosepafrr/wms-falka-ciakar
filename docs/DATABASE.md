@@ -179,3 +179,5 @@ Notifikasi masuk dan batal memakai warehouse_order_items untuk pemicu, riwayat, 
 Fungsi delete_master_products memakai RLS dan satu transaksi untuk 1 sampai 50 SKU. Jika ada relasi terlindungi atau jumlah SKU terhapus berbeda dari pilihan, seluruh transaksi dibatalkan.
 
 Fungsi get_catalog_page menghitung status per toko setelah pencarian dan sebelum paginasi. Shopee memakai NORMAL, BANNED, REVIEWING, UNLIST. TikTok Shop memakai ACTIVATE, PENDING, FAILED, FREEZE, PLATFORM_DEACTIVATED, SELLER_DEACTIVATED, DRAFT, DELETED. Status kosong atau asing masuk Belum diketahui.
+
+get_seller_catalog memprioritaskan kategori master yang sesuai dengan toko. Barang seller memakai state own dan masterSeller bernilai true. Hapus tanda hanya tersedia untuk penanda seller sendiri. SKU master nonaktif memakai state inactive.
