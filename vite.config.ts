@@ -47,7 +47,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         importScripts: ['push-sw.js'],
         globPatterns: [
-          'assets/**/*.{js,css,woff2}',
+          'assets/**/*.{css,woff2}',
           'sound/*_sound.mp3',
           'favicon.svg',
           'offline.html',

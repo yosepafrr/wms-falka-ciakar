@@ -5,7 +5,29 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { StatusPage } from './StatusPage';
 
 // Hanya coba sekali per rute dalam satu menit, agar gangguan jaringan tidak memicu loop.
-function retryFailedModule(error: unknown) {
+async function clearInvalidModules() {
+  if (!('caches' in window)) return;
+  for (const name of await caches.keys()) {
+    if (!name.startsWith('workbox-precache-')) continue;
+    const cache = await caches.open(name);
+    await Promise.all(
+      (await cache.keys()).map(async (request) => {
+        const url = new URL(request.url);
+        if (
+          url.origin !== window.location.origin ||
+          !url.pathname.startsWith('/assets/') ||
+          !url.pathname.endsWith('.js')
+        )
+          return;
+        const response = await cache.match(request);
+        if (response?.headers.get('content-type')?.includes('text/html'))
+          await cache.delete(request);
+      }),
+    );
+  }
+}
+
+async function retryFailedModule(error: unknown) {
   if (!navigator.onLine || !(error instanceof TypeError)) return;
   if (
     !/failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed/i.test(
@@ -23,6 +45,8 @@ function retryFailedModule(error: unknown) {
     // Bila penyimpanan diblokir, gunakan tombol Muat ulang.
     return;
   }
+  // Versi lama bisa menyimpan halaman HTML dengan nama modul JavaScript.
+  await clearInvalidModules().catch(() => {});
   window.location.reload();
 }
 
@@ -31,7 +55,7 @@ export function RouteErrorBoundary() {
 
   useEffect(() => {
     console.error('Route failed to load or render.', error);
-    retryFailedModule(error);
+    void retryFailedModule(error);
   }, [error]);
 
   return (
