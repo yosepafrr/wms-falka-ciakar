@@ -1,5 +1,5 @@
 import { BundleBadge } from '@/components/shared/BundleBadge';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Ban, CalendarClock, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -35,7 +35,14 @@ function OrderItemThumbnail({ imageUrl }: { imageUrl?: string | null }) {
   );
 }
 
-export function OrderItemInfo({ item }: { item: OrderItem }) {
+export function OrderItemInfo({
+  item,
+  compact = false,
+}: {
+  item: OrderItem;
+  compact?: boolean;
+}) {
+  const sku = item.sku ? 'SKU ' + item.sku.toUpperCase() : 'SKU belum tersedia';
   const replaced = item.corrected && !matchesOriginal(item);
   return (
     <div className="flex items-start gap-3 text-sm">
@@ -44,7 +51,11 @@ export function OrderItemInfo({ item }: { item: OrderItem }) {
         <div className="flex flex-wrap items-start gap-2">
           {Boolean(item.components?.length) && <BundleBadge />}
           <p className="line-clamp-2 min-w-36 flex-1 font-medium wrap-anywhere">
-            {item.product}
+            {compact ? (
+              <strong className="text-base font-bold">{sku}</strong>
+            ) : (
+              item.product
+            )}
           </p>
         </div>
         <p className="mt-0.5 text-muted-foreground wrap-anywhere">
@@ -53,15 +64,17 @@ export function OrderItemInfo({ item }: { item: OrderItem }) {
             ×{orderNumber.format(item.quantity)}
           </strong>
         </p>
-        <p className="text-xs text-muted-foreground wrap-anywhere">
-          {item.sku ? `SKU ${item.sku}` : 'SKU belum tersedia'}
-        </p>
+        {!compact && (
+          <p className="text-xs text-muted-foreground wrap-anywhere">
+            <strong className="text-sm font-bold text-foreground">{sku}</strong>
+          </p>
+        )}
         {replaced && (
           <p className="mt-1 text-xs wrap-anywhere text-warning-foreground">
             <span className="rounded-md bg-warning px-1.5 py-0.5 font-semibold">
               Dikoreksi
             </span>{' '}
-            Asli: {item.originalSku ?? 'tanpa SKU'} ×
+            Asli: {item.originalSku?.toUpperCase() ?? 'tanpa SKU'} ×
             {orderNumber.format(item.originalQuantity ?? 0)}
           </p>
         )}
@@ -75,12 +88,20 @@ export function OrderItemInfo({ item }: { item: OrderItem }) {
               </>
             )}
             <span className="text-muted-foreground">Isi paket:</span>{' '}
-            {item.components
-              .map(
-                (component) =>
-                  `${component.product} ×${orderNumber.format(component.quantity)}`,
-              )
-              .join(' · ')}
+            {item.components.map((component, index) => (
+              <Fragment key={component.sku}>
+                {index > 0 && ' · '}
+                {compact ? (
+                  <strong className="text-sm font-bold">
+                    {component.sku.toUpperCase()}
+                  </strong>
+                ) : (
+                  component.product
+                )}
+                {' ×'}
+                {orderNumber.format(component.quantity)}
+              </Fragment>
+            ))}
           </p>
         )}
       </div>
