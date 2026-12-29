@@ -698,6 +698,10 @@ export type Database = {
         }[];
       };
       claim_catalog_job: { Args: Record<PropertyKey, never>; Returns: Json };
+      claim_marketplace_batch: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       claim_marketplace_event: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -845,6 +849,10 @@ export type Database = {
           status_group: string;
           total: number;
         }[];
+      };
+      finish_marketplace_batch: {
+        Args: { p_claim_id: string; p_results: Json };
+        Returns: number;
       };
       get_order_list: {
         Args: {
@@ -1390,6 +1398,8 @@ export type Database = {
         Returns: {
           finished_at: string;
           found_orders: number;
+          saved_orders: number;
+          failed_orders: number;
           last_error: string;
           requested_at: string;
           status: string;

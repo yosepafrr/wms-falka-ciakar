@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { shopee } from '../_shared/marketplace/shopee.ts';
 import { tiktok } from '../_shared/marketplace/tiktok.ts';
+import { processMarketplaceEvents } from '../_shared/marketplace/worker.ts';
 import { processOrderPullJobs } from '../_shared/marketplace/order-pull-worker.ts';
 import { marketplaceDatabase } from '../_shared/marketplace/database.ts';
 import { sealTokens } from '../_shared/marketplace/security.ts';
@@ -222,6 +223,139 @@ Deno.test(
             ]);
           }
         }
+      },
+    ),
+);
+
+Deno.test(
+  'Order detail batches keep IDs separate and ignore unrequested orders',
+  () =>
+    withConfig(
+      {
+        SHOPEE_ENVIRONMENT: 'test',
+        SHOPEE_PARTNER_ID: '123',
+        SHOPEE_PARTNER_KEY: 'fixture-shopee',
+        TIKTOK_APP_KEY: 'fixture-tiktok',
+        TIKTOK_APP_SECRET: 'fixture-tiktok-secret',
+      },
+      async () => {
+        const shop = {
+          shopId: '44',
+          shopCipher: 'fixture-cipher',
+          accessToken: 'fixture-access',
+        };
+        const ids = ['A1', 'A2', 'A3'];
+        let calls = 0;
+        globalThis.fetch = async (input, init) => {
+          const url = new URL(new Request(input, init).url);
+          calls++;
+          const times = { create_time: 1796652000, update_time: 1796652000 };
+          const returned = ['A2', 'A1', 'OTHER', 'A3'];
+          if (url.pathname.endsWith('get_order_detail')) {
+            assert.equal(url.searchParams.get('order_sn_list'), ids.join(','));
+            return Response.json({
+              response: {
+                order_list: returned.map((order_sn) => ({
+                  ...times,
+                  order_sn,
+                  order_status: order_sn === 'A3' ? null : 'READY_TO_SHIP',
+                  item_list: [],
+                })),
+              },
+            });
+          }
+          assert.equal(url.searchParams.get('ids'), ids.join(','));
+          return Response.json({
+            code: 0,
+            data: {
+              orders: returned.map((id) => ({
+                ...times,
+                id,
+                status: id === 'A3' ? null : 'AWAITING_SHIPMENT',
+                line_items: [],
+              })),
+            },
+          });
+        };
+        for (const provider of [shopee, tiktok]) {
+          const result = await provider.getOrders(shop, ids);
+          assert.deepEqual([...result.keys()], ['A2', 'A1']);
+        }
+        assert.equal(calls, 2);
+      },
+    ),
+);
+
+Deno.test(
+  'Worker submits one result per order and lets missing IDs retry',
+  () =>
+    withConfig(
+      {
+        SUPABASE_URL: 'https://supabase.example.invalid',
+        SUPABASE_SECRET_KEYS: JSON.stringify({
+          default: 'fixture-backend-key',
+        }),
+        MARKETPLACE_TOKEN_KEY: btoa('01234567890123456789012345678901'),
+        TIKTOK_APP_KEY: 'fixture-tiktok',
+        TIKTOK_APP_SECRET: 'fixture-tiktok-secret',
+      },
+      async () => {
+        const claim = {
+          authorizationId: crypto.randomUUID(),
+          claimId: crypto.randomUUID(),
+          platform: 'tiktok',
+          shopId: '44',
+          accountId: '44',
+          shopCipher: 'fixture-cipher',
+          encryptedTokens: await sealTokens(
+            {
+              accessToken: 'fixture-access',
+              refreshToken: 'fixture-refresh',
+              accessExpiresAt: Math.floor(Date.now() / 1000) + 3600,
+            },
+            'tiktok:44',
+          ),
+          orders: ['A1', 'A2'].map((orderId) => ({
+            orderId,
+            sourceUpdatedAt: null,
+          })),
+        };
+        let claimed = false;
+        let saved = 0;
+        globalThis.fetch = async (input, init) => {
+          const request = new Request(input, init);
+          const url = new URL(request.url);
+          if (url.pathname.endsWith('/claim_marketplace_batch')) {
+            if (claimed) return Response.json(null);
+            claimed = true;
+            return Response.json(claim);
+          }
+          if (url.pathname.endsWith('/finish_marketplace_batch')) {
+            const body = await request.json();
+            assert.equal(body.p_claim_id, claim.claimId);
+            assert.deepEqual(Object.keys(body.p_results), ['A1']);
+            assert.equal(body.p_results.A1.status, 'AWAITING_SHIPMENT');
+            saved++;
+            return Response.json(1);
+          }
+          assert.equal(url.searchParams.get('ids'), 'A1,A2');
+          return Response.json({
+            code: 0,
+            data: {
+              orders: [
+                {
+                  id: 'A1',
+                  status: 'AWAITING_SHIPMENT',
+                  create_time: 1796652000,
+                  update_time: 1796652000,
+                  line_items: [],
+                },
+              ],
+            },
+          });
+        };
+        assert.equal(await processMarketplaceEvents(marketplaceDatabase()), 1);
+        assert.equal(saved, 1);
       },
     ),
 );

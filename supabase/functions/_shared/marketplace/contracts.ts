@@ -161,6 +161,10 @@ export type Provider = {
   exchange(code: string, shopId: string | null): Promise<Connection>;
   refresh(tokens: Tokens, shopId: string, accountId: string): Promise<Tokens>;
   getOrder(request: SnapshotRequest): Promise<Order>;
+  getOrders(
+    request: Omit<SnapshotRequest, 'orderId'>,
+    orderIds: string[],
+  ): Promise<Map<string, Order>>;
 };
 
 export type CatalogRequest = Omit<SnapshotRequest, 'orderId'>;

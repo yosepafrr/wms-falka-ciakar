@@ -260,6 +260,9 @@ Owner dan Super Admin dapat menarik pesanan toko dari API marketplace untuk rent
 - [x] Mengikuti ADR-014 (disetujui Yoseo, 25 Desember 2026): pesanan **Belum Dibayar** tampil di Daftar Pesanan dalam kelompok sendiri, dan notifikasi **Pesanan masuk** baru muncul saat mencapai status **Perlu Dikirim**.
 - [x] Setelah pesanan masuk daftar, tampilkan status terbarunya. Penanganan tampilan pesanan batal mengikuti WMS-005.
 - [x] Verifikasi transisi **Belum Dibayar → Perlu Dikirim** untuk Shopee dan TikTok Shop. Konfirmasi penanganan jika status pertama yang diterima WMS sudah melewati **Perlu Dikirim**.
+- [x] WMS-015. Prioritaskan webhook, gabungkan event yang siap untuk ID pesanan yang sama, dan ambil detail hingga 10 pesanan per toko. Uji lokal 44 skrip SQL, 18 tes Deno, lint, build, serta progres di tablet 768 x 1024 dan 1024 x 768 lulus.
+- [x] Simulasi 564 pesanan sintetis dari empat toko. Pada interval Cron satu menit dan respons detail 300 ms, jumlah putaran turun dari 113 ke 12. Dengan respons 5 detik, turun dari 141 ke 15.
+- [ ] Verifikasi migrasi `20261229090000_order_pull_batches.sql`, worker dan kedua webhook di Development. Ukur waktu API sandbox dan periksa hasil cetak resi, status, serta antrean ketika ada kegagalan parsial.
 
 ### WMS-017 — Normalisasi status pengiriman
 

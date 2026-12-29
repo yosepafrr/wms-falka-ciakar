@@ -61,6 +61,9 @@ Gunakan fitur ini saat webhook tidak terkirim, misalnya pada sandbox Shopee, ata
 
 - Owner atau Super Admin membuka **Toko Marketplace**, memilih rentang 1, 3, 7, atau 15 hari terakhir pada toko, lalu menekan **Tarik pesanan**. Batas 15 hari mengikuti batas rentang `v2.order.get_order_list` Shopee.
 - `marketplace-worker` mengambil daftar pesanan per halaman berdasarkan waktu pembaruan pesanan: `v2.order.get_order_list` untuk Shopee dan **Search Orders** (`/order/202309/orders/search`) untuk TikTok Shop. Setiap pesanan masuk ke `wms_private.marketplace_events` dengan kunci `pull:<waktu permintaan>:<ID pesanan>`, lalu diproses seperti event webhook.
+- Worker mengutamakan webhook dan mengambil hingga 10 ID unik per toko dalam satu permintaan detail. Event yang siap untuk pesanan yang sama digabung saat klaim. Event yang tiba sesudah klaim tetap diproses. Detail yang hilang atau belum mutakhir masuk antrean ulang. Shopee masih mengambil nomor resi per paket bila diperlukan.
+- Daftar Pesanan dan Toko Marketplace menampilkan jumlah detail tersimpan dan gagal. Tombol penarikan tetap nonaktif sampai detail selesai diproses.
+- Saat rilis, terapkan migrasi `20261229090000_order_pull_batches.sql` sebelum memperbarui `marketplace-worker`, `shopee-webhook`, dan `tiktok-webhook`. Ketiganya memakai worker bersama. Terbitkan frontend setelahnya.
 - Satu toko hanya punya satu permintaan aktif di `wms_private.order_pull_jobs`. Tarik ulang memproses pesanan dalam rentang itu lagi tanpa membuat pesanan ganda, dan versi yang lebih lama tidak menimpa versi yang lebih baru.
 - Tarik pesanan, pemrosesan event, dan sinkronisasi katalog memakai slot pemrosesan yang sama agar token toko tidak di-refresh bersamaan. Kegagalan dicoba ulang dengan penundaan bertahap hingga enam percobaan, dan alasannya tampil di halaman toko.
 - Untuk TikTok Shop, Search Orders memakai izin `seller.order.info` yang sudah diminta saat otorisasi.
