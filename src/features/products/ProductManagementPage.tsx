@@ -382,6 +382,7 @@ async function refreshMasterData(
       'production-board',
       'sewing-queue',
       'stock-levels',
+      'seller-goods',
     ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );
 }
@@ -397,6 +398,43 @@ export function ProductManagementPage() {
   });
   const [draft, setDraft] = useState<Draft>();
   const queryClient = useQueryClient();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [category, setCategory] = useState<'warehouse' | 'seller'>();
+  const batch = useMutation({
+    async mutationFn(destination: 'warehouse' | 'seller') {
+      const { data, error } = await getSupabaseClient()
+        .from('master_products')
+        .update({
+          process_in_warehouse: destination === 'warehouse',
+          supplied_by_seller: destination === 'seller',
+        })
+        .in('sku', selected)
+        .select('sku');
+      if (error?.message.includes('cannot be a bundle'))
+        throw new Error(
+          'SKU paket tidak bisa menjadi Barang seller. Keluarkan paket dari pilihan.',
+        );
+      if (error?.message.includes('warehouse stock'))
+        throw new Error(
+          'Ada SKU dengan stok atau produksi gudang. Keluarkan SKU tersebut dari pilihan.',
+        );
+      if (error)
+        throw new Error('Kategori gagal diubah. Periksa akses dan coba lagi.');
+      return data.length;
+    },
+    async onSuccess(updated) {
+      if (updated !== selected.length)
+        toast.warning(
+          updated +
+            ' SKU diperbarui. Periksa kembali produk yang sudah berubah atau dihapus.',
+        );
+      else toast.success('Kategori ' + updated + ' SKU diperbarui.');
+      setCategory(undefined);
+      setSelected([]);
+      await refreshMasterData(queryClient);
+    },
+    onError: (error) => toast.error(error.message),
+  });
   const [target, setTarget] = useState<MasterProduct>();
   const remove = useMutation({
     async mutationFn(sku: string) {
@@ -414,6 +452,7 @@ export function ProductManagementPage() {
         throw new Error('Produk gagal dihapus. Periksa akses dan coba lagi.');
     },
     async onSuccess() {
+      setSelected((previous) => previous.filter((sku) => sku !== target?.sku));
       setTarget(undefined);
       if (count === 1 && page > 0) setPage(page - 1);
       await refreshMasterData(queryClient);
@@ -445,6 +484,7 @@ export function ProductManagementPage() {
   const count = current.data?.length ?? 0;
 
   function edit(product: MasterProduct) {
+    setSelected([]);
     setDraft({
       key: `edit:${product.sku}`,
       existingSku: product.sku,
@@ -467,6 +507,7 @@ export function ProductManagementPage() {
             variant={tab === value ? 'default' : 'outline'}
             aria-pressed={tab === value}
             onClick={() => {
+              setSelected([]);
               setTab(value);
               setPage(0);
               setDraft(undefined);
@@ -514,6 +555,7 @@ export function ProductManagementPage() {
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
+              setSelected([]);
               setSearch({ field, text: input.trim() });
               setPage(0);
             }}
@@ -554,6 +596,68 @@ export function ProductManagementPage() {
               Tambah produk
             </Button>
           </form>
+          {selected.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+              <span className="mr-auto text-sm font-medium">
+                {selected.length} dari 50 SKU terpilih
+              </span>
+              <Button variant="outline" onClick={() => setSelected([])}>
+                Batal pilih semua
+              </Button>
+              <Button onClick={() => setCategory('warehouse')}>
+                Diproses gudang
+              </Button>
+              <Button onClick={() => setCategory('seller')}>
+                Barang seller
+              </Button>
+            </div>
+          )}
+          <Sheet
+            open={Boolean(category)}
+            onOpenChange={(open) => {
+              if (!open && !batch.isPending) setCategory(undefined);
+            }}
+          >
+            <SheetContent
+              side="bottom"
+              className="mx-auto max-h-[85dvh] max-w-lg rounded-t-xl p-6"
+              aria-describedby="batch-info"
+            >
+              <SheetTitle>Ubah kategori {selected.length} SKU?</SheetTitle>
+              <p id="batch-info">
+                {category === 'warehouse'
+                  ? 'Diproses gudang. Pesanan dengan SKU ini akan tampil di Daftar Pesanan dan Dasbor.'
+                  : 'Barang seller. SKU ini akan keluar dari Daftar Pesanan dan Dasbor. Paket dan SKU dengan stok atau produksi gudang tidak bisa dialihkan.'}
+              </p>
+              <ul className="min-h-0 overflow-y-auto text-sm wrap-anywhere">
+                {selected.map((sku) => (
+                  <li key={sku} className="py-1">
+                    {sku}
+                  </li>
+                ))}
+              </ul>
+              {batch.isError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {batch.error.message}
+                </p>
+              )}
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button
+                  variant="outline"
+                  disabled={batch.isPending}
+                  onClick={() => setCategory(undefined)}
+                >
+                  Batal
+                </Button>
+                <Button
+                  disabled={batch.isPending || !category}
+                  onClick={() => category && batch.mutate(category)}
+                >
+                  {batch.isPending ? 'Menyimpan...' : 'Terapkan kategori'}
+                </Button>
+              </div>
+            </SheetContent>
+          </Sheet>
           {current.isPending && (
             <p role="status" className="text-sm text-muted-foreground">
               Memuat produk…
@@ -590,6 +694,25 @@ export function ProductManagementPage() {
                   key={item.sku}
                   className="flex flex-wrap items-center gap-3 p-4"
                 >
+                  <label className="grid size-11 cursor-pointer place-items-center">
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-primary"
+                      aria-label={'Pilih SKU ' + item.sku}
+                      checked={selected.includes(item.sku)}
+                      disabled={
+                        selected.length >= 50 && !selected.includes(item.sku)
+                      }
+                      onChange={(event) => {
+                        setSelected(
+                          event.target.checked
+                            ? [...selected, item.sku]
+                            : selected.filter((sku) => sku !== item.sku),
+                        );
+                        batch.reset();
+                      }}
+                    />
+                  </label>
                   <ProductPhoto key={item.image_url} url={item.image_url} />
                   <div className="min-w-36 flex-1 space-y-1 wrap-anywhere">
                     <p className="font-semibold">{item.display_name}</p>

@@ -677,3 +677,4 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] Lint, build, 45 skrip SQL lokal dengan PGlite dan pengujian browser dengan data simulasi pada 768 × 1024 dan 1024 × 768 lulus. Tes regresi ada di `supabase/tests/master-product-management.sql`.
 - [x] Pencocokan SKU master mengabaikan kapitalisasi di pesanan, Dasbor, katalog, paket, dan stok. Tes lokal memverifikasi SKU duplikat ditolak dan SKU asli marketplace tetap tersimpan.
 - [x] WMS-046. Konversi maksimal 50 produk katalog per toko melalui pilihan checkbox. Tes SQL memeriksa SKU kosong, duplikat lintas produk, master lama, dan konversi ulang.
+- [x] WMS-046. Ubah kategori hingga 50 SKU master sekaligus ke Diproses gudang atau Barang seller. Tes SQL memeriksa kedua arah dan pembatalan batch jika ada stok.
