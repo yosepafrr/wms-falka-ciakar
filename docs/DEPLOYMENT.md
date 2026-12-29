@@ -60,7 +60,7 @@ Setelah deployment pertama berhasil, tambahkan `wms.finesheet.id` di **Custom do
 
 ## Batas cache service worker
 
-Precache mencakup JavaScript dan CSS build, ikon tab, manifest, dan halaman offline statis. Navigasi mengambil halaman dari jaringan. Workbox menampilkan halaman offline saat permintaan navigasi gagal karena jaringan. Permintaan API, respons autentikasi, profil, dan data pesanan berjalan melalui jaringan dan berada di luar Cache Storage service worker.
+Precache mencakup CSS build, ikon tab, manifest, suara notifikasi, dan halaman offline statis. Modul JavaScript memakai cache HTTP dengan validasi ulang. Saat modul gagal dimuat, WMS membersihkan respons HTML yang tersimpan sebagai JavaScript di cache Workbox sebelum mencoba muat ulang. Navigasi mengambil halaman dari jaringan. Workbox menampilkan halaman offline saat permintaan navigasi gagal karena jaringan. Permintaan API, respons autentikasi, profil, dan data pesanan berjalan melalui jaringan dan berada di luar Cache Storage service worker.
 
 `public/push-sw.js` diimpor oleh service worker untuk menampilkan notifikasi pesanan dan membuka pesanan saat notifikasi diklik. Lihat [penyiapan VAPID](MARKETPLACE.md#notifikasi-saat-aplikasi-ditutup).
 
