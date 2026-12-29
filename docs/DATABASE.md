@@ -177,3 +177,5 @@ Kolom total_count pada list_marketplace_catalog menghitung produk per toko setel
 Notifikasi masuk dan batal memakai warehouse_order_items untuk pemicu, riwayat, RLS, dan push. Riwayat lama tetap tersimpan. Notifikasi siap serah pesanan manual tetap khusus seller. Dasbor membatasi ringkasan produksi ke SKU aktif gudang.
 
 Fungsi delete_master_products memakai RLS dan satu transaksi untuk 1 sampai 50 SKU. Jika ada relasi terlindungi atau jumlah SKU terhapus berbeda dari pilihan, seluruh transaksi dibatalkan.
+
+Fungsi get_catalog_page menghitung status per toko setelah pencarian dan sebelum paginasi. Shopee memakai NORMAL, BANNED, REVIEWING, UNLIST. TikTok Shop memakai ACTIVATE, PENDING, FAILED, FREEZE, PLATFORM_DEACTIVATED, SELLER_DEACTIVATED, DRAFT, DELETED. Status kosong atau asing masuk Belum diketahui.

@@ -1358,6 +1358,15 @@ export type Database = {
         Args: { p_product_id: string };
         Returns: string[];
       };
+      get_catalog_page: {
+        Args: {
+          p_store_id: string;
+          p_search: string;
+          p_status: string;
+          p_offset: number;
+        };
+        Returns: Json;
+      };
       list_marketplace_catalog: {
         Args: { p_offset?: number; p_search?: string; p_store_id: string };
         Returns: {

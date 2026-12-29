@@ -99,12 +99,25 @@ insert into public.marketplace_catalog_products (store_id, external_product_id, 
 select s.id, 'page-' || n, 'Produk ' || n, '{}', jsonb_build_array(jsonb_build_object('sku','PAGE-TEST-' || n))
 from public.marketplace_stores s cross join generate_series(1, 41) n
 where s.id = (select store_id from public.marketplace_catalog_products order by store_id limit 1);
+update public.marketplace_catalog_products set source_status = 'NORMAL' where external_product_id like 'page-%';
+insert into public.marketplace_stores (id, platform, external_shop_id, display_name)
+values ('c4710000-0000-4000-8000-000000000099', 'tiktok', 'catalog-tiktok', 'TikTok');
+insert into public.marketplace_catalog_products (store_id, external_product_id, display_name, images, variants, source_status)
+select 'c4710000-0000-4000-8000-000000000099', n::text, 'Tes', '{}', '[]', status
+from unnest(array['ACTIVATE','PENDING','FAILED','FREEZE','PLATFORM_DEACTIVATED','SELLER_DEACTIVATED','DRAFT','DELETED',null]) with ordinality as v(status,n);
 set local role authenticated;
 set local request.jwt.claim.sub = 'c4710000-0000-4000-8000-000000000001';
 do $$
 declare
   shop uuid := (select store_id from public.marketplace_catalog_products order by store_id limit 1);
 begin
+  if public.get_catalog_page(shop, 'page-test-', 'live', 40)->'counts' <> '{"live":41}'::jsonb
+    or jsonb_array_length(public.get_catalog_page(shop, 'page-test-', 'live', 40)->'rows') <> 1
+    or jsonb_array_length(public.get_catalog_page(shop, 'page-test-', 'action', 0)->'rows') <> 0
+    or public.get_catalog_page('c4710000-0000-4000-8000-000000000099', '', 'all', 0)->'counts'
+      <> '{"live":1,"review":1,"action":3,"inactive":1,"draft":1,"deleted":1,"unknown":1}'::jsonb then
+    raise exception 'Filter status katalog salah';
+  end if;
   if (select count(*) from public.list_marketplace_catalog(shop, 'page-test-', 40)) <> 1
     or (select total_count from public.list_marketplace_catalog(shop, 'page-test-', 40)) <> 41
     or (select min(total_count) from public.list_marketplace_catalog(shop, 'page-test-', 0)) <> 41 then
