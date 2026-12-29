@@ -159,3 +159,11 @@ Nama, relasi, dan bentuk penyimpanan stok, reservasi, batch, serta kebutuhan pro
 1. Tambahkan migrasi berurutan di `supabase/migrations/` sesuai konvensi repository. Sertakan grant, RLS, indeks, dan backfill yang diperlukan bersama perubahan skema.
 2. Uji data baru dan data lama. Untuk perubahan bertahap, siapkan skema kompatibel lebih dulu, pindahkan data atau aplikasi, lalu hapus struktur lama setelah seluruh pengguna kode beralih.
 3. Tulis dampak, urutan penerapan, dan rencana pemulihan ke PR. Tinjau bersama developer lain sebelum deployment. Perbarui tipe TypeScript yang dihasilkan bila repository menggunakannya.
+
+### Produk Master dan Daftar Pesanan (WMS-046)
+
+Daftar Pesanan selalu mengirim `p_warehouse_only = true` pada daftar, jumlah per tab, dan detail. Filter memakai SKU efektif setelah koreksi, pilihan `process_in_warehouse`, dan batas toko. Pesanan tanpa baris yang memenuhi syarat disembunyikan. Dasbor dan alur packing tetap memakai aturan masing-masing.
+
+`save_master_product` menyimpan SKU, atribut, dan perubahan isi paket dalam satu transaksi. FK meneruskan perubahan SKU ke stok, produksi, paket, dan referensi operasional. SKU asli di pesanan dan katalog tetap mengikuti marketplace. Perubahan SKU dapat memutus kecocokan dengan SKU lama. Penghapusan mengikuti RLS dan ditolak jika masih ada relasi operasional. Referensi SKU di JSON koreksi isi paket juga melindungi SKU dari perubahan dan penghapusan.
+
+`list_marketplace_catalog` menyertakan `master_count` per produk. `get_catalog_master_skus` mengembalikan SKU terdaftar untuk varian produk tersebut. Status master mencakup produk nonaktif dan barang seller yang sesuai dengan toko.

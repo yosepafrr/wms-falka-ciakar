@@ -29,12 +29,25 @@ const pageSize = 20;
 const storesPerPage = 5;
 
 export function CatalogVariantRows({
+  productId,
   variants,
   onAdd,
 }: {
+  productId: string;
   variants: CatalogVariant[];
   onAdd?: (variant: CatalogVariant) => void;
 }) {
+  const master = useQuery({
+    queryKey: ['catalog-master-skus', productId],
+    enabled: variants.some((variant) => variant.sku),
+    async queryFn({ signal }) {
+      const { data, error } = await getSupabaseClient()
+        .rpc('get_catalog_master_skus', { p_product_id: productId })
+        .abortSignal(signal);
+      if (error) throw error;
+      return new Set(data);
+    },
+  });
   if (!variants.length)
     return (
       <p className="p-4 text-sm text-muted-foreground">
@@ -62,6 +75,15 @@ export function CatalogVariantRows({
               )}
             </p>
           </div>
+          <span className="rounded-full bg-accent px-3 py-1 text-sm text-accent-foreground">
+            {variant.sku && !master.data
+              ? master.isError
+                ? 'Status master gagal dimuat'
+                : 'Memeriksa status master'
+              : master.data?.has(variant.sku?.trim() ?? '')
+                ? 'Sudah jadi master'
+                : 'Belum jadi master'}
+          </span>
           {variant.price && (
             <p className="text-sm whitespace-nowrap tabular-nums">
               {variant.currency ? `${variant.currency} ` : ''}
@@ -73,15 +95,18 @@ export function CatalogVariantRows({
               Stok marketplace {catalogNumber.format(variant.stock)}
             </p>
           )}
-          {variant.sku && onAdd && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onAdd(variant)}
-            >
-              Tambah ke master
-            </Button>
-          )}
+          {variant.sku &&
+            onAdd &&
+            master.data &&
+            !master.data.has(variant.sku.trim()) && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onAdd(variant)}
+              >
+                Tambah ke master
+              </Button>
+            )}
         </li>
       ))}
     </ul>
@@ -129,6 +154,7 @@ function CatalogVariants({
     );
   return (
     <CatalogVariantRows
+      productId={product.id}
       variants={variants.data}
       onAdd={(variant) => onAdd(product.id, product.display_name, variant)}
     />
@@ -181,6 +207,16 @@ function CatalogRowItem({
           <ProductPhoto key={product.image_url} url={product.image_url} />
           <span className="min-w-0 space-y-1 wrap-anywhere">
             <span className="block font-semibold">{product.display_name}</span>
+            <span className="block text-sm font-medium text-accent-foreground">
+              {product.master_count === 0
+                ? 'Belum jadi master'
+                : product.master_count === product.variant_count
+                  ? 'Sudah jadi master'
+                  : product.master_count +
+                    ' dari ' +
+                    product.variant_count +
+                    ' varian sudah jadi master'}
+            </span>
             <span className="block text-sm text-muted-foreground">
               {catalogNumber.format(product.variant_count)} varian
               {product.source_status ? ` · ${product.source_status}` : ''}

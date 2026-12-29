@@ -810,7 +810,7 @@ export type Database = {
         Returns: Json;
       };
       get_order_detail: {
-        Args: { p_order_id: string };
+        Args: { p_order_id: string; p_warehouse_only?: boolean };
         Returns: {
           cancel_requested: boolean;
           cancel_by: string | null;
@@ -1330,6 +1330,22 @@ export type Database = {
           store_name: string;
         }[];
       };
+      save_master_product: {
+        Args: {
+          p_original_sku: string | null;
+          p_sku: string;
+          p_display_name: string;
+          p_image_url: string | null;
+          p_process_in_warehouse: boolean;
+          p_supplied_by_seller: boolean;
+          p_components: Json;
+        };
+        Returns: undefined;
+      };
+      get_catalog_master_skus: {
+        Args: { p_product_id: string };
+        Returns: string[];
+      };
       list_marketplace_catalog: {
         Args: { p_offset?: number; p_search?: string; p_store_id: string };
         Returns: {
@@ -1339,6 +1355,7 @@ export type Database = {
           source_status: string;
           synced_at: string;
           variant_count: number;
+          master_count: number;
         }[];
       };
       list_unmatched_skus: {
