@@ -155,7 +155,7 @@ export function CatalogProductPage() {
             <h2 id="catalog-variants" className="font-semibold">
               Varian dan SKU
             </h2>
-            <CatalogVariantRows variants={item.variants} />
+            <CatalogVariantRows productId={item.id} variants={item.variants} />
           </section>
         </>
       )}

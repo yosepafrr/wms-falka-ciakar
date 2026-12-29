@@ -91,7 +91,6 @@ type Filters = {
   platform: Platform;
   storeId: string;
   search: string;
-  forProcessing: boolean;
   attention?: Attention;
 };
 
@@ -100,7 +99,7 @@ function filterArgs(filters: Filters) {
     p_platform: filters.platform,
     ...(filters.storeId === 'all' ? {} : { p_store_id: filters.storeId }),
     ...(filters.search ? { p_search: filters.search } : {}),
-    p_warehouse_only: filters.forProcessing,
+    p_warehouse_only: true,
     ...(filters.attention ? { p_attention: filters.attention } : {}),
   };
 }
@@ -435,7 +434,6 @@ export function OrderList() {
   const [storeId, setStoreId] = useState(initialStore ?? 'all');
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [search, setSearch] = useState(initialSearch);
-  const [forProcessing, setForProcessing] = useState(false);
   const [sort, setSort] = useState<Sort>('newest');
   const [page, setPage] = useState(0);
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
@@ -485,7 +483,7 @@ export function OrderList() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const baseFilters: Filters = { platform, storeId, search, forProcessing };
+  const baseFilters: Filters = { platform, storeId, search };
   const filters: Filters = attention
     ? { ...baseFilters, attention }
     : baseFilters;
@@ -686,14 +684,6 @@ export function OrderList() {
           options={sortOptions}
           onValueChange={(value: Sort) => resetPage(setSort)(value)}
         />
-        <Button
-          type="button"
-          variant={forProcessing ? 'default' : 'outline'}
-          aria-pressed={forProcessing}
-          onClick={() => resetPage(setForProcessing)(!forProcessing)}
-        >
-          Hanya SKU gudang
-        </Button>
       </div>
 
       <section aria-labelledby="orders-heading" className="space-y-3">

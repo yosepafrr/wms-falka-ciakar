@@ -6,10 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { productionStageLabel } from '@/features/production/stages';
 import { readableSku } from '@/features/products/MasterProductPicker';
-import { SellerItems } from '@/features/packing/SellerItems';
 import { PriorityNotes } from '@/features/packing/PriorityNotes';
 import { priorityNotesSchema } from '@/features/packing/priority';
-import { sellerItemsSchema } from '@/features/packing/packing-format';
 import { ReturnList } from '@/features/returns/ReturnList';
 import { readReturns } from '@/features/returns/returns';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -66,7 +64,10 @@ function useOrderDetail(orderId: string) {
     queryKey: ['order-detail', orderId],
     async queryFn({ signal }) {
       const { data, error } = await getSupabaseClient()
-        .rpc('get_order_detail', { p_order_id: orderId })
+        .rpc('get_order_detail', {
+          p_order_id: orderId,
+          p_warehouse_only: true,
+        })
         .abortSignal(signal)
         .maybeSingle();
       if (error) throw new Error('Could not read the order detail.');
@@ -76,7 +77,6 @@ function useOrderDetail(orderId: string) {
           items: itemsSchema.parse(data.items),
           packages: packagesSchema.parse(data.packages),
           lines: linesSchema.parse(data.lines),
-          sellerItems: sellerItemsSchema.parse(data.seller_items),
           corrections: correctionsSchema.parse(data.corrections),
         }
       );
@@ -238,8 +238,12 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
         )}
         {estimatedCancelDate && (
           <p className="text-sm text-danger-foreground">
-            Perkiraan batal otomatis <span className='font-bold'> {orderDay.format(estimatedCancelDate)} </span> jika
-            belum dikirim
+            Perkiraan batal otomatis{' '}
+            <span className="font-bold">
+              {' '}
+              {orderDay.format(estimatedCancelDate)}{' '}
+            </span>{' '}
+            jika belum dikirim
           </p>
         )}
         {order.packed_at && (
@@ -349,16 +353,6 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
               </li>
             ))}
           </ul>
-        </Section>
-      )}
-
-      {order.sellerItems.length > 0 && !order.packed_at && (
-        <Section title="Barang dari seller">
-          <p className="text-sm text-muted-foreground">
-            Digabung di gudang sebelum dikirim. Penerimaannya ditandai di
-            Antrian Packing.
-          </p>
-          <SellerItems items={order.sellerItems} />
         </Section>
       )}
 

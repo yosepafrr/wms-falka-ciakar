@@ -51,6 +51,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-043](#wms-043--penanda-pembeli-minta-batal)              | Penanda pembeli minta batal              | Dalam pengerjaan                                                 | WMS-034, WMS-040                          |
 | [WMS-044](#wms-044--pesanan-manual)                           | Pesanan manual                           | Dalam pengerjaan                                                 | WMS-018, WMS-019, WMS-021                 |
 | [WMS-045](#wms-045--pesanan-batal-otomatis-di-dasbor)         | Pesanan batal otomatis di Dasbor         | Dalam pengerjaan                                                 | WMS-024, WMS-040, ADR-033                 |
+| [WMS-046](#wms-046--produk-master-dan-daftar-pesanan) | Produk Master dan Daftar Pesanan | Selesai | WMS-014, WMS-022 |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -663,3 +664,12 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] Migrasi `20261224160000_auto_cancel_alert.sql` terpasang di Development pada 24 Desember 2026. Skema dan hak aksesnya sama dengan stack lokal.
 - [x] Cocokkan tanggal Shopee dan waktu TikTok Shop dengan Seller Center, termasuk pesanan yang batas kirimnya berdekatan dengan hari Minggu atau libur.
 - [ ] Tinjauan Yoseo.
+
+### WMS-046 — Produk Master dan Daftar Pesanan
+
+**Selesai** pada 29 Desember 2026.
+
+- [x] Daftar Pesanan, pencarian, jumlah per tab, dan detail hanya menampilkan SKU master yang diproses gudang. Pesanan campuran menampilkan baris yang memenuhi syarat.
+- [x] Owner dan Super Admin dapat mengubah SKU dan menghapus master yang bebas dari relasi operasional. SKU sumber marketplace tetap tersimpan.
+- [x] Produk Marketplace menampilkan status master per varian dan jumlah varian terdaftar untuk produk yang baru terdaftar sebagian.
+- [x] Lint, build, 45 skrip SQL lokal dengan PGlite dan pengujian browser dengan data simulasi pada 768 × 1024 dan 1024 × 768 lulus. Tes regresi ada di `supabase/tests/master-product-management.sql`.

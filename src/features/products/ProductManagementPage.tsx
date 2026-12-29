@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Select } from '@/components/ui/select';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Tables } from '@/lib/supabase/database.types';
@@ -141,17 +142,21 @@ function MasterEditor({
       product: ProductForm;
       components: Component[];
     }) {
-      const db = getSupabaseClient();
-      const fields = {
-        display_name: value.display_name,
-        image_url: value.image_url || null,
-        process_in_warehouse: value.process_in_warehouse,
-        supplied_by_seller: value.supplied_by_seller,
-      };
-      const write = draft.existingSku
-        ? db.from('master_products').update(fields).eq('sku', draft.existingSku)
-        : db.from('master_products').insert({ ...fields, sku: value.sku });
-      const { error } = await write.select('sku').single();
+      const { error } = await getSupabaseClient().rpc('save_master_product', {
+        p_original_sku: draft.existingSku ?? null,
+        p_sku: value.sku,
+        p_display_name: value.display_name,
+        p_image_url: value.image_url || null,
+        p_process_in_warehouse: value.process_in_warehouse,
+        p_supplied_by_seller: value.supplied_by_seller,
+        p_components: sameComponents(bundle, draft.components ?? [])
+          ? null
+          : bundle,
+      });
+      if (error?.code === '23503')
+        throw new Error(
+          'SKU dipakai dalam koreksi isi paket pesanan dan belum bisa diubah.',
+        );
       if (error?.code === '23505')
         throw new Error(
           'SKU sudah ada di Produk Master. Buka produk tersebut untuk mengubahnya.',
@@ -166,29 +171,15 @@ function MasterEditor({
         throw new Error(
           'Produk ini masih punya stok atau produksi di gudang, jadi belum bisa ditandai Barang seller.',
         );
+      if (error?.code === '23514')
+        throw new Error(componentError(error.message));
       if (error)
         throw new Error(
           'Produk gagal disimpan. Periksa koneksi dan akses Anda, lalu coba lagi.',
         );
-      if (sameComponents(bundle, draft.components ?? [])) return;
-      const { error: bundleError } = await db.rpc('set_product_components', {
-        p_bundle_sku: draft.existingSku ?? value.sku,
-        p_components: bundle,
-      });
-      if (bundleError) throw new Error(componentError(bundleError.message));
     },
     async onSuccess() {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['master-products'] }),
-        ...[
-          'marketplace-orders',
-          'order-detail',
-          'packing-queue',
-          'production-board',
-          'sewing-queue',
-          'stock-levels',
-        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
-      ]);
+      await refreshMasterData(queryClient);
       toast.success('Produk master disimpan.');
       onClose();
     },
@@ -217,11 +208,16 @@ function MasterEditor({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="product-sku">SKU</Label>
+          {draft.existingSku && product.sku.trim() !== draft.existingSku && (
+            <p className="text-sm text-muted-foreground">
+              Pesanan dan varian marketplace dengan SKU lama tidak lagi cocok
+              dengan produk ini.
+            </p>
+          )}
           <Input
             id="product-sku"
-            ref={draft.existingSku ? undefined : firstField}
+            ref={firstField}
             value={product.sku}
-            readOnly={Boolean(draft.existingSku)}
             onChange={(event) =>
               setProduct({ ...product, sku: event.target.value })
             }
@@ -231,7 +227,6 @@ function MasterEditor({
           <Label htmlFor="product-name">Nama produk</Label>
           <Input
             id="product-name"
-            ref={draft.existingSku ? firstField : undefined}
             value={product.display_name}
             onChange={(event) =>
               setProduct({ ...product, display_name: event.target.value })
@@ -368,6 +363,26 @@ function MasterEditor({
   );
 }
 
+async function refreshMasterData(
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
+  await Promise.all(
+    [
+      'master-products',
+      'catalog',
+      'catalog-master-skus',
+      'unmatched-skus',
+      'marketplace-orders',
+      'marketplace-order-counts',
+      'order-detail',
+      'packing-queue',
+      'production-board',
+      'sewing-queue',
+      'stock-levels',
+    ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+  );
+}
+
 export function ProductManagementPage() {
   const [tab, setTab] = useState<Tab>('marketplace');
   const [page, setPage] = useState(0);
@@ -378,6 +393,31 @@ export function ProductManagementPage() {
     text: '',
   });
   const [draft, setDraft] = useState<Draft>();
+  const queryClient = useQueryClient();
+  const [target, setTarget] = useState<MasterProduct>();
+  const remove = useMutation({
+    async mutationFn(sku: string) {
+      const { error } = await getSupabaseClient()
+        .from('master_products')
+        .delete()
+        .eq('sku', sku)
+        .select('sku')
+        .single();
+      if (error?.code === '23503')
+        throw new Error(
+          'SKU masih digunakan dalam paket, stok, produksi, atau riwayat pesanan.',
+        );
+      if (error)
+        throw new Error('Produk gagal dihapus. Periksa akses dan coba lagi.');
+    },
+    async onSuccess() {
+      setTarget(undefined);
+      if (count === 1 && page > 0) setPage(page - 1);
+      await refreshMasterData(queryClient);
+      toast.success('Produk master dihapus.');
+    },
+    onError: (error) => toast.error(error.message),
+  });
   const waiting = useBundleProposals().data?.length ?? 0;
   const first = page * pageSize;
   const pattern = `%${search.text.replace(/[\\%_]/g, '\\$&')}%`;
@@ -581,12 +621,54 @@ export function ProductManagementPage() {
                   >
                     Ubah
                   </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setTarget(item)}
+                    aria-label={'Hapus ' + item.display_name + ' ' + item.sku}
+                  >
+                    Hapus
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
         </>
       )}
+      <Sheet
+        open={Boolean(target)}
+        onOpenChange={(open) => {
+          if (!open && !remove.isPending) setTarget(undefined);
+        }}
+      >
+        <SheetContent
+          side="bottom"
+          className="mx-auto max-w-lg rounded-t-xl p-6"
+          aria-describedby="delete-master-info"
+        >
+          <SheetTitle>Hapus produk master?</SheetTitle>
+          <p id="delete-master-info" className="wrap-anywhere">
+            {target?.display_name} ({target?.sku}) akan hilang dari Produk
+            Master dan Daftar Pesanan. Produk di marketplace tetap tersedia.
+          </p>
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button
+              variant="outline"
+              disabled={remove.isPending}
+              onClick={() => setTarget(undefined)}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={remove.isPending || !target}
+              onClick={() => target && remove.mutate(target.sku)}
+            >
+              {remove.isPending ? 'Menghapus...' : 'Hapus produk'}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
       {tab === 'master' && (page > 0 || count > pageSize) && (
         <div className="flex flex-wrap gap-2">
           <Button
