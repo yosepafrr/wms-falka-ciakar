@@ -1,3 +1,4 @@
+import { BundleBadge } from '@/components/shared/BundleBadge';
 import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, RefreshCw, Search } from 'lucide-react';
@@ -32,6 +33,7 @@ const catalogPage = z.object({
       image_url: z.string().nullable(),
       variant_count: z.number(),
       master_count: z.number(),
+      bundle_count: z.number().optional(),
       synced_at: z.string(),
     }),
   ),
@@ -76,10 +78,10 @@ export function CatalogVariantRows({
     enabled: variants.some((variant) => variant.sku),
     async queryFn({ signal }) {
       const { data, error } = await getSupabaseClient()
-        .rpc('get_catalog_master_skus', { p_product_id: productId })
+        .rpc('get_catalog_variant_status', { p_product_id: productId })
         .abortSignal(signal);
       if (error) throw error;
-      return new Set(data);
+      return new Map(data.map((row) => [row.sku, row.is_bundle]));
     },
   });
   if (!variants.length)
@@ -98,6 +100,9 @@ export function CatalogVariantRows({
         >
           <ProductPhoto key={variant.imageUrl} url={variant.imageUrl} />
           <div className="min-w-32 flex-1 space-y-1 text-sm wrap-anywhere">
+            {variant.sku && master.data?.get(variant.sku.trim()) && (
+              <BundleBadge />
+            )}
             <p className="font-medium">{variant.name ?? 'Varian standar'}</p>
             <p className="text-muted-foreground">
               {variant.sku ? (
@@ -240,6 +245,15 @@ function CatalogRowItem({
           />
           <ProductPhoto key={product.image_url} url={product.image_url} />
           <span className="min-w-0 space-y-1 wrap-anywhere">
+            {Boolean(product.bundle_count) && (
+              <BundleBadge
+                count={
+                  product.bundle_count === product.variant_count
+                    ? undefined
+                    : product.bundle_count
+                }
+              />
+            )}
             <span className="block font-semibold">{product.display_name}</span>
             <span className="block text-sm font-medium text-accent-foreground">
               {product.master_count === 0

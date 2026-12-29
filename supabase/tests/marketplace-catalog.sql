@@ -99,6 +99,10 @@ insert into public.marketplace_catalog_products (store_id, external_product_id, 
 select s.id, 'page-' || n, 'Produk ' || n, '{}', jsonb_build_array(jsonb_build_object('sku','PAGE-TEST-' || n))
 from public.marketplace_stores s cross join generate_series(1, 41) n
 where s.id = (select store_id from public.marketplace_catalog_products order by store_id limit 1);
+insert into public.master_products (sku, display_name, process_in_warehouse)
+values ('SHIRT-WHITE','Paket',true), ('SHIRT-NAVY','Satuan',true), ('SHIRT-RED','Komponen',true);
+insert into public.product_components (bundle_sku, component_sku, quantity)
+values ('SHIRT-WHITE','SHIRT-RED',1);
 update public.marketplace_catalog_products set source_status = 'NORMAL' where external_product_id like 'page-%';
 insert into public.marketplace_stores (id, platform, external_shop_id, display_name)
 values ('c4710000-0000-4000-8000-000000000099', 'tiktok', 'catalog-tiktok', 'TikTok');
@@ -111,6 +115,12 @@ do $$
 declare
   shop uuid := (select store_id from public.marketplace_catalog_products order by store_id limit 1);
 begin
+  if (public.get_catalog_page(shop, 'shirt-navy', 'all', 0)->'rows'->0->>'bundle_count')::integer is distinct from 1
+    or (select count(*) from public.get_catalog_variant_status(
+      (select id from public.marketplace_catalog_products where store_id = shop and display_name = 'Kemeja')
+    ) where is_bundle and sku = 'SHIRT-WHITE') <> 1 then
+    raise exception 'Badge paket per produk atau varian salah';
+  end if;
   if public.get_catalog_page(shop, 'page-test-', 'live', 40)->'counts' <> '{"live":41}'::jsonb
     or jsonb_array_length(public.get_catalog_page(shop, 'page-test-', 'live', 40)->'rows') <> 1
     or jsonb_array_length(public.get_catalog_page(shop, 'page-test-', 'action', 0)->'rows') <> 0

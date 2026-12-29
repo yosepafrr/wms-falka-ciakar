@@ -1,5 +1,6 @@
+import { BundleBadge } from '@/components/shared/BundleBadge';
 import { useState } from 'react';
-import { Ban, CalendarClock, ImageIcon, PackageOpen } from 'lucide-react';
+import { Ban, CalendarClock, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   groupLabels,
@@ -41,12 +42,7 @@ export function OrderItemInfo({ item }: { item: OrderItem }) {
       <OrderItemThumbnail key={item.imageUrl} imageUrl={item.imageUrl} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start gap-2">
-          {Boolean(item.components?.length) && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-bold text-primary-foreground">
-              <PackageOpen aria-hidden className="size-4" />
-              BOM Paket
-            </span>
-          )}
+          {Boolean(item.components?.length) && <BundleBadge />}
           <p className="line-clamp-2 min-w-36 flex-1 font-medium wrap-anywhere">
             {item.product}
           </p>
