@@ -1,7 +1,10 @@
 import { useId, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, RefreshCw, Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -252,6 +255,33 @@ function StoreCatalog({
 }) {
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
+  const client = useQueryClient();
+  const [confirm, setConfirm] = useState(false);
+  const [process, setProcess] = useState(false);
+  const convert = useMutation({
+    async mutationFn() {
+      const { data, error } = await getSupabaseClient().rpc(
+        'convert_catalog_to_master',
+        {
+          p_store_id: storeId,
+          p_product_ids: selected,
+          p_process_in_warehouse: process,
+        },
+      );
+      if (error) throw error;
+      return z.object({ created: z.number(), skipped: z.number() }).parse(data);
+    },
+    async onSuccess({ created, skipped }) {
+      setConfirm(false);
+      setSelected([]);
+      toast.success(
+        created + ' SKU master ditambahkan. ' + skipped + ' varian dilewati.',
+      );
+      await client.invalidateQueries();
+    },
+    onError: () =>
+      toast.error('Konversi gagal. Periksa pilihan produk dan coba lagi.'),
+  });
   const { status, sync } = useCatalogSync(storeId, () => setSelected([]));
   const products = useQuery({
     queryKey: ['catalog', storeId, search, page],
@@ -287,7 +317,67 @@ function StoreCatalog({
           Sinkronkan pilihan
           {selected.length ? ` (${catalogNumber.format(selected.length)})` : ''}
         </Button>
+        <Button
+          disabled={!selected.length || sync.isPending || convert.isPending}
+          onClick={() => {
+            setProcess(false);
+            setConfirm(true);
+          }}
+        >
+          Jadikan master{selected.length > 0 && ' (' + selected.length + ')'}
+        </Button>
       </div>
+      <Sheet
+        open={confirm}
+        onOpenChange={(open) => {
+          if (!convert.isPending) setConfirm(open);
+        }}
+      >
+        <SheetContent
+          side="bottom"
+          className="mx-auto max-w-lg rounded-t-xl p-6"
+          aria-describedby="conversion-info"
+        >
+          <SheetTitle>
+            Jadikan {selected.length} produk sebagai master?
+          </SheetTitle>
+          <p id="conversion-info">
+            Setiap SKU varian yang valid menjadi satu produk master. SKU kosong,
+            tidak valid, atau sudah terdaftar dilewati. Produk master yang ada
+            tetap utuh.
+          </p>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5 accent-primary"
+              checked={process}
+              disabled={convert.isPending}
+              onChange={(event) => setProcess(event.target.checked)}
+            />
+            Aktifkan Diproses gudang untuk SKU baru
+          </label>
+          <p className="text-sm text-muted-foreground">
+            {process
+              ? 'Pesanan dengan SKU baru akan muncul di Daftar Pesanan dan Dasbor.'
+              : 'SKU baru akan berstatus Nonaktif sampai diaktifkan di Produk Master.'}
+          </p>
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button
+              variant="outline"
+              disabled={convert.isPending}
+              onClick={() => setConfirm(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              disabled={convert.isPending}
+              onClick={() => convert.mutate()}
+            >
+              {convert.isPending ? 'Menyimpan...' : 'Tambahkan ke master'}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
       {status.isError && (
         <p role="status" className="text-sm text-muted-foreground">
           Status sinkronisasi gagal dimuat.

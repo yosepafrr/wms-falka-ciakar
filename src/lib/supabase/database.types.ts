@@ -1342,6 +1342,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      convert_catalog_to_master: {
+        Args: {
+          p_store_id: string;
+          p_product_ids: string[];
+          p_process_in_warehouse: boolean;
+        };
+        Returns: Json;
+      };
       get_catalog_master_skus: {
         Args: { p_product_id: string };
         Returns: string[];

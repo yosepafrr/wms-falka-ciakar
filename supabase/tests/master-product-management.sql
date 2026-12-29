@@ -19,6 +19,12 @@ values ('ac010000-0000-4000-8000-000000000004','ac010000-0000-4000-8000-00000000
   ('ac010000-0000-4000-8000-000000000005','ac010000-0000-4000-8000-000000000003',
   'hidden',now(),'READY_TO_SHIP',now(),'[{"sku":"MR-C","product":"C","quantity":1}]');
 
+insert into public.marketplace_catalog_products (store_id, external_product_id, display_name, images, variants)
+values ('ac010000-0000-4000-8000-000000000003', '2', 'Jas', '{}',
+  '[{"sku":"BULK-A","name":"Biru"},{"sku":"mr-a"},{"sku":null}]'),
+  ('ac010000-0000-4000-8000-000000000003', '3', 'Celana', '{}',
+  '[{"sku":"bulk-a"},{"sku":"BULK-B"}]');
+
 set local role authenticated;
 set local request.jwt.claim.sub = 'ac010000-0000-4000-8000-000000000001';
 do $$
@@ -26,8 +32,8 @@ declare
   shop uuid := 'ac010000-0000-4000-8000-000000000003';
   mixed uuid := 'ac010000-0000-4000-8000-000000000004';
 begin
-  if (select master_count from public.list_marketplace_catalog(shop)) <> 2
-    or (select count(*) from public.get_catalog_master_skus((select id from public.marketplace_catalog_products where store_id = shop))) <> 2 then
+  if (select master_count from public.list_marketplace_catalog(shop, 'Kemeja')) <> 2
+    or (select count(*) from public.get_catalog_master_skus((select id from public.marketplace_catalog_products where store_id = shop and external_product_id = '1'))) <> 2 then
     raise exception 'Status varian salah';
   end if;
   if (select sum(total) from public.get_order_group_counts(p_warehouse_only => true)) <> 1
@@ -39,8 +45,20 @@ begin
   end if;
   if (select demand from public.get_production_board() where sku = 'MR-A') <> 1
     or (public.get_dashboard_summary()->'stages'->>'ready') <> '1'
-    or not exists (select 1 from public.get_catalog_master_skus((select id from public.marketplace_catalog_products where store_id = shop)) s where s = 'mr-a') then
+    or not exists (select 1 from public.get_catalog_master_skus((select id from public.marketplace_catalog_products where store_id = shop and external_product_id = '1')) s where s = 'mr-a') then
     raise exception 'Pencocokan SKU lintas kapitalisasi gagal';
+  end if;
+  if public.convert_catalog_to_master(shop, array(select id from public.marketplace_catalog_products
+    where store_id = shop and external_product_id in ('2','3')), true) <> '{"created":2,"skipped":3}'::jsonb then
+    raise exception 'Jumlah hasil konversi salah';
+  end if;
+  if (select count(*) from public.master_products where lower(sku) like 'bulk-%' and process_in_warehouse) <> 2
+    or (select display_name from public.master_products where sku = 'MR-A') <> 'A' then
+    raise exception 'Konversi massal gagal';
+  end if;
+  if public.convert_catalog_to_master(shop, array(select id from public.marketplace_catalog_products
+    where store_id = shop and external_product_id in ('2','3')), false) <> '{"created":0,"skipped":5}'::jsonb then
+    raise exception 'Konversi ulang menghasilkan duplikat';
   end if;
   perform public.set_product_components('MR-P','[{"sku":"MR-A","quantity":1}]');
   begin
@@ -59,7 +77,7 @@ begin
   exception when foreign_key_violation then null;
   end;
   delete from public.master_products where sku = 'MR-B';
-  if (select master_count from public.list_marketplace_catalog(shop)) <> 1 then
+  if (select master_count from public.list_marketplace_catalog(shop, 'Kemeja')) <> 1 then
     raise exception 'Status katalog belum berubah';
   end if;
 end;

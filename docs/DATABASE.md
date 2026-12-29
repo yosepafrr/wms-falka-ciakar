@@ -169,3 +169,5 @@ Daftar Pesanan selalu mengirim `p_warehouse_only = true` pada daftar, jumlah per
 `save_master_product` menyimpan SKU, atribut, dan perubahan isi paket dalam satu transaksi. FK meneruskan perubahan SKU ke stok, produksi, paket, dan referensi operasional. SKU asli di pesanan dan katalog tetap mengikuti marketplace. Perubahan SKU dapat memutus kecocokan dengan SKU lama. Penghapusan mengikuti RLS dan ditolak jika masih ada relasi operasional. Referensi SKU di JSON koreksi isi paket juga melindungi SKU dari perubahan dan penghapusan.
 
 `list_marketplace_catalog` menyertakan `master_count` per produk. `get_catalog_master_skus` mengembalikan SKU terdaftar untuk varian produk tersebut. Status master mencakup produk nonaktif dan barang seller yang sesuai dengan toko.
+
+Konversi massal WMS-046 memakai `convert_catalog_to_master` dengan RLS, maksimal 50 produk per toko. Setiap SKU unik menghasilkan satu master. Pilihan Diproses gudang hanya berlaku untuk SKU baru.
