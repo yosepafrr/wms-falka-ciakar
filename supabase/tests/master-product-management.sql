@@ -8,14 +8,14 @@ insert into public.marketplace_stores (id, platform, external_shop_id, display_n
 values ('ac010000-0000-4000-8000-000000000003', 'shopee', 'master-test', 'Toko');
 insert into public.marketplace_catalog_products (store_id, external_product_id, display_name, images, variants)
 values ('ac010000-0000-4000-8000-000000000003', '1', 'Kemeja', '{}',
-  '[{"sku":"MR-A"},{"sku":"MR-B"},{"sku":"MR-C"}]');
+  '[{"sku":"mr-a"},{"sku":"mR-b"},{"sku":"MR-C"}]');
 insert into public.master_products (sku, display_name, process_in_warehouse)
 values ('MR-A','A',true), ('MR-B','B',false), ('MR-P','Paket',true);
 insert into public.stock_levels (sku, on_hand) values ('MR-A', 4);
 insert into public.orders (id, store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
 values ('ac010000-0000-4000-8000-000000000004','ac010000-0000-4000-8000-000000000003',
   'mixed',now(),'READY_TO_SHIP',now(),
-  '[{"sku":"MR-A","product":"A","quantity":1},{"sku":"MR-B","product":"B","quantity":1},{"sku":"MR-C","product":"C","quantity":1}]'),
+  '[{"sku":"mr-a","product":"A","quantity":1},{"sku":"mR-b","product":"B","quantity":1},{"sku":"MR-C","product":"C","quantity":1}]'),
   ('ac010000-0000-4000-8000-000000000005','ac010000-0000-4000-8000-000000000003',
   'hidden',now(),'READY_TO_SHIP',now(),'[{"sku":"MR-C","product":"C","quantity":1}]');
 
@@ -32,14 +32,19 @@ begin
   end if;
   if (select sum(total) from public.get_order_group_counts(p_warehouse_only => true)) <> 1
     or (select count(*) from public.get_order_list(p_warehouse_only => true)) <> 1
-    or (select items->0->>'sku' from public.get_order_list(p_warehouse_only => true)) <> 'MR-A'
+    or (select items->0->>'sku' from public.get_order_list(p_warehouse_only => true)) <> 'mr-a'
     or (select jsonb_array_length(items) from public.get_order_detail(mixed,true)) <> 1
     or exists (select 1 from public.get_order_list(p_warehouse_only => true, p_search => 'MR-B')) then
     raise exception 'Filter pesanan campuran salah';
   end if;
+  if (select demand from public.get_production_board() where sku = 'MR-A') <> 1
+    or (public.get_dashboard_summary()->'stages'->>'ready') <> '1'
+    or not exists (select 1 from public.get_catalog_master_skus((select id from public.marketplace_catalog_products where store_id = shop)) s where s = 'mr-a') then
+    raise exception 'Pencocokan SKU lintas kapitalisasi gagal';
+  end if;
   perform public.set_product_components('MR-P','[{"sku":"MR-A","quantity":1}]');
   begin
-    perform public.save_master_product('MR-A','MR-B','A',null,true,false,null);
+    perform public.save_master_product('MR-A','mr-b','A',null,true,false,null);
     raise exception 'SKU duplikat diterima';
   exception when unique_violation then null;
   end;
@@ -71,7 +76,7 @@ do $$
 begin
   if not exists(select 1 from public.stock_levels where sku = 'MR-C' and on_hand = 4)
     or not exists(select 1 from public.master_products where sku = 'MR-P')
-    or (select items->0->>'sku' from public.orders where external_order_id = 'mixed') <> 'MR-A' then
+    or (select items->0->>'sku' from public.orders where external_order_id = 'mixed') <> 'mr-a' then
     raise exception 'Stok, master atau SKU sumber berubah keliru';
   end if;
 end;

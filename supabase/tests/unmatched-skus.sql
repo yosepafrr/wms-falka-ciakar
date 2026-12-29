@@ -31,8 +31,8 @@ begin
       is distinct from '2similarsku-pth-xs,3unknown,4empty,5empty,6unknown' then
     raise exception 'Unmatched variants are wrong';
   end if;
-  if (select count(*) || ':' || min(total_variants) from public.list_unmatched_skus()) <> '2:6'
-    or (select count(*) || ':' || min(total_variants) from public.list_unmatched_skus(null, 'similar')) <> '2:2'
+  if (select count(*) || ':' || min(total_variants) from public.list_unmatched_skus()) <> '1:5'
+    or (select count(*) || ':' || min(total_variants) from public.list_unmatched_skus(null, 'similar')) <> '1:1'
     or (select jsonb_array_length(variants) from public.list_unmatched_skus(v_store, 'empty')) <> 2
     or exists (select 1 from public.list_unmatched_skus(null, null, 2)) then
     raise exception 'Filters or totals are wrong';

@@ -21,7 +21,7 @@ insert into public.master_products (sku, display_name, process_in_warehouse, sup
 -- b1: paket ×2 dan batik satuan. b2: jas dan baris tanpa SKU. b3: hanya barang seller.
 insert into public.orders (id, store_id, external_order_id, ordered_at, source_status, source_updated_at, items) values
   ('b9000000-0000-4000-8000-0000000000b1', 'b9000000-0000-4000-8000-0000000000a1', 'goods-1', now() - interval '3 hours', 'READY_TO_SHIP', now(),
-    '[{"sku":"GDS-SET","product":"Paket","quantity":2,"productId":"1"},{"sku":"GDS-BTK","product":"Batik","quantity":1,"productId":"2"}]'),
+    '[{"sku":"gds-set","product":"Paket","quantity":2,"productId":"1"},{"sku":"gds-btk","product":"Batik","quantity":1,"productId":"2"}]'),
   ('b9000000-0000-4000-8000-0000000000b2', 'b9000000-0000-4000-8000-0000000000a1', 'goods-2', now() - interval '2 hours', 'READY_TO_SHIP', now(),
     '[{"sku":"GDS-JAS","product":"Jas","quantity":1,"productId":"3"},{"sku":null,"product":"Dasi","quantity":1,"productId":"4"}]'),
   ('b9000000-0000-4000-8000-0000000000b3', 'b9000000-0000-4000-8000-0000000000a1', 'goods-3', now() - interval '1 hour', 'READY_TO_SHIP', now(),

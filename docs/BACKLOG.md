@@ -368,6 +368,8 @@ Dasbor menunjukkan pekerjaan gudang hari ini dan setiap angkanya membuka daftar 
 
 ### WMS-025 — Atur pengiriman dari WMS
 
+- [x] 29 Desember 2026. Tahap, perhatian, risiko batal otomatis (WMS-045), dan grafik harian mengikuti filter SKU gudang Daftar Pesanan. Tes lokal lulus untuk pesanan campuran, SKU nonaktif, dan SKU tanpa master.
+
 Status: **Dalam pengerjaan**
 
 Admin mengatur pengiriman satu atau beberapa pesanan Shopee dan TikTok Shop tanpa membuka Seller Center (permintaan Rifal, 22 Desember 2026). Lihat [ADR-020](DECISIONS.md#adr-020--atur-pengiriman-dari-wms).
@@ -673,3 +675,4 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] Owner dan Super Admin dapat mengubah SKU dan menghapus master yang bebas dari relasi operasional. SKU sumber marketplace tetap tersimpan.
 - [x] Produk Marketplace menampilkan status master per varian dan jumlah varian terdaftar untuk produk yang baru terdaftar sebagian.
 - [x] Lint, build, 45 skrip SQL lokal dengan PGlite dan pengujian browser dengan data simulasi pada 768 × 1024 dan 1024 × 768 lulus. Tes regresi ada di `supabase/tests/master-product-management.sql`.
+- [x] Pencocokan SKU master mengabaikan kapitalisasi di pesanan, Dasbor, katalog, paket, dan stok. Tes lokal memverifikasi SKU duplikat ditolak dan SKU asli marketplace tetap tersimpan.
