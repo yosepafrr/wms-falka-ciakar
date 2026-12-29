@@ -116,7 +116,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 
 - Tanggal: 2026-12-22.
 - Status: Notifikasi saat aplikasi ditutup ditetapkan oleh Rifal. Penerima, termasuk seller, ditetapkan oleh Rifal pada 2026-12-23.
-- Keputusan: **Pesanan masuk** dikirim sekali ketika pesanan pertama kali berada di Perlu Dikirim, dan **Pesanan dibatalkan** sekali ketika pesanan yang sudah ada beralih ke Dibatalkan. Notifikasi tampil di lonceng, toast, dan Web Push pada perangkat yang mengaktifkannya.
+- Keputusan: **Pesanan masuk** dikirim sekali ketika pesanan pertama kali berada di Perlu Dikirim, dan **Pesanan dibatalkan** sekali ketika pesanan yang pernah masuk Perlu Dikirim beralih ke Dibatalkan. Notifikasi tampil di lonceng, toast, dan Web Push pada perangkat yang mengaktifkannya.
 - Penerima: Admin Gudang, Owner, dan Super Admin menerima notifikasi semua toko. Seller hanya menerima notifikasi toko yang terhubung ke akunnya, dan riwayat sebelum toko dihubungkan tidak dihitung belum dibaca.
 - Notifikasi seller membuka **Semua pesanan** di portal seller. Lonceng seller diperbarui setiap 30 detik karena siaran realtime mengikuti RLS gudang.
 - Pesanan yang sudah ada saat migrasi tidak memicu push. Lebih dari tiga peristiwa sejenis diringkas menjadi satu push. Peristiwa yang lebih lama dari satu jam tidak dikirim sebagai push.

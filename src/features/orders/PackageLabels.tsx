@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { fetchLabel, invalidateLabels, markLabelPrinted } from './labels';
+import { LabelActions } from './LabelActions';
 import { openPdf, usePrintTransfer, useAndroidPrint } from './print-transfer';
 import { orderDate, orderNumber, type OrderPackage } from './order-format';
 
@@ -100,33 +101,17 @@ function PackageLabel({
         </div>
       )}
       {blockedUrl && (
-        <div role="status">
-          <p>
-            {useAndroidPrint
-              ? 'Pilih cara membuka label.'
-              : 'Browser memblokir tab baru.'}
-          </p>
-          {app.ready && (
-            <Button type="button" onClick={app.openApp}>
-              Buka Cetak Falka
-            </Button>
-          )}
-          <a
-            href={blockedUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
-            onClick={() => setBlockedUrl(undefined)}
-          >
-            Buka PDF
-          </a>
-        </div>
+        <LabelActions
+          url={blockedUrl}
+          app={app}
+          onOpenPdf={() => setBlockedUrl(undefined)}
+        />
       )}
       {canPrint && (!blockedUrl || useAndroidPrint) && (
         <Button
           type="button"
           variant="outline"
-          disabled={print.isPending || mark.isPending}
+          disabled={print.isPending || mark.isPending || app.sending}
           onClick={() => {
             setBlockedUrl(undefined);
             app.reset();

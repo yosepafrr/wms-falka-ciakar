@@ -13,7 +13,8 @@ insert into public.notification_reads (user_id, read_through) values
   ('b4000000-0000-4000-8000-000000000003', now() - interval '1 minute');
 
 insert into public.marketplace_stores (id, platform, external_shop_id, display_name) values
-  ('b4000000-0000-4000-8000-0000000000a1', 'shopee', 'notify-shop', 'Toko Notif');
+  ('b4000000-0000-4000-8000-0000000000a1', 'shopee', 'notify-shop', 'Toko Notif'),
+  ('b4000000-0000-4000-8000-0000000000a3', 'tiktok', 'notify-tiktok', 'Toko TikTok');
 insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
   select 'b4000000-0000-4000-8000-0000000000a1', v.id, now(), v.status, now(), '[]'
   from (values ('n-unpaid', 'UNPAID'), ('n-ready', 'READY_TO_SHIP'), ('n-shipped', 'SHIPPED'), ('n-old-cancel', 'CANCELLED')) as v(id, status);
@@ -24,6 +25,15 @@ begin
       where o.external_order_id like 'n-%') is distinct from array['n-ready:new_order'] then
     raise exception 'First status created the wrong notifications';
   end if;
+  -- Pesanan yang belum masuk Perlu Dikirim tidak memicu notifikasi batal.
+  insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
+    values
+      ('b4000000-0000-4000-8000-0000000000a1', 'n-unpaid-shopee', now(), 'UNPAID', now(), '[]'),
+      ('b4000000-0000-4000-8000-0000000000a3', 'n-unpaid-tiktok', now(), 'UNPAID', now(), '[]'),
+      ('b4000000-0000-4000-8000-0000000000a3', 'n-hold-tiktok', now(), 'ON_HOLD', now(), '[]');
+  update public.orders set source_status = 'CANCELLED'
+    where external_order_id in ('n-unpaid-shopee', 'n-unpaid-tiktok', 'n-hold-tiktok');
+
   update public.orders set source_status = 'READY_TO_SHIP' where external_order_id in ('n-unpaid', 'n-ready');
   update public.orders set source_status = 'PROCESSED' where external_order_id = 'n-ready';
   update public.orders set source_status = 'IN_CANCEL' where external_order_id = 'n-ready';
@@ -175,4 +185,18 @@ begin
 end;
 $$;
 
+-- Riwayat masuk tetap berlaku walau pesanan telah berpindah ke Dikirim.
+reset role;
+insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
+  values ('b4000000-0000-4000-8000-0000000000a3', 'n-tiktok', now(), 'AWAITING_SHIPMENT', now(), '[]');
+update public.orders set source_status = 'IN_TRANSIT' where external_order_id = 'n-tiktok';
+update public.orders set source_status = 'CANCELLED' where external_order_id = 'n-tiktok';
+do $$
+begin
+  if (select count(*) from public.order_notifications n join public.orders o on o.id = n.order_id
+      where o.external_order_id = 'n-tiktok' and n.kind = 'cancelled') <> 1 then
+    raise exception 'A previously paid order must notify once';
+  end if;
+end;
+$$;
 rollback;

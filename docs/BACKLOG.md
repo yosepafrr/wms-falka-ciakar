@@ -119,7 +119,9 @@ Nama toko tampil di setiap pesanan. Konfirmasi apakah dua SKU di contoh mewakili
 
 Sampaikan notifikasi saat pesanan pertama kali masuk Daftar Pesanan sesuai WMS-016 dan ketika pesanan berpindah ke status **Batal** sesuai WMS-017. Gunakan perubahan yang sudah diproses backend agar notifikasi mengikuti data pesanan di WMS.
 
-- [x] Pengguna yang berhak menerima **Pesanan masuk** saat pesanan pertama kali berstatus **Perlu Dikirim** dan **Pesanan dibatalkan** saat pesanan beralih ke **Batal**. Pesanan **Belum Dibayar** tidak memicu notifikasi **Pesanan masuk**.
+- [x] Pengguna yang berhak menerima **Pesanan masuk** saat pesanan pertama kali berstatus **Perlu Dikirim** dan **Pesanan dibatalkan** saat pesanan yang pernah masuk **Perlu Dikirim** beralih ke **Batal**. Pesanan **Belum Dibayar** tidak memicu notifikasi **Pesanan masuk**.
+- [x] WMS-004. Uji lokal pembatalan sebelum dan setelah Perlu Dikirim pada Shopee dan TikTok Shop lulus.
+- [ ] Verifikasi migrasi `20261228170000_cancel_after_to_ship.sql` di Development.
 - [x] Klik notifikasi membuka pesanan atau daftar yang sesuai.
 - [x] Webhook berulang dan refresh halaman tidak membuat notifikasi duplikat untuk peristiwa yang sama.
 
@@ -188,6 +190,9 @@ Konfirmasi kapan pemeriksaan dianggap selesai, kebutuhan sebagian tersedia, peng
 - [x] Tangani paket gabungan. Status cetak berlaku untuk semua pesanan dengan ID paket yang sama di satu toko, dan detail menampilkan pesanan yang digabung. Tes SQL dan alur browser lulus di stack lokal pada 22 Desember 2026.
 - [x] `20261222140000_combined_packages.sql` diterapkan ke Development pada 22 Desember 2026. Pesanan TikTok Shop `587966771011159845` dan `587966815355111205` saling tampil sebagai satu paket.
 - [ ] Konfirmasi izin API label di kedua Partner Center serta ukuran label printer gudang. TikTok Shop meminta A6 dan Shopee memakai label termal jika tersedia.
+- [x] Tombol Buka Cetak Falka mengirim ulang PDF dengan ID baru setelah pemakaian pertama. Simulasi pembukaan ulang otomatis dan manual, lint, serta build lulus.
+- [x] Panel cetak satuan dan massal memakai jarak 12 px antar tombol dan dari tepi bawah. Uji browser di 360 x 800, 768 x 1024, dan 1024 x 768 lulus.
+- [ ] Uji buka ulang di tablet dengan label tunggal dan massal. Pastikan jumlah cetak tetap sama.
 - [ ] Uji dengan data sandbox di Development. Migrasi dan Edge Function terkait sudah diterapkan ke Development pada 22 Desember 2026.
 
 ### WMS-009 — Koreksi produk pesanan oleh owner
