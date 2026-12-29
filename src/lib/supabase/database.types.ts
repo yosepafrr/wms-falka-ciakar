@@ -1766,6 +1766,10 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string };
         Returns: undefined;
       };
+      import_product_bom: {
+        Args: { p_rows: Json; p_apply?: boolean };
+        Returns: Json;
+      };
       set_product_components: {
         Args: { p_bundle_sku: string; p_components: Json };
         Returns: undefined;

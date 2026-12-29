@@ -121,4 +121,41 @@ begin
 end;
 $$;
 
+reset role;
+insert into public.master_products (sku, display_name, process_in_warehouse)
+values ('BOM-A','Paket A',true), ('BOM-B','Paket B',true), ('BOM-C','Jas',true), ('BOM-D','Celana',true);
+set local role authenticated;
+set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000001';
+do $$
+declare
+  valid jsonb := '[{"sku":"BOM-A","parts":["BOM-C","BOM-D"]}]';
+  invalid jsonb := '[{"sku":"BOM-B","parts":["BOM-C","MISSING"]}]';
+begin
+  if public.import_product_bom(valid)->0->>'issue' is not null
+    or public.import_product_bom(invalid)->0->>'issue' is null then
+    raise exception 'Pratinjau BOM salah';
+  end if;
+  begin
+    perform public.import_product_bom(valid || invalid, true);
+    raise exception 'BOM tidak valid diterima';
+  exception when check_violation then null;
+  end;
+  if exists (select 1 from public.product_components where bundle_sku = 'BOM-A') then
+    raise exception 'Pratinjau atau impor gagal mengubah BOM';
+  end if;
+  perform public.import_product_bom(valid, true);
+  if (select count(*) from public.product_components where bundle_sku = 'BOM-A' and quantity = 1) <> 2
+    or public.import_product_bom(valid)->0->>'issue' <> 'BOM sudah ada' then
+    raise exception 'BOM tidak tersimpan atau tidak dikenali';
+  end if;
+end;
+$$;
+set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000002';
+do $$
+begin
+  perform public.import_product_bom('[{"sku":"BOM-B","parts":["BOM-C","BOM-D"]}]', true);
+  raise exception 'Admin gudang dapat mengimpor BOM';
+exception when insufficient_privilege then null;
+end;
+$$;
 rollback;

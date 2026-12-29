@@ -687,3 +687,5 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] WMS-046. Hapus hingga 50 SKU master dengan konfirmasi. Tes SQL dan browser dengan data simulasi lulus pada 768 x 1024 dan 1024 x 768.
 - [x] WMS-014. Filter status dan jumlah produk per toko Shopee dan TikTok Shop. Tes SQL dan browser dengan data simulasi pada 768 x 1024 dan 1024 x 768 lulus.
 - [x] WMS-030. Portal seller membedakan Barang seller, Produk gudang, dan Nonaktif. Tes SQL dan browser dengan data simulasi lulus pada 768 x 1024 dan 1024 x 768.
+
+- [x] WMS-003. Impor Excel BOM dengan pratinjau, validasi server dan perlindungan BOM lama. Uji lokal 485 paket dan browser 768 x 1024 serta 1024 x 768 lulus.

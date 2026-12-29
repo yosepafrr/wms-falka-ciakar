@@ -35,3 +35,5 @@
 | BR-05 | Tindak lanjut produksi  | Apakah rekap hanya membantu keputusan atau membuat tugas produksi? Siapa menyetujui, mengoreksi, dan menutup tindak lanjut?                                | Stok berubah sesudah rekap ditinjau. Tentukan apakah rekap dihitung ulang dan bagaimana perubahan dikomunikasikan.                                               |
 
 Untuk menutup keputusan, catat persetujuan pemilik proses dan contoh hasil di [DECISIONS.md](DECISIONS.md). Perbarui dokumen ini dan kaitkan PR implementasi. Selama aturan terbuka, gunakan contoh data uji untuk membahas alternatif. Tunda pengaruhnya terhadap catatan operasional sampai aturan diputuskan.
+
+Impor BOM Falka memakai 3IN1 (JAS, RMP, CLN), JC (JAS, CLN), JR (JAS, RMP), dan RC (RMP, CLN). Warna sama, masing-masing 1 unit. Paket A memakai ukuran yang sama untuk semua komponen. Celana paket P mengikuti XS 27, S 29, M 31, L 33, XL 35, XXL 37, XXXL 39. Aturan JC-W belum ditentukan.
