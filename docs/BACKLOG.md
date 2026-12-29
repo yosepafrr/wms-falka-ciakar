@@ -675,3 +675,4 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] Owner dan Super Admin dapat mengubah SKU dan menghapus master yang bebas dari relasi operasional. SKU sumber marketplace tetap tersimpan.
 - [x] Produk Marketplace menampilkan status master per varian dan jumlah varian terdaftar untuk produk yang baru terdaftar sebagian.
 - [x] Lint, build, 45 skrip SQL lokal dengan PGlite dan pengujian browser dengan data simulasi pada 768 × 1024 dan 1024 × 768 lulus. Tes regresi ada di `supabase/tests/master-product-management.sql`.
+- [x] Pencocokan SKU master mengabaikan kapitalisasi di pesanan, Dasbor, katalog, paket, dan stok. Tes lokal memverifikasi SKU duplikat ditolak dan SKU asli marketplace tetap tersimpan.

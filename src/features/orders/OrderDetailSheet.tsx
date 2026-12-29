@@ -432,7 +432,8 @@ function OrderDetailContent({ orderId }: { orderId: string }) {
                     {entry.sku === null
                       ? 'dikembalikan ke data asli'
                       : entry.components &&
-                          entry.sku === entry.originalSku?.trim() &&
+                          entry.sku.toLowerCase() ===
+                            entry.originalSku?.trim().toLowerCase() &&
                           entry.quantity === entry.originalQuantity
                         ? 'isi paket diubah'
                         : `${entry.sku} ×${orderNumber.format(entry.quantity ?? 0)}`}

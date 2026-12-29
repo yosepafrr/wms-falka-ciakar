@@ -32,7 +32,7 @@ const tabs: { value: Tab; label: string; description: string }[] = [
     value: 'unmatched',
     label: 'SKU tidak cocok',
     description:
-      'Varian di toko yang SKU-nya kosong atau tidak sama persis dengan Produk Master. Pesanannya tidak masuk antrian gudang.',
+      'Varian di toko yang SKU-nya kosong atau tidak cocok dengan Produk Master. Pesanannya tidak masuk antrian gudang.',
   },
   {
     value: 'proposals',
@@ -208,12 +208,14 @@ function MasterEditor({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="product-sku">SKU</Label>
-          {draft.existingSku && product.sku.trim() !== draft.existingSku && (
-            <p className="text-sm text-muted-foreground">
-              Pesanan dan varian marketplace dengan SKU lama tidak lagi cocok
-              dengan produk ini.
-            </p>
-          )}
+          {draft.existingSku &&
+            product.sku.trim().toLowerCase() !==
+              draft.existingSku.toLowerCase() && (
+              <p className="text-sm text-muted-foreground">
+                Pesanan dan varian marketplace dengan SKU lama tidak lagi cocok
+                dengan produk ini.
+              </p>
+            )}
           <Input
             id="product-sku"
             ref={firstField}

@@ -162,6 +162,8 @@ Nama, relasi, dan bentuk penyimpanan stok, reservasi, batch, serta kebutuhan pro
 
 ### Produk Master dan Daftar Pesanan (WMS-046)
 
+Indeks unik `master_products_sku_lower_key` mencegah duplikat berdasarkan `lower(sku)`. Pencocokan SKU master mengabaikan kapitalisasi dan spasi di tepi. Stok memakai SKU master yang tersimpan. Katalog dan pesanan mempertahankan ejaan sumber. Spasi di tengah dan tanda baca tetap membedakan SKU.
+
 Daftar Pesanan selalu mengirim `p_warehouse_only = true` pada daftar, jumlah per tab, dan detail. Filter memakai SKU efektif setelah koreksi, pilihan `process_in_warehouse`, dan batas toko. Pesanan tanpa baris yang memenuhi syarat disembunyikan. Dasbor memakai filter gudang yang sama untuk tahap, perhatian, risiko batal otomatis, dan grafik harian. Statistik koneksi toko dan alur packing tetap memakai aturan masing-masing.
 
 `save_master_product` menyimpan SKU, atribut, dan perubahan isi paket dalam satu transaksi. FK meneruskan perubahan SKU ke stok, produksi, paket, dan referensi operasional. SKU asli di pesanan dan katalog tetap mengikuti marketplace. Perubahan SKU dapat memutus kecocokan dengan SKU lama. Penghapusan mengikuti RLS dan ditolak jika masih ada relasi operasional. Referensi SKU di JSON koreksi isi paket juga melindungi SKU dari perubahan dan penghapusan.
