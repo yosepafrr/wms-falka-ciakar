@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/select';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Tables } from '@/lib/supabase/database.types';
 import { BundleProposals, useBundleProposals } from './BundleProposals';
+import { BomImport } from './BomImport';
 import { MarketplaceCatalog } from './MarketplaceCatalog';
 import { MasterProductPicker } from './MasterProductPicker';
 import { imageSchema, ProductPhoto } from './ProductPhoto';
@@ -602,6 +603,7 @@ export function ProductManagementPage() {
               <Plus aria-hidden />
               Tambah produk
             </Button>
+            <BomImport onComplete={() => refreshMasterData(queryClient)} />
           </form>
           {selected.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
