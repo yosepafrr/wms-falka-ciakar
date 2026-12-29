@@ -120,6 +120,8 @@ Nama toko tampil di setiap pesanan. Konfirmasi apakah dua SKU di contoh mewakili
 
 ### WMS-004 — Notifikasi pesanan masuk dan pembatalan
 
+- [x] Suara notifikasi baru saat WMS terbuka dan aktif setelah interaksi pengguna. Shopee dan TikTok Shop memakai MP3 masing-masing, satu kali per marketplace per kelompok. Uji Chrome dengan data simulasi lulus.
+
 Sampaikan notifikasi saat pesanan pertama kali masuk Daftar Pesanan sesuai WMS-016 dan ketika pesanan berpindah ke status **Batal** sesuai WMS-017. Gunakan perubahan yang sudah diproses backend agar notifikasi mengikuti data pesanan di WMS.
 
 - [x] Pengguna yang berhak menerima **Pesanan masuk** saat pesanan pertama kali berstatus **Perlu Dikirim** dan **Pesanan dibatalkan** saat pesanan yang pernah masuk **Perlu Dikirim** beralih ke **Batal**. Pesanan **Belum Dibayar** tidak memicu notifikasi **Pesanan masuk**.
