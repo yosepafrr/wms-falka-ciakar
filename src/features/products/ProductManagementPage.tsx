@@ -378,6 +378,7 @@ async function refreshMasterData(
       'marketplace-orders',
       'marketplace-order-counts',
       'dashboard-summary',
+      'order-notifications',
       'order-detail',
       'packing-queue',
       'production-board',

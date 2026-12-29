@@ -15,8 +15,10 @@ insert into public.notification_reads (user_id, read_through) values
 insert into public.marketplace_stores (id, platform, external_shop_id, display_name) values
   ('b4000000-0000-4000-8000-0000000000a1', 'shopee', 'notify-shop', 'Toko Notif'),
   ('b4000000-0000-4000-8000-0000000000a3', 'tiktok', 'notify-tiktok', 'Toko TikTok');
+insert into public.master_products (sku, display_name, process_in_warehouse)
+  values ('N-GUDANG', 'Jas', true), ('N-SELLER', 'Dasi', false);
 insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
-  select 'b4000000-0000-4000-8000-0000000000a1', v.id, now(), v.status, now(), '[]'
+  select 'b4000000-0000-4000-8000-0000000000a1', v.id, now(), v.status, now(), '[{"sku":"n-gudang","product":"Jas","quantity":1}]'
   from (values ('n-unpaid', 'UNPAID'), ('n-ready', 'READY_TO_SHIP'), ('n-shipped', 'SHIPPED'), ('n-old-cancel', 'CANCELLED')) as v(id, status);
 
 do $$
@@ -25,12 +27,25 @@ begin
       where o.external_order_id like 'n-%') is distinct from array['n-ready:new_order'] then
     raise exception 'First status created the wrong notifications';
   end if;
+  insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
+  values
+    ('b4000000-0000-4000-8000-0000000000a1', 'outside', now(), 'READY_TO_SHIP', now(),
+      '[{"sku":"N-SELLER","product":"Dasi","quantity":1},{"sku":"UNKNOWN","product":"Lain","quantity":1}]'),
+    ('b4000000-0000-4000-8000-0000000000a3', 'mixed', now(), 'AWAITING_SHIPMENT', now(),
+      '[{"sku":"N-SELLER","product":"Dasi","quantity":1},{"sku":"n-gudang","product":"Jas","quantity":1}]');
+  if (select array_agg(o.external_order_id) from public.order_notifications n join public.orders o on o.id = n.order_id
+      where o.external_order_id in ('outside','mixed')) is distinct from array['mixed'] then
+    raise exception 'Filter notifikasi SKU gudang salah';
+  end if;
+  -- Simulasikan catatan lama sebelum filter berlaku.
+  insert into public.order_notifications (order_id, kind)
+    select id, 'new_order' from public.orders where external_order_id = 'outside';
   -- Pesanan yang belum masuk Perlu Dikirim tidak memicu notifikasi batal.
   insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
     values
-      ('b4000000-0000-4000-8000-0000000000a1', 'n-unpaid-shopee', now(), 'UNPAID', now(), '[]'),
-      ('b4000000-0000-4000-8000-0000000000a3', 'n-unpaid-tiktok', now(), 'UNPAID', now(), '[]'),
-      ('b4000000-0000-4000-8000-0000000000a3', 'n-hold-tiktok', now(), 'ON_HOLD', now(), '[]');
+      ('b4000000-0000-4000-8000-0000000000a1', 'n-unpaid-shopee', now(), 'UNPAID', now(), '[{"sku":"n-gudang","product":"Jas","quantity":1}]'),
+      ('b4000000-0000-4000-8000-0000000000a3', 'n-unpaid-tiktok', now(), 'UNPAID', now(), '[{"sku":"n-gudang","product":"Jas","quantity":1}]'),
+      ('b4000000-0000-4000-8000-0000000000a3', 'n-hold-tiktok', now(), 'ON_HOLD', now(), '[{"sku":"n-gudang","product":"Jas","quantity":1}]');
   update public.orders set source_status = 'CANCELLED'
     where external_order_id in ('n-unpaid-shopee', 'n-unpaid-tiktok', 'n-hold-tiktok');
 
@@ -61,6 +76,11 @@ do $$
 declare
   v_key text := repeat('A', 87);
 begin
+  if exists (select 1 from public.get_order_notifications() where external_order_id = 'outside')
+    or exists (select 1 from public.order_notifications n join public.orders o on o.id = n.order_id
+      where o.external_order_id = 'outside') then
+    raise exception 'Riwayat luar gudang terlihat';
+  end if;
   if (select count(*) from public.get_order_notifications() where unread and external_order_id like 'n-%') <> 3
     or (select count(*) from public.order_notifications) < 3 then
     raise exception 'Warehouse admin cannot read notifications';
@@ -107,8 +127,8 @@ reset role;
 insert into public.marketplace_stores (id, platform, external_shop_id, display_name) values
   ('b4000000-0000-4000-8000-0000000000a2', 'shopee', 'notify-seller-shop', 'Toko Seller');
 insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items) values
-  ('b4000000-0000-4000-8000-0000000000a2', 's-old', now(), 'READY_TO_SHIP', now(), '[]'),
-  ('b4000000-0000-4000-8000-0000000000a2', 's-new', now(), 'READY_TO_SHIP', now(), '[]');
+  ('b4000000-0000-4000-8000-0000000000a2', 's-old', now(), 'READY_TO_SHIP', now(), '[{"sku":"n-gudang","product":"Jas","quantity":1}]'),
+  ('b4000000-0000-4000-8000-0000000000a2', 's-new', now(), 'READY_TO_SHIP', now(), '[{"sku":"n-gudang","product":"Jas","quantity":1}]');
 insert into public.store_sellers (store_id, seller_id, assigned_at) values
   ('b4000000-0000-4000-8000-0000000000a2', 'b4000000-0000-4000-8000-000000000002', now() - interval '1 minute');
 insert into public.notification_reads (user_id, read_through)
@@ -157,6 +177,10 @@ do $$
 declare
   v_batch jsonb := public.claim_push_notifications();
 begin
+  if v_batch->'notifications' @> '[{"externalOrderId":"outside"}]'
+    or not (v_batch->'notifications' @> '[{"externalOrderId":"mixed"}]') then
+    raise exception 'Push tidak mengikuti filter gudang';
+  end if;
   if jsonb_array_length(v_batch->'notifications') < 3
     or not (v_batch->'subscriptions' @> '[{"endpoint":"https://fcm.googleapis.com/fcm/send/fixture"}]') then
     raise exception 'Push batch is incomplete';
@@ -174,7 +198,7 @@ $$;
 update public.profiles set role = 'guest'
   where id in ('b4000000-0000-4000-8000-000000000001', 'b4000000-0000-4000-8000-000000000002');
 insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
-  values ('b4000000-0000-4000-8000-0000000000a1', 'n-later', now(), 'READY_TO_SHIP', now(), '[]');
+  values ('b4000000-0000-4000-8000-0000000000a1', 'n-later', now(), 'READY_TO_SHIP', now(), '[{"sku":"n-gudang","product":"Jas","quantity":1}]');
 do $$
 declare
   v_batch jsonb := public.claim_push_notifications();
@@ -188,7 +212,7 @@ $$;
 -- Riwayat masuk tetap berlaku walau pesanan telah berpindah ke Dikirim.
 reset role;
 insert into public.orders (store_id, external_order_id, ordered_at, source_status, source_updated_at, items)
-  values ('b4000000-0000-4000-8000-0000000000a3', 'n-tiktok', now(), 'AWAITING_SHIPMENT', now(), '[]');
+  values ('b4000000-0000-4000-8000-0000000000a3', 'n-tiktok', now(), 'AWAITING_SHIPMENT', now(), '[{"sku":"n-gudang","product":"Jas","quantity":1}]');
 update public.orders set source_status = 'IN_TRANSIT' where external_order_id = 'n-tiktok';
 update public.orders set source_status = 'CANCELLED' where external_order_id = 'n-tiktok';
 do $$

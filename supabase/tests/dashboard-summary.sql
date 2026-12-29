@@ -15,6 +15,8 @@ insert into public.master_products (sku, display_name, process_in_warehouse) val
 
 insert into public.stock_levels (sku, on_hand) values ('DASH-C', 2);
 
+-- Saldo lama SKU nonaktif tidak masuk ringkasan produksi gudang.
+insert into public.production_levels (sku, stage, quantity) values ('DASH-B', 'finishing', 7);
 -- Angka dibandingkan sebelum dan sesudah agar data yang sudah ada tidak memengaruhi tes.
 create temporary table snapshots (moment text, body jsonb) on commit drop;
 grant select, insert on snapshots to authenticated;
@@ -73,6 +75,9 @@ begin
     raise exception 'Dashboard days or store access is wrong';
   end if;
 
+  if (v_after->'production'->>'finishing')::integer <> 0 then
+    raise exception 'SKU nonaktif masuk ringkasan produksi';
+  end if;
   -- Setiap angka sama dengan daftar yang dibukanya.
   for v_kind, v_orders in select * from (values
     ('overdue', array['dash-late']), ('today', array['dash-printed']),
