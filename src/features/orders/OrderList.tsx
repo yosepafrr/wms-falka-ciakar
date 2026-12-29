@@ -18,6 +18,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import type { Profile } from '@/features/auth/RequireProfile';
+import {
+  describe,
+  isRunning,
+  useOrderPullStatus,
+} from '@/features/marketplace-stores/order-pull';
 import { hasManagementAccess } from '@/features/auth/roles';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -336,6 +341,19 @@ function OrderShipping({
 }
 
 function SyncButton({ storeId }: { storeId: string }) {
+  const status = useOrderPullStatus();
+  const jobs =
+    status.data?.filter(
+      (job) => storeId === 'all' || job.store_id === storeId,
+    ) ?? [];
+  const active = jobs.some(isRunning);
+  const found = jobs.reduce((total, job) => total + job.found_orders, 0);
+  const saved = jobs.reduce((total, job) => total + job.saved_orders, 0);
+  const failedStores = jobs.filter((job) => job.status === 'failed').length;
+  const failedDetails = jobs.reduce(
+    (total, job) => total + job.failed_orders,
+    0,
+  );
   const queryClient = useQueryClient();
   const sync = useMutation({
     async mutationFn() {
@@ -356,9 +374,14 @@ function SyncButton({ storeId }: { storeId: string }) {
         ),
       );
       const failed = results.filter((result) => result.error).length;
+      if (results.length && results.every((result) => result.data === false)) {
+        toast.info('Sinkronisasi untuk toko ini masih berjalan.');
+        return { total: 0, failed: 0 };
+      }
       return { total: ids.length, failed };
     },
     async onSuccess({ total, failed }) {
+      if (!total) return;
       if (failed === total) {
         toast.error('Sinkronisasi gagal dijadwalkan. Coba lagi.');
         return;
@@ -376,17 +399,26 @@ function SyncButton({ storeId }: { storeId: string }) {
   });
 
   return (
-    <Button
-      type="button"
-      disabled={sync.isPending}
-      onClick={() => sync.mutate()}
-    >
-      <RefreshCw
-        aria-hidden
-        className={cn('size-4', sync.isPending && 'animate-spin')}
-      />
-      {sync.isPending ? 'Menjadwalkan…' : 'Sinkronisasi Data'}
-    </Button>
+    <div className="space-y-1">
+      <Button
+        type="button"
+        disabled={sync.isPending || active}
+        onClick={() => sync.mutate()}
+      >
+        <RefreshCw
+          aria-hidden
+          className={cn('size-4', sync.isPending && 'animate-spin')}
+        />
+        {sync.isPending ? 'Menjadwalkan…' : 'Sinkronisasi Data'}
+      </Button>
+      {jobs.length > 0 && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {jobs.length === 1
+            ? describe(jobs[0])
+            : `${active ? 'Memproses' : 'Tersimpan'} ${orderNumber.format(saved)} dari ${orderNumber.format(found)} pesanan${failedDetails ? ', ' + orderNumber.format(failedDetails) + ' gagal' : ''}${failedStores ? '. Gagal menarik data dari ' + orderNumber.format(failedStores) + ' toko.' : ''}`}
+        </p>
+      )}
+    </div>
   );
 }
 

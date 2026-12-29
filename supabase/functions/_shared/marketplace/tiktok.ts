@@ -14,6 +14,7 @@ import {
   optionalImageUrl,
   optionalLabel,
   optionalTimestamp,
+  type Order,
   type OrderListProvider,
   type OrderPackage,
   type Provider,
@@ -104,36 +105,39 @@ const shopResult = resultSchema.extend({
 const orderResult = resultSchema.extend({
   data: z.object({
     orders: z.array(
-      z.object({
-        id: externalId,
-        status: label,
-        create_time: timestamp,
-        update_time: timestamp,
-        rts_sla_time: optionalTimestamp,
-        cancel_order_sla_time: optionalTimestamp,
-        is_buyer_request_cancel: z.boolean().nullish().catch(null),
-        buyer_message: buyerMessage,
-        delivery_option_name: lenientLabel,
-        shipping_provider: lenientLabel,
-        tracking_number: lenientLabel,
-        packages: z
-          .array(z.object({ id: externalId }))
-          .nullish()
-          .catch(null),
-        line_items: z.array(
-          z.object({
-            package_id: optionalExternalId,
-            tracking_number: lenientLabel,
-            shipping_provider_name: lenientLabel,
-            product_id: optionalExternalId,
-            sku_id: optionalExternalId,
-            product_name: label,
-            sku_name: optionalLabel,
-            seller_sku: optionalLabel,
-            sku_image: optionalImageUrl,
-          }),
-        ),
-      }),
+      z
+        .object({
+          id: externalId,
+          status: label,
+          create_time: timestamp,
+          update_time: timestamp,
+          rts_sla_time: optionalTimestamp,
+          cancel_order_sla_time: optionalTimestamp,
+          is_buyer_request_cancel: z.boolean().nullish().catch(null),
+          buyer_message: buyerMessage,
+          delivery_option_name: lenientLabel,
+          shipping_provider: lenientLabel,
+          tracking_number: lenientLabel,
+          packages: z
+            .array(z.object({ id: externalId }))
+            .nullish()
+            .catch(null),
+          line_items: z.array(
+            z.object({
+              package_id: optionalExternalId,
+              tracking_number: lenientLabel,
+              shipping_provider_name: lenientLabel,
+              product_id: optionalExternalId,
+              sku_id: optionalExternalId,
+              product_name: label,
+              sku_name: optionalLabel,
+              seller_sku: optionalLabel,
+              sku_image: optionalImageUrl,
+            }),
+          ),
+        })
+        .nullable()
+        .catch(null),
     ),
   }),
 });
@@ -255,7 +259,9 @@ async function catalogResponse(url: URL, accessToken: string, body?: string) {
   return validated(z.object({ data: z.unknown() }), response).data;
 }
 
-type TikTokOrder = z.infer<typeof orderResult>['data']['orders'][number];
+type TikTokOrder = NonNullable<
+  z.infer<typeof orderResult>['data']['orders'][number]
+>;
 
 function orderPackages(order: TikTokOrder): OrderPackage[] {
   const ids = new Set([
@@ -463,11 +469,17 @@ export const tiktok: Provider &
       nextCursor: page.next_page_token || null,
     };
   },
-  async getOrder({ shopCipher, orderId, accessToken }) {
+  async getOrder(request) {
+    const orders = await tiktok.getOrders(request, [request.orderId]);
+    const order = orders.get(request.orderId);
+    if (!order) throw new SyncError('order_not_ready');
+    return order;
+  },
+  async getOrders({ shopCipher, accessToken }, orderIds) {
     if (!shopCipher) throw new SyncError('invalid_provider_response');
     const url = await tiktokUrl('/order/202309/orders', {
       shop_cipher: shopCipher,
-      ids: orderId,
+      ids: orderIds.join(','),
     });
     const payload = await fetchPayload(url, {
       headers: { 'x-tts-access-token': accessToken },
@@ -475,34 +487,39 @@ export const tiktok: Provider &
     if (validated(resultSchema, payload).code !== 0) {
       throw new SyncError('provider_rejected');
     }
-    const order = validated(orderResult, payload).data.orders.find(
-      (entry) => entry.id === orderId,
-    );
-    if (!order) throw new SyncError('order_not_ready');
-    return {
-      status: order.status,
-      orderedAt: order.create_time,
-      updatedAt: order.update_time,
-      // TikTok mengirim satu entri line_items untuk setiap unit pesanan.
-      items: order.line_items.map((item) => ({
-        product: item.product_name,
-        variant: item.sku_name,
-        sku: item.seller_sku,
-        quantity: 1,
-        productId: item.product_id,
-        variantId: item.sku_id,
-        imageUrl: item.sku_image,
-      })),
-      shipping: {
-        shipBy: order.rts_sla_time,
-        cancelBy: order.cancel_order_sla_time,
-        cancelRequested: order.is_buyer_request_cancel ?? false,
-        buyerMessage: order.buyer_message,
-        shippingService: order.delivery_option_name,
-        shippingCarrier: order.shipping_provider,
-        packages: orderPackages(order),
-      },
-    };
+    const orders = new Map<string, Order>();
+    const requested = new Set(orderIds);
+    for (const order of validated(orderResult, payload).data.orders) {
+      if (!order) continue;
+      const orderId = order.id;
+      if (!requested.has(orderId)) continue;
+      const result: Order = {
+        status: order.status,
+        orderedAt: order.create_time,
+        updatedAt: order.update_time,
+        // TikTok mengirim satu entri line_items untuk setiap unit pesanan.
+        items: order.line_items.map((item) => ({
+          product: item.product_name,
+          variant: item.sku_name,
+          sku: item.seller_sku,
+          quantity: 1,
+          productId: item.product_id,
+          variantId: item.sku_id,
+          imageUrl: item.sku_image,
+        })),
+        shipping: {
+          shipBy: order.rts_sla_time,
+          cancelBy: order.cancel_order_sla_time,
+          cancelRequested: order.is_buyer_request_cancel ?? false,
+          buyerMessage: order.buyer_message,
+          shippingService: order.delivery_option_name,
+          shippingCarrier: order.shipping_provider,
+          packages: orderPackages(order),
+        },
+      };
+      orders.set(orderId, result);
+    }
+    return orders;
   },
   async getShipmentOptions() {
     // Di Indonesia, cara serah barang diatur per gudang di Seller Center.

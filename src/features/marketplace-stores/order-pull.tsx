@@ -51,14 +51,19 @@ export function useOrderPullStatus() {
   });
 }
 
-function isRunning(job: PullStatus) {
-  return job.status === 'pending' || job.status === 'processing';
+export function isRunning(job: PullStatus) {
+  return (
+    job.status === 'pending' ||
+    job.status === 'processing' ||
+    (job.status === 'completed' &&
+      job.saved_orders + job.failed_orders < job.found_orders)
+  );
 }
 
-function describe(job: PullStatus) {
+export function describe(job: PullStatus) {
   const range = `${pullDate.format(new Date(job.window_from))} – ${pullDate.format(new Date(job.window_to))} WIB`;
   const found = pullNumber.format(job.found_orders);
-  if (isRunning(job)) {
+  if (job.status === 'pending' || job.status === 'processing') {
     return job.last_error
       ? `Mencoba lagi menarik pesanan ${range}. ${found} pesanan ditemukan sejauh ini.`
       : `Menarik pesanan ${range}. ${found} pesanan ditemukan sejauh ini.`;
@@ -66,7 +71,11 @@ function describe(job: PullStatus) {
   if (job.status === 'failed') {
     return `Tarik pesanan gagal. ${errorLabels[job.last_error ?? ''] ?? 'Coba lagi beberapa saat lagi.'}`;
   }
-  return `Selesai ${job.finished_at ? pullDate.format(new Date(job.finished_at)) : ''} WIB. ${found} pesanan dari rentang ${range} dikirim ke pemrosesan.`;
+  const progress = `${pullNumber.format(job.saved_orders)} dari ${found} pesanan tersimpan`;
+  const failures = job.failed_orders
+    ? ` ${pullNumber.format(job.failed_orders)} gagal.`
+    : '';
+  return `${isRunning(job) ? 'Memproses detail' : 'Selesai'} ${range}. ${progress}.${failures}`;
 }
 
 export function StoreOrderPull({

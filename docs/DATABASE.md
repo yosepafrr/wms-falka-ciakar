@@ -66,6 +66,8 @@ Retur dibaca lewat `get_seller_return_counts`, `get_seller_return_cases`, `get_s
 
 ### Kelompok status pesanan
 
+Migrasi `20261229090000_order_pull_batches.sql` menambahkan `claim_marketplace_batch` dan `finish_marketplace_batch` untuk `service_role`. Satu klaim memakai satu toko dan satu masa sewa. Penyimpanan memeriksa waktu pembaruan terbaru per ID dan memakai `complete_marketplace_event` satu kali per pesanan. `order_pull_status` menghitung jumlah detail selesai dan gagal dari event permintaan terakhir. Tes tersedia di `supabase/tests/order-pull-batches.sql`.
+
 Sesuai ADR-014, `wms_private.order_status_group(platform, status, packed)` memetakan status asli Shopee dan TikTok Shop ke kelompok Daftar Pesanan. `get_order_list(p_tab, p_processed, p_platform, p_store_id, p_search, p_warehouse_only, p_sort, p_offset, p_attention)` mengembalikan maksimal 21 pesanan per halaman. Tab `to_ship` menggabungkan kelompok `ready` (belum atur pengiriman), `arranged` (sudah atur pengiriman), dan `packed`. `p_processed` memilih `pending`, `done`, atau `packed`. Pencarian mencocokkan ID pesanan atau isi barang. `get_order_group_counts(p_platform, p_store_id, p_search, p_warehouse_only, p_attention)` mengembalikan jumlah per kelompok dengan filter yang sama. Keduanya hanya untuk Admin Gudang, Owner, dan Super Admin. Tes: `supabase/tests/order-status-groups.sql`.
 
 `wms_private.order_display_group` memindahkan kelompok ke `failed` atau `returned` menurut data retur dan penerimaan di gudang. Fungsi ini hanya dipakai `order_feed_filtered`, `get_order_detail`, dan `get_seller_orders` untuk tampilan. Aturan kerja gudang tetap memakai `order_status_group`. Tes: `supabase/tests/order-return-groups.sql`.

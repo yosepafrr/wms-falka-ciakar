@@ -1,6 +1,11 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { z } from 'npm:zod@4.6.7';
-import { platformSchema, SyncError, validated } from './contracts.ts';
+import {
+  type Order,
+  platformSchema,
+  SyncError,
+  validated,
+} from './contracts.ts';
 import { rpc } from './database.ts';
 import { openTokens, sealTokens } from './security.ts';
 import { shopee } from './shopee.ts';
@@ -18,10 +23,13 @@ export const connectionClaimSchema = z.object({
 });
 
 const claimSchema = connectionClaimSchema.extend({
-  eventId: z.uuid(),
   claimId: z.uuid(),
-  orderId: z.string(),
-  sourceUpdatedAt: z.string().nullable(),
+  orders: z
+    .array(
+      z.object({ orderId: z.string(), sourceUpdatedAt: z.string().nullable() }),
+    )
+    .min(1)
+    .max(10),
 });
 
 export async function loadMarketplaceTokens(
@@ -54,51 +62,35 @@ export async function processMarketplaceEvents(
 ): Promise<number> {
   let count = 0;
   for (let attempt = 0; attempt < 5 && Date.now() < deadline; attempt++) {
-    const next = await rpc(database, 'claim_marketplace_event');
+    const next = await rpc(database, 'claim_marketplace_batch');
     if (next === null) break;
     const job = validated(claimSchema, next);
-    const claim = { p_event_id: job.eventId, p_claim_id: job.claimId };
+    const ids = job.orders.map(({ orderId }) => orderId);
+    let results: Map<string, Order | { reason: string }>;
     try {
-      const provider = providers[job.platform];
       const tokens = await loadMarketplaceTokens(database, job);
-
-      const order = await provider.getOrder({
-        shopId: job.shopId,
-        shopCipher: job.shopCipher,
-        orderId: job.orderId,
-        accessToken: tokens.accessToken,
-      });
-      if (
-        job.sourceUpdatedAt &&
-        Date.parse(order.updatedAt) < Date.parse(job.sourceUpdatedAt)
-      ) {
-        throw new SyncError('order_not_ready');
-      }
-      if (
-        (await rpc(database, 'complete_marketplace_event', {
-          ...claim,
-          p_source_status: order.status,
-          p_ordered_at: order.orderedAt,
-          p_source_updated_at: order.updatedAt,
-          p_items: order.items,
-          p_details: order.shipping,
-        })) === true
-      ) {
-        count++;
-      }
+      results = await providers[job.platform].getOrders(
+        {
+          shopId: job.shopId,
+          shopCipher: job.shopCipher,
+          accessToken: tokens.accessToken,
+        },
+        ids,
+      );
     } catch (error) {
       const reason =
         error instanceof SyncError ? error.reason : 'processing_error';
-      console.warn('Marketplace order processing failed.', {
-        eventId: job.eventId,
+      console.warn('Marketplace order batch failed.', {
         platform: job.platform,
         reason,
       });
-      await rpc(database, 'fail_marketplace_event', {
-        ...claim,
-        p_reason: reason,
-      });
+      results = new Map(ids.map((id) => [id, { reason }]));
     }
+    const saved = await rpc(database, 'finish_marketplace_batch', {
+      p_claim_id: job.claimId,
+      p_results: Object.fromEntries(results),
+    });
+    count += validated(z.number().int().nonnegative(), saved);
   }
   return count;
 }

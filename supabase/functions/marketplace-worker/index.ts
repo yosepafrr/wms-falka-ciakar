@@ -16,8 +16,8 @@ Deno.serve(async (request) => {
     }
     const database = marketplaceDatabase();
     const deadline = Date.now() + 20_000;
-    const processed = await processMarketplaceEvents(database, deadline);
     const orderPullPages = await processOrderPullJobs(database, deadline);
+    const processed = await processMarketplaceEvents(database, deadline);
     return Response.json({
       processed,
       pushSent: await sendOrderPush(database),

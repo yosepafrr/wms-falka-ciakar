@@ -6,6 +6,7 @@ import {
   type CatalogProvider,
   type CatalogVariant,
   externalId,
+  type Order,
   type OrderListProvider,
   fetchPayload,
   fetchPdf,
@@ -111,40 +112,43 @@ async function exchangeTokens(
 const orderResult = resultSchema.extend({
   response: z.object({
     order_list: z.array(
-      z.object({
-        order_sn: externalId,
-        order_status: label,
-        create_time: timestamp,
-        update_time: timestamp,
-        ship_by_date: optionalTimestamp,
-        message_to_seller: buyerMessage,
-        checkout_shipping_carrier: lenientLabel,
-        shipping_carrier: lenientLabel,
-        package_list: z
-          .array(
+      z
+        .object({
+          order_sn: externalId,
+          order_status: label,
+          create_time: timestamp,
+          update_time: timestamp,
+          ship_by_date: optionalTimestamp,
+          message_to_seller: buyerMessage,
+          checkout_shipping_carrier: lenientLabel,
+          shipping_carrier: lenientLabel,
+          package_list: z
+            .array(
+              z.object({
+                package_number: externalId,
+                shipping_carrier: lenientLabel,
+              }),
+            )
+            .nullish()
+            .catch(null),
+          item_list: z.array(
             z.object({
-              package_number: externalId,
-              shipping_carrier: lenientLabel,
+              item_id: optionalExternalId,
+              model_id: optionalExternalId,
+              item_name: label,
+              model_name: optionalLabel,
+              model_sku: optionalLabel,
+              item_sku: optionalLabel,
+              model_quantity_purchased: z.number().int().positive(),
+              image_info: z
+                .object({ image_url: optionalImageUrl })
+                .nullish()
+                .catch(null),
             }),
-          )
-          .nullish()
-          .catch(null),
-        item_list: z.array(
-          z.object({
-            item_id: optionalExternalId,
-            model_id: optionalExternalId,
-            item_name: label,
-            model_name: optionalLabel,
-            model_sku: optionalLabel,
-            item_sku: optionalLabel,
-            model_quantity_purchased: z.number().int().positive(),
-            image_info: z
-              .object({ image_url: optionalImageUrl })
-              .nullish()
-              .catch(null),
-          }),
-        ),
-      }),
+          ),
+        })
+        .nullable()
+        .catch(null),
     ),
   }),
 });
@@ -705,13 +709,19 @@ export const shopee: Provider &
       viaMarketplace,
     };
   },
-  async getOrder({ shopId, orderId, accessToken }) {
+  async getOrder(request) {
+    const orders = await shopee.getOrders(request, [request.orderId]);
+    const order = orders.get(request.orderId);
+    if (!order) throw new SyncError('order_not_ready');
+    return order;
+  },
+  async getOrders({ shopId, accessToken }, orderIds) {
     const url = await shopeeUrl(
       '/api/v2/order/get_order_detail',
       accessToken,
       shopId,
     );
-    url.searchParams.set('order_sn_list', orderId);
+    url.searchParams.set('order_sn_list', orderIds.join(','));
     url.searchParams.set(
       'response_optional_fields',
       'item_list,package_list,shipping_carrier',
@@ -720,48 +730,53 @@ export const shopee: Provider &
     if (validated(resultSchema, payload).error) {
       throw new SyncError('provider_rejected');
     }
-    const order = validated(orderResult, payload).response.order_list.find(
-      (entry) => entry.order_sn === orderId,
-    );
-    if (!order) throw new SyncError('order_not_ready');
-    const packages: OrderPackage[] = [];
-    for (const entry of order.package_list ?? []) {
-      packages.push({
-        id: entry.package_number,
-        trackingNumber: trackedStatuses.includes(order.order_status)
-          ? await trackingNumber(
-              { shopId, accessToken, orderId },
-              entry.package_number,
-            )
-          : null,
-        carrier: entry.shipping_carrier ?? order.shipping_carrier,
-      });
+    const orders = new Map<string, Order>();
+    const requested = new Set(orderIds);
+    for (const order of validated(orderResult, payload).response.order_list) {
+      if (!order) continue;
+      const orderId = order.order_sn;
+      if (!requested.has(orderId)) continue;
+      const packages: OrderPackage[] = [];
+      for (const entry of order.package_list ?? []) {
+        packages.push({
+          id: entry.package_number,
+          trackingNumber: trackedStatuses.includes(order.order_status)
+            ? await trackingNumber(
+                { shopId, accessToken, orderId },
+                entry.package_number,
+              )
+            : null,
+          carrier: entry.shipping_carrier ?? order.shipping_carrier,
+        });
+      }
+      const result: Order = {
+        status: order.order_status,
+        orderedAt: order.create_time,
+        updatedAt: order.update_time,
+        items: order.item_list.map((item) => ({
+          product: item.item_name,
+          variant: item.model_name,
+          sku: item.model_sku ?? item.item_sku,
+          quantity: item.model_quantity_purchased,
+          productId: item.item_id,
+          variantId: item.model_id,
+          imageUrl: item.image_info?.image_url ?? null,
+        })),
+        shipping: {
+          shipBy: order.ship_by_date,
+          // Shopee hanya mengirim batas kirim, tanpa waktu pembatalan otomatis.
+          cancelBy: null,
+          // Permintaan batal di Shopee sudah berupa status IN_CANCEL.
+          cancelRequested: order.order_status === 'IN_CANCEL',
+          buyerMessage: order.message_to_seller,
+          shippingService: order.checkout_shipping_carrier,
+          shippingCarrier: order.shipping_carrier,
+          packages,
+        },
+      };
+      orders.set(orderId, result);
     }
-    return {
-      status: order.order_status,
-      orderedAt: order.create_time,
-      updatedAt: order.update_time,
-      items: order.item_list.map((item) => ({
-        product: item.item_name,
-        variant: item.model_name,
-        sku: item.model_sku ?? item.item_sku,
-        quantity: item.model_quantity_purchased,
-        productId: item.item_id,
-        variantId: item.model_id,
-        imageUrl: item.image_info?.image_url ?? null,
-      })),
-      shipping: {
-        shipBy: order.ship_by_date,
-        // Shopee hanya mengirim batas kirim, tanpa waktu pembatalan otomatis.
-        cancelBy: null,
-        // Permintaan batal di Shopee sudah berupa status IN_CANCEL.
-        cancelRequested: order.order_status === 'IN_CANCEL',
-        buyerMessage: order.message_to_seller,
-        shippingService: order.checkout_shipping_carrier,
-        shippingCarrier: order.shipping_carrier,
-        packages,
-      },
-    };
+    return orders;
   },
   async getShipmentOptions(request) {
     const url = await shopeeUrl(
