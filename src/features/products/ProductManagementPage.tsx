@@ -437,28 +437,31 @@ export function ProductManagementPage() {
     },
     onError: (error) => toast.error(error.message),
   });
-  const [target, setTarget] = useState<MasterProduct>();
+  const [target, setTarget] = useState<string[]>();
   const remove = useMutation({
-    async mutationFn(sku: string) {
-      const { error } = await getSupabaseClient()
-        .from('master_products')
-        .delete()
-        .eq('sku', sku)
-        .select('sku')
-        .single();
+    async mutationFn(skus: string[]) {
+      const { data, error } = await getSupabaseClient().rpc(
+        'delete_master_products',
+        { p_skus: skus },
+      );
+      if (error?.code === 'P0002')
+        throw new Error(
+          'Pilihan berubah atau akses tidak tersedia. Muat ulang daftar produk.',
+        );
       if (error?.code === '23503')
         throw new Error(
-          'SKU masih digunakan dalam paket, stok, produksi, atau riwayat pesanan.',
+          'Penghapusan dibatalkan. Ada SKU yang masih dipakai dalam paket, stok, produksi, atau riwayat pesanan.',
         );
       if (error)
         throw new Error('Produk gagal dihapus. Periksa akses dan coba lagi.');
+      return data;
     },
-    async onSuccess() {
-      setSelected((previous) => previous.filter((sku) => sku !== target?.sku));
+    async onSuccess(deleted, skus) {
+      setSelected((previous) => previous.filter((sku) => !skus.includes(sku)));
       setTarget(undefined);
-      if (count === 1 && page > 0) setPage(page - 1);
+
       await refreshMasterData(queryClient);
-      toast.success('Produk master dihapus.');
+      toast.success(deleted + ' produk master dihapus.');
     },
     onError: (error) => toast.error(error.message),
   });
@@ -613,6 +616,15 @@ export function ProductManagementPage() {
               <Button onClick={() => setCategory('seller')}>
                 Barang seller
               </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  remove.reset();
+                  setTarget(selected);
+                }}
+              >
+                Hapus pilihan
+              </Button>
             </div>
           )}
           <Sheet
@@ -753,7 +765,10 @@ export function ProductManagementPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setTarget(item)}
+                    onClick={() => {
+                      remove.reset();
+                      setTarget([item.sku]);
+                    }}
                     aria-label={'Hapus ' + item.display_name + ' ' + item.sku}
                   >
                     Hapus
@@ -772,14 +787,27 @@ export function ProductManagementPage() {
       >
         <SheetContent
           side="bottom"
-          className="mx-auto max-w-lg rounded-t-xl p-6"
+          className="mx-auto max-h-[85dvh] max-w-lg rounded-t-xl p-6"
           aria-describedby="delete-master-info"
         >
-          <SheetTitle>Hapus produk master?</SheetTitle>
-          <p id="delete-master-info" className="wrap-anywhere">
-            {target?.display_name} ({target?.sku}) akan hilang dari Produk
-            Master dan Daftar Pesanan. Produk di marketplace tetap tersedia.
+          <SheetTitle>Hapus {target?.length} produk master?</SheetTitle>
+          <p id="delete-master-info">
+            SKU ini akan hilang dari Produk Master dan Daftar Pesanan. Produk di
+            marketplace tetap tersedia. Jika satu SKU masih digunakan, seluruh
+            penghapusan dibatalkan.
           </p>
+          <ul className="min-h-0 overflow-y-auto text-sm wrap-anywhere">
+            {target?.map((sku) => (
+              <li key={sku} className="py-1">
+                {sku}
+              </li>
+            ))}
+          </ul>
+          {remove.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              {remove.error.message}
+            </p>
+          )}
           <div className="flex flex-wrap justify-end gap-3">
             <Button
               variant="outline"
@@ -791,7 +819,7 @@ export function ProductManagementPage() {
             <Button
               variant="destructive"
               disabled={remove.isPending || !target}
-              onClick={() => target && remove.mutate(target.sku)}
+              onClick={() => target && remove.mutate(target)}
             >
               {remove.isPending ? 'Menghapus...' : 'Hapus produk'}
             </Button>

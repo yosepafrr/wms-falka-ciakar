@@ -175,3 +175,5 @@ Konversi massal WMS-046 memakai `convert_catalog_to_master` dengan RLS, maksimal
 Kolom total_count pada list_marketplace_catalog menghitung produk per toko setelah pencarian nama atau SKU varian, sebelum batas halaman.
 
 Notifikasi masuk dan batal memakai warehouse_order_items untuk pemicu, riwayat, RLS, dan push. Riwayat lama tetap tersimpan. Notifikasi siap serah pesanan manual tetap khusus seller. Dasbor membatasi ringkasan produksi ke SKU aktif gudang.
+
+Fungsi delete_master_products memakai RLS dan satu transaksi untuk 1 sampai 50 SKU. Jika ada relasi terlindungi atau jumlah SKU terhapus berbeda dari pilihan, seluruh transaksi dibatalkan.
