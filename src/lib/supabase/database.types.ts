@@ -1354,6 +1354,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      get_catalog_variant_status: {
+        Args: { p_product_id: string };
+        Returns: { sku: string; is_bundle: boolean }[];
+      };
       get_catalog_master_skus: {
         Args: { p_product_id: string };
         Returns: string[];

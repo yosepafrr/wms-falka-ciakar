@@ -183,3 +183,5 @@ Fungsi get_catalog_page menghitung status per toko setelah pencarian dan sebelum
 get_seller_catalog memprioritaskan kategori master yang sesuai dengan toko. Barang seller memakai state own dan masterSeller bernilai true. Hapus tanda hanya tersedia untuk penanda seller sendiri. SKU master nonaktif memakai state inactive.
 
 import_product_bom menerima maksimal 1.000 paket dengan 2 atau 3 komponen masing-masing 1 unit. Pratinjau memeriksa master, stok, produksi, duplikat dan paket bertingkat. Penyimpanan memeriksa ulang semua baris dalam satu transaksi menggunakan set_product_components.
+
+get_catalog_page menghitung bundle_count per produk. get_catalog_variant_status mengembalikan status BOM per SKU yang cocok dengan master dan toko. Badge hanya muncul jika ada komponen di product_components.
