@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Printer } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Plus, Printer } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,14 @@ import { stockDate, stockNumber } from '@/features/stock/stock-format';
 import { jobLabels, teamQuery, type Job } from '@/features/team/team';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/database.types';
+
+import { CutRequests } from './CutRequests';
+import { ManualHandoverForm } from './ManualHandover';
+import { UndoList } from './UndoList';
+import {
+  useCancelProduction,
+  useRefreshProduction,
+} from './production-records';
 
 type Action = 'cut' | 'start_sewing' | 'finish_sewing' | 'finish' | 'rework';
 export type SewerLevel =
@@ -43,13 +51,18 @@ function productionError(message: string | undefined) {
     return 'Jumlah di tahap ini tidak cukup. Muat ulang halaman lalu periksa angkanya.';
   if (message?.includes('team member'))
     return 'Nama yang dipilih sudah tidak aktif. Muat ulang halaman, lalu pilih yang lain.';
+  if (message?.includes('no longer open'))
+    return 'Antrian potong ini sudah selesai atau dihapus. Muat ulang halaman.';
+  if (message?.includes('Bundle'))
+    return 'SKU ini paket. Potong per komponennya.';
   if (message?.includes('access'))
     return 'Akun Anda tidak memiliki akses produksi.';
   return 'Catatan produksi gagal disimpan. Periksa koneksi Anda, lalu coba lagi.';
 }
 
 function useRecordProduction() {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshProduction();
+  const cancel = useCancelProduction();
   return useMutation({
     async mutationFn(value: {
       sku: string;
@@ -57,28 +70,27 @@ function useRecordProduction() {
       quantity: number;
       workerId?: string;
       note?: string;
+      cutRequestId?: string;
     }) {
-      const { error } = await getSupabaseClient().rpc('record_production', {
-        p_sku: value.sku,
-        p_action: value.action,
-        p_quantity: value.quantity,
-        ...(value.workerId && { p_worker_id: value.workerId }),
-        ...(value.note && { p_note: value.note }),
-      });
-      if (error) throw new Error(productionError(error.message));
-    },
-    async onSuccess(_, value) {
-      await Promise.all(
-        [
-          'production-board',
-          'sewing-queue',
-          'packing-queue',
-          'stock-levels',
-          'stock-movements',
-          'dashboard-summary',
-        ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+      const { data, error } = await getSupabaseClient().rpc(
+        'record_production',
+        {
+          p_sku: value.sku,
+          p_action: value.action,
+          p_quantity: value.quantity,
+          ...(value.workerId && { p_worker_id: value.workerId }),
+          ...(value.note && { p_note: value.note }),
+          ...(value.cutRequestId && { p_cut_request_id: value.cutRequestId }),
+        },
       );
-      toast.success(actionMessages[value.action]);
+      if (error) throw new Error(productionError(error.message));
+      return data;
+    },
+    async onSuccess(id, value) {
+      await refresh();
+      toast.success(actionMessages[value.action], {
+        action: { label: 'Batalkan', onClick: () => cancel.mutate({ id }) },
+      });
     },
     onError(error) {
       toast.error(error.message);
@@ -90,7 +102,7 @@ function useRecordProduction() {
  * Jumlah dan tombol untuk memindahkan barang ke tahap berikutnya. Dengan `job`,
  * orang yang mengerjakan harus dipilih dari daftar tim.
  */
-function RecordForm({
+export function RecordForm({
   sku,
   suggested,
   max,
@@ -98,7 +110,9 @@ function RecordForm({
   actionLabel,
   job,
   workerId,
+  cutRequestId,
 }: {
+  cutRequestId?: string;
   sku: string;
   suggested: number;
   max?: number;
@@ -135,6 +149,7 @@ function RecordForm({
             action,
             quantity: value,
             workerId: job ? picked : (workerId ?? undefined),
+            cutRequestId,
           });
       }}
     >
@@ -178,13 +193,13 @@ function RecordForm({
   );
 }
 
-/** Satu baris barang dengan foto, keterangan, dan aksinya. */
+/** Satu baris barang dengan foto, SKU, keterangan, dan aksinya. */
 export function GoodsRow({
   item,
   info,
   children,
 }: {
-  item: { sku: string; display_name: string; image_url: string | null };
+  item: { sku: string; image_url: string | null };
   info: ReactNode;
   children?: ReactNode;
 }) {
@@ -192,8 +207,7 @@ export function GoodsRow({
     <li className="flex flex-wrap items-center gap-3 p-4">
       <ProductPhoto key={item.image_url} url={item.image_url} />
       <div className="min-w-40 flex-1 space-y-1 wrap-anywhere">
-        <p className="font-semibold">{item.display_name}</p>
-        <p className="text-sm text-muted-foreground">SKU {item.sku}</p>
+        <p className="font-semibold">{item.sku}</p>
         <div className="text-sm">{info}</div>
       </div>
       {children}
@@ -242,7 +256,7 @@ function MissingTeam({ job }: { job: Job }) {
   );
 }
 
-function Empty({ children }: { children: ReactNode }) {
+export function Empty({ children }: { children: ReactNode }) {
   return (
     <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
       {children}
@@ -281,51 +295,57 @@ export function CutQueue({ rows }: { rows: BoardRow[] }) {
     },
     refetchInterval: 15_000,
   });
-  if (queue.length === 0)
-    return (
-      <Empty>
-        Tidak ada yang perlu dipotong. Semua pesanan sudah tertutup stok atau
-        produksi.
-      </Empty>
-    );
   return (
     <div className="space-y-3">
-      <MissingTeam job="cutter" />
-      <Button asChild variant="outline">
-        <Link to="/wms/cutting-list">
-          <Printer aria-hidden />
-          Cetak daftar potong
-        </Link>
-      </Button>
-      <ul className="divide-y rounded-2xl border bg-card">
-        {queue.map((row) => (
-          <GoodsRow
-            key={row.sku}
-            item={row}
-            info={
-              <span>
-                Perlu dipotong{' '}
-                <b className="text-lg tabular-nums group-data-pic/pic:text-primary">
-                  {stockNumber.format(row.to_cut)} pcs
-                </b>{' '}
-                <span className="text-muted-foreground">
-                  dari total pesanan {stockNumber.format(row.demand)} pcs
+      {queue.length === 0 && (
+        <Empty>
+          Tidak ada yang perlu dipotong untuk pesanan. Semua pesanan sudah
+          tertutup stok atau produksi.
+        </Empty>
+      )}
+      {queue.length > 0 && (
+        <Button asChild variant="outline">
+          <Link to="/wms/cutting-list">
+            <Printer aria-hidden />
+            Cetak daftar potong
+          </Link>
+        </Button>
+      )}
+      {queue.length > 0 && (
+        <ul className="divide-y rounded-2xl border bg-card">
+          {queue.map((row) => (
+            <GoodsRow
+              key={row.sku}
+              item={row}
+              info={
+                <span>
+                  Perlu dipotong{' '}
+                  <b className="text-lg tabular-nums group-data-pic/pic:text-primary">
+                    {stockNumber.format(row.to_cut)} pcs
+                  </b>{' '}
+                  <span className="text-muted-foreground">
+                    dari total pesanan {stockNumber.format(row.demand)} pcs
+                  </span>
+                  <CutMark
+                    needed={row.to_cut}
+                    mark={marks.data?.get(row.sku)}
+                  />
                 </span>
-                <CutMark needed={row.to_cut} mark={marks.data?.get(row.sku)} />
-              </span>
-            }
-          >
-            <RecordForm
-              key={row.to_cut}
-              sku={row.sku}
-              suggested={row.to_cut}
-              action="cut"
-              actionLabel="Catat potong"
-              job="cutter"
-            />
-          </GoodsRow>
-        ))}
-      </ul>
+              }
+            >
+              <RecordForm
+                key={row.to_cut}
+                sku={row.sku}
+                suggested={row.to_cut}
+                action="cut"
+                actionLabel="Catat potong"
+              />
+            </GoodsRow>
+          ))}
+        </ul>
+      )}
+      <CutRequests rows={rows} />
+      <UndoList into="cut" />
     </div>
   );
 }
@@ -345,6 +365,7 @@ export function SewQueue({ rows }: { rows: BoardRow[] }) {
     refetchInterval: 15_000,
   });
   const unprinted = useQuery({ ...sewingListQuery, refetchInterval: 15_000 });
+  const [adding, setAdding] = useState(false);
   const surplus = rows.filter((row) => row.surplus_cut > 0);
   /** Undefined selama daftar yang belum dicetak belum termuat. */
   const printedQuantity = (line: SewLine) =>
@@ -356,8 +377,31 @@ export function SewQueue({ rows }: { rows: BoardRow[] }) {
 
   return (
     <div className="space-y-4">
-      {(surplus.length > 0 || Boolean(queue.data?.length)) && (
+      {(adding || surplus.length > 0 || Boolean(queue.data?.length)) && (
         <MissingTeam job="sewer" />
+      )}
+      <div className="flex flex-wrap gap-2">
+        {queue.isSuccess && queue.data.length > 0 && (
+          <Button asChild variant="outline">
+            <Link to="/wms/sewing-list">
+              <Printer aria-hidden />
+              Cetak daftar jahit
+            </Link>
+          </Button>
+        )}
+        {!adding && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setAdding(true)}
+          >
+            <Plus aria-hidden />
+            Tambah Hanca Manual
+          </Button>
+        )}
+      </div>
+      {adding && (
+        <ManualHandoverForm rows={rows} onClose={() => setAdding(false)} />
       )}
       {queue.isPending && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -382,14 +426,6 @@ export function SewQueue({ rows }: { rows: BoardRow[] }) {
         <Empty>Belum ada potongan yang menunggu dijahit untuk pesanan.</Empty>
       )}
       {queue.isSuccess && queue.data.length > 0 && (
-        <Button asChild variant="outline">
-          <Link to="/wms/sewing-list">
-            <Printer aria-hidden />
-            Cetak daftar jahit
-          </Link>
-        </Button>
-      )}
-      {queue.isSuccess && queue.data.length > 0 && (
         <ol className="divide-y rounded-2xl border bg-card">
           {queue.data.map((line, index) => (
             <li
@@ -402,14 +438,10 @@ export function SewQueue({ rows }: { rows: BoardRow[] }) {
               <ProductPhoto key={line.image_url} url={line.image_url} />
               <div className="min-w-40 flex-1 space-y-0.5 wrap-anywhere">
                 <p className="font-semibold">
-                  {line.product}{' '}
+                  {line.sku}{' '}
                   <span className="tabular-nums">
                     ×{stockNumber.format(line.quantity)}
                   </span>
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  SKU {line.sku}
-                  {line.variant ? ` · ${line.variant}` : ''}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Pesanan {line.external_order_id} · {line.store_name} ·{' '}
@@ -436,9 +468,9 @@ export function SewQueue({ rows }: { rows: BoardRow[] }) {
             Potongan tanpa pesanan
           </h2>
           <p className="text-sm text-muted-foreground">
-            Potongan ini tidak lagi dibutuhkan pesanan, misalnya karena pesanan
-            batal. Potongan otomatis dipakai bila ada pesanan baru dengan SKU
-            yang sama.
+            Potongan ini tidak dibutuhkan pesanan, misalnya dipotong untuk stok
+            atau pesanannya batal. Potongan otomatis dipakai bila ada pesanan
+            baru dengan SKU yang sama.
           </p>
           <ul className="divide-y rounded-2xl border bg-card">
             {surplus.map((row) => (
@@ -466,6 +498,7 @@ export function SewQueue({ rows }: { rows: BoardRow[] }) {
           </ul>
         </section>
       )}
+      <UndoList into="cut" />
     </div>
   );
 }

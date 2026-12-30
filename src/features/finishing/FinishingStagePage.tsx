@@ -10,6 +10,7 @@ import {
   noSewer,
   useSewerLevels,
 } from '@/features/production/ProductionLists';
+import { UndoList } from '@/features/production/UndoList';
 import { stockNumber } from '@/features/stock/stock-format';
 import { HistoryList } from './HistoryList';
 
@@ -59,14 +60,24 @@ const stages: Record<
     Icon: ClipboardCheck,
     description:
       'Barang yang disetor PIC Hanca dan barang retur. Loloskan ke rak, atau kembalikan ke penjahitnya dengan alasan.',
-    content: <FinishingList />,
+    content: (
+      <div className="space-y-4">
+        <FinishingList />
+        <UndoList into="rack" />
+      </div>
+    ),
   },
   rework: {
     title: 'Diperbaiki',
     Icon: Wrench,
     description:
       'Barang yang dikembalikan dan masih di penjahit. Setelah disetor lagi, barangnya muncul di menu Periksa.',
-    content: <ReworkList />,
+    content: (
+      <div className="space-y-4">
+        <ReworkList />
+        <UndoList into="sewing" />
+      </div>
+    ),
   },
   history: {
     title: 'Riwayat',

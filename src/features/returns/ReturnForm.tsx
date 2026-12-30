@@ -61,11 +61,11 @@ function ItemConditions({
       <div className="flex items-center gap-3">
         <ProductPhoto key={item.imageUrl} url={item.imageUrl} />
         <div className="min-w-0 flex-1 wrap-anywhere">
-          <p className="font-medium">{item.product}</p>
+          <p className="font-medium">{item.sku || item.product}</p>
           <p className="text-sm text-muted-foreground">
-            {item.sku ? `SKU ${item.sku}` : 'SKU belum diisi'}
-            {item.variant && ` · ${item.variant}`}
-            {item.bySeller && ' · Dari seller'}
+            {[!item.sku && 'SKU belum diisi', item.bySeller && 'Dari seller']
+              .filter(Boolean)
+              .join(' · ')}
           </p>
           {item.returned > 0 && (
             <p className="text-sm text-muted-foreground">
@@ -113,7 +113,7 @@ function ItemConditions({
               type="button"
               variant="ghost"
               disabled={disabled}
-              aria-label={`Ulangi hitungan ${item.product}`}
+              aria-label={`Ulangi hitungan ${item.sku || item.product}`}
               onClick={() => onChange({ ...noCounts, note: counts.note })}
             >
               <RotateCcw aria-hidden />

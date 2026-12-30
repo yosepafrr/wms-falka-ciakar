@@ -66,7 +66,7 @@ export function PriorityNotes({
                   {order.items
                     .map(
                       (item) =>
-                        `${item.product} ×${stockNumber.format(item.quantity)}`,
+                        `${item.sku} ×${stockNumber.format(item.quantity)}`,
                     )
                     .join(', ')}
                 </li>

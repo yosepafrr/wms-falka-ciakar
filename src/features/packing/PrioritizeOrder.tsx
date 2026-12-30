@@ -165,7 +165,7 @@ function PrioritizeForm({
                 {source.items
                   .map(
                     (item) =>
-                      `${item.product} ×${stockNumber.format(item.quantity)}`,
+                      `${item.sku} ×${stockNumber.format(item.quantity)}`,
                   )
                   .join(', ')}
               </p>
@@ -174,7 +174,7 @@ function PrioritizeForm({
                   ? `Belum lengkap karena kurang ${source.missing
                       .map(
                         (item) =>
-                          `${item.product} ×${stockNumber.format(item.quantity)} (${productionStageLabel(item.stage)})`,
+                          `${item.sku} ×${stockNumber.format(item.quantity)} (${productionStageLabel(item.stage)})`,
                       )
                       .join(', ')}`
                   : 'Belum lengkap karena menunggu barang seller'}

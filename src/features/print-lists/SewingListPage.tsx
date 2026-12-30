@@ -11,8 +11,6 @@ import { usePrintSheets } from './use-print-sheets';
 
 const orderText = (row: SewRow) =>
   `Pesanan ${row.external_order_id} (${row.store_name})`;
-const productText = (row: SewRow) =>
-  row.variant ? `${row.product} · ${row.variant}` : row.product;
 
 function summarize(rows: SewRow[]) {
   const orders = new Set(rows.map((row) => row.order_id)).size;
@@ -39,8 +37,7 @@ function pdfContent(value: Json): PdfContent {
       {
         kind: 'text',
         lines: [
-          { text: productText(row), size: 11, bold: true },
-          { text: `SKU ${row.sku}`, size: 9 },
+          { text: row.sku, size: 11, bold: true },
           { text: orderText(row), size: 8 },
         ],
       },
@@ -92,7 +89,7 @@ export function SewingListPage() {
         return {
           sku: row.sku,
           orderId: row.order_id,
-          name: `${index + 1}. ${productText(row)}`,
+          name: `${index + 1}. ${row.sku}`,
           quantity: row.quantity,
           note: orderText(row),
           deadline: `Batas kirim ${date}`,
@@ -103,7 +100,8 @@ export function SewingListPage() {
       {saved && (
         <div className="flex flex-wrap items-center gap-3 rounded-md border bg-accent p-3 text-sm text-accent-foreground">
           <p className="min-w-48 flex-1">
-            Centang hanya penanda. Pilih penjahitnya di Antrian jahit saat potongan diserahkan, lalu <b>Setor ke finishing</b> setelah selesai.
+            Centang hanya penanda. Pilih penjahitnya di Antrian jahit saat
+            potongan diserahkan, lalu <b>Setor ke finishing</b> setelah selesai.
           </p>
           <Button asChild variant="outline">
             <Link to="/wms/production?tab=sew">Buka antrian jahit</Link>

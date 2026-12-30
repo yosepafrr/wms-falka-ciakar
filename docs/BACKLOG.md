@@ -52,6 +52,7 @@ Baca [konteks proyek](PROJECT_CONTEXT.md), [aturan bisnis](BUSINESS_RULES.md), d
 | [WMS-044](#wms-044--pesanan-manual)                           | Pesanan manual                           | Dalam pengerjaan                                                 | WMS-018, WMS-019, WMS-021                 |
 | [WMS-045](#wms-045--pesanan-batal-otomatis-di-dasbor)         | Pesanan batal otomatis di Dasbor         | Dalam pengerjaan                                                 | WMS-024, WMS-040, ADR-033                 |
 | [WMS-046](#wms-046--produk-master-dan-daftar-pesanan) | Produk Master dan Daftar Pesanan | Selesai | WMS-014, WMS-022 |
+| [WMS-047](#wms-047--potong-manual-batalkan-tahap-dan-sku) | Potong manual, batalkan tahap, dan SKU | Dalam pengerjaan | WMS-007, ADR-034 |
 
 Poin 8 dan 12 dari daftar awal membahas fitur yang sama dan ditangani bersama di **WMS-008**.
 
@@ -695,3 +696,18 @@ Dasbor menampilkan pesanan yang dibatalkan marketplace hari ini atau besok jika 
 - [x] WMS-003. Badge BOM Paket di Produk Master dan katalog marketplace per produk dan varian. Uji browser 768 x 1024 dan 1024 x 768 lulus dengan data simulasi.
 
 - [x] WMS-046. Impor Excel Produk Master dengan pratinjau, kategori dan perlindungan SKU duplikat. Uji lokal 78 komponen dan 143 BOM susulan lulus.
+
+### WMS-047 — Potong manual, batalkan tahap, dan SKU
+
+Status: **Dalam pengerjaan**
+
+Permintaan Rifal, 30 Desember 2026. Lihat [ADR-034](DECISIONS.md#adr-034--potong-manual-pembatalan-tahap-dan-penamaan-sku).
+
+- [x] Tambah antrian potong manual untuk stok per SKU.
+- [x] Batalkan catatan potong, serahkan, setor, lolos, dan perbaikan.
+- [x] Tambah Hanca Manual di Antrian jahit untuk potongan yang terlewat dicatat, beserta pembatalannya. Diuji di browser sebagai Super Admin dan PIC Hanca pada 768 × 1024; tampilan formulir juga diperiksa pada 360 × 800.
+- [x] Hasil potong tanpa pilihan tukang potong.
+- [x] Daftar produksi, menu WMS, dan cetakan memakai SKU.
+- [x] Pada 30 Desember 2026, 46 skrip SQL lokal, typecheck, lint, dan build lulus. Dengan data contoh dan akun PIC Hanca, PIC Finishing, serta Admin Gudang, semua tahap beserta pembatalannya, beranda PIC, Stok Gudang, dan Retur diperiksa di browser pada 768 × 1024. Antrian Packing diperiksa pada 1024 × 768 dan Antrian potong pada 360 × 800. Isi PDF daftar potong, ambil, dan jahit diperiksa.
+- [x] Migrasi `20261230090000_production_manual_cut_and_undo.sql` dan `20261230100000_manual_handover.sql` diterapkan di Development pada 30 Desember 2026. Production belum.
+- [ ] Tinjauan Yoseo.

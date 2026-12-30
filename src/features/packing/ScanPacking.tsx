@@ -385,7 +385,7 @@ export function ScanPacking() {
                           />
                           <span className="min-w-0 flex-1 wrap-anywhere">
                             <span className="block font-medium">
-                              {item.product}
+                              {item.sku || item.product}
                             </span>
                             <span
                               className={cn(
@@ -393,9 +393,12 @@ export function ScanPacking() {
                                 !matched && 'text-muted-foreground',
                               )}
                             >
-                              {item.sku ? `SKU ${item.sku}` : 'SKU belum diisi'}
-                              {item.variant ? ` · ${item.variant}` : ''}
-                              {item.bySeller && ' · Dari seller'}
+                              {[
+                                !item.sku && 'SKU belum diisi',
+                                item.bySeller && 'Dari seller',
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
                             </span>
                             {item.short > 0 && (
                               <span className="block text-sm text-danger-foreground">
@@ -436,7 +439,7 @@ export function ScanPacking() {
                 <ul className="list-disc pl-5 text-sm wrap-anywhere">
                   {order.sellerItems.map((item) => (
                     <li key={item.key}>
-                      {item.product ?? 'Produk tanpa nama'} ×
+                      {item.sku || item.product || 'Produk tanpa nama'} ×
                       {stockNumber.format(item.quantity)}
                     </li>
                   ))}

@@ -74,8 +74,7 @@ function DeadlineRow({
             <CancelRequestBadge requested={row.cancel_requested} />
           </span>
           <span className="block font-semibold">
-            {row.product}
-            {row.variant ? ` · ${row.variant}` : ''}{' '}
+            {row.sku}{' '}
             <span className="tabular-nums">
               ×{stockNumber.format(row.quantity)}
             </span>

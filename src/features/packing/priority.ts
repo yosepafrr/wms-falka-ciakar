@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const itemsSchema = z.array(
-  z.object({ product: z.string(), quantity: z.number().int() }),
+  z.object({ sku: z.string(), quantity: z.number().int() }),
 );
 
 export const priorityNotesSchema = z.array(
@@ -44,7 +44,7 @@ export const priorityPreviewSchema = z.object({
       items: itemsSchema,
       missing: z.array(
         z.object({
-          product: z.string(),
+          sku: z.string(),
           quantity: z.number().int(),
           stage: z.string(),
         }),

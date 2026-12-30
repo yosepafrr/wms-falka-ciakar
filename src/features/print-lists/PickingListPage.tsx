@@ -19,9 +19,7 @@ function changedLines(orders: PickRow[]) {
     .map(
       (order) =>
         `${order.external_order_id} (cetakan lama no. ${order.replaces_sheet}): ${order.items
-          .map(
-            (item) => `${item.product} ×${stockNumber.format(item.quantity)}`,
-          )
+          .map((item) => `${item.sku} ×${stockNumber.format(item.quantity)}`)
           .join(', ')}`,
     );
 }
@@ -44,14 +42,12 @@ function pdfContent(rows: Json): PdfContent {
     summary,
     columns: [
       { label: 'Ambil', width: 46 },
-      { label: 'Barang' },
-      { label: 'SKU', width: 150 },
+      { label: 'SKU' },
       { label: 'Jumlah', width: 56, right: true },
     ],
     rows: totals.map((item) => [
       { kind: 'check' },
-      { kind: 'text', lines: [{ text: item.product, size: 11, bold: true }] },
-      { kind: 'text', lines: [{ text: item.sku, size: 9 }] },
+      { kind: 'text', lines: [{ text: item.sku, size: 11, bold: true }] },
       { kind: 'quantity', value: item.quantity },
     ]),
     notes:
@@ -119,7 +115,7 @@ export function PickingListPage() {
       verb="diambil"
       items={totals.map((item) => ({
         sku: item.sku,
-        name: item.product,
+        name: item.sku,
         quantity: item.quantity,
       }))}
       controls={

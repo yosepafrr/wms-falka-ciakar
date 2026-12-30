@@ -11,6 +11,8 @@ import {
   SewQueue,
   useProductionBoard,
 } from './ProductionLists';
+import { useCutRequests } from './production-records';
+import { UndoList } from './UndoList';
 
 type Tab = 'cut' | 'sew' | 'sewing' | 'finishing';
 
@@ -36,6 +38,7 @@ export function ProductionPage() {
     allowedTabs.find((option) => option.value === params.get('tab'))?.value ??
     allowedTabs[0]?.value;
   const board = useProductionBoard();
+  const requests = useCutRequests(hasSewingAccess(role));
   // PIC memakai menu sendiri dengan isi yang sama.
   if (role === 'pic_hanca')
     return (
@@ -50,7 +53,9 @@ export function ProductionPage() {
 
   const rows = board.data ?? [];
   const counts: Record<Tab, number> = {
-    cut: rows.reduce((total, row) => total + row.to_cut, 0),
+    cut:
+      rows.reduce((total, row) => total + row.to_cut, 0) +
+      (requests.data ?? []).reduce((total, row) => total + row.remaining, 0),
     sew: rows.reduce((total, row) => total + row.cut - row.surplus_cut, 0),
     sewing: rows.reduce((total, row) => total + row.sewing, 0),
     finishing: rows.reduce((total, row) => total + row.finishing, 0),
@@ -87,8 +92,19 @@ export function ProductionPage() {
       <BoardStatus board={board} />
       {board.isSuccess && tab === 'cut' && <CutQueue rows={rows} />}
       {board.isSuccess && tab === 'sew' && <SewQueue rows={rows} />}
-      {board.isSuccess && tab === 'sewing' && <SewingList />}
-      {board.isSuccess && tab === 'finishing' && <FinishingList />}
+      {board.isSuccess && tab === 'sewing' && (
+        <>
+          <SewingList />
+          <UndoList into="sewing" />
+        </>
+      )}
+      {board.isSuccess && tab === 'finishing' && (
+        <>
+          <FinishingList />
+          {hasSewingAccess(role) && <UndoList into="finishing" />}
+          <UndoList into="rack" />
+        </>
+      )}
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   useProductionBoard,
   useSewerLevels,
 } from '@/features/production/ProductionLists';
+import { useCutRequests } from '@/features/production/production-records';
 import { stockNumber } from '@/features/stock/stock-format';
 import { teamQuery } from '@/features/team/team';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -51,6 +52,7 @@ function Deadlines() {
 
 function StageCounts() {
   const board = useProductionBoard();
+  const requests = useCutRequests();
   const rows = board.data ?? [];
   const sum = (pick: (row: (typeof rows)[number]) => number) =>
     rows.reduce((total, row) => total + pick(row), 0);
@@ -58,7 +60,9 @@ function StageCounts() {
     {
       to: '/hanca/cut',
       label: 'Perlu dipotong',
-      total: sum((r) => r.to_cut),
+      total:
+        sum((r) => r.to_cut) +
+        (requests.data ?? []).reduce((total, row) => total + row.remaining, 0),
       Icon: Scissors,
     },
     {
@@ -107,7 +111,7 @@ function Rework() {
             className="space-y-1 p-4 text-sm wrap-anywhere"
           >
             <p className="text-base font-semibold">
-              {level.display_name} ×{stockNumber.format(level.rework)}
+              {level.sku} ×{stockNumber.format(level.rework)}
             </p>
             <p className="text-warning-foreground">
               <span className="rounded-md bg-warning box-decoration-clone px-2 py-0.5">

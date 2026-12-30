@@ -242,7 +242,9 @@ function MovementHistory({ sku }: { sku: string }) {
             <li key={row.id} className="space-y-1 p-3 text-sm">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-medium">
-                  {kindLabels[row.kind]}{' '}
+                  {row.kind === 'finish' && row.quantity_delta < 0
+                    ? 'Batal finishing'
+                    : kindLabels[row.kind]}{' '}
                   <span
                     className={
                       row.quantity_delta < 0
@@ -318,8 +320,7 @@ export function StockSheet({
         {shown && (
           <div className="space-y-6 p-5 pt-6">
             <div className="space-y-1 pr-12 wrap-anywhere">
-              <SheetTitle className="text-lg">{shown.display_name}</SheetTitle>
-              <p className="text-sm text-muted-foreground">SKU {shown.sku}</p>
+              <SheetTitle className="text-lg">{shown.sku}</SheetTitle>
             </div>
             <MovementForm key={shown.sku} item={shown} />
             <MovementHistory sku={shown.sku} />

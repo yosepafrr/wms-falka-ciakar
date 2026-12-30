@@ -114,7 +114,7 @@ export function ReturnList({
                 className={cn('text-sm', entry.cancelled_at && 'opacity-70')}
               >
                 <p>
-                  {item.product}
+                  {forSeller ? item.product : item.sku || item.product}
                   {item.bySeller && (
                     <span className="text-muted-foreground">
                       {' '}

@@ -36,9 +36,6 @@ function ItemText({ item, done }: { item: ChecklistItem; done: boolean }) {
         >
           {item.name}
         </span>
-        <span className="block text-sm text-muted-foreground">
-          SKU {item.sku}
-        </span>
         {item.deadline && (
           <span className="block text-sm">
             {item.urgent && (
