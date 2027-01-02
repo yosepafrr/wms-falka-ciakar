@@ -20,6 +20,7 @@ import {
   useSewerLevels,
   type BoardRow,
 } from '@/features/production/ProductionLists';
+import { UndoList } from '@/features/production/UndoList';
 import { stockNumber } from '@/features/stock/stock-format';
 
 /** Barang yang sudah disetor, tetapi belum diputuskan PIC Finishing. */
@@ -64,7 +65,7 @@ const stages: Record<
     title: 'Potong',
     Icon: Scissors,
     description:
-      'Barang yang perlu dipotong. Pilih tukang potongnya saat hasilnya dicatat.',
+      'Barang yang perlu dipotong. Catat jumlahnya setelah selesai dipotong.',
     content: (rows) => <CutQueue rows={rows} />,
   },
   handover: {
@@ -79,7 +80,12 @@ const stages: Record<
     Icon: SewingMachine,
     description:
       'Barang yang sedang dipegang tiap penjahit. Kalau sudah selesai, catat di menu Setor.',
-    content: () => <SewingList submit={false} />,
+    content: () => (
+      <div className="space-y-4">
+        <SewingList submit={false} />
+        <UndoList into="sewing" />
+      </div>
+    ),
   },
   submit: {
     title: 'Setor ke PIC Finishing',
@@ -90,6 +96,7 @@ const stages: Record<
       <div className="space-y-6">
         <SewingList />
         <WaitingFinishing />
+        <UndoList into="finishing" />
       </div>
     ),
   },

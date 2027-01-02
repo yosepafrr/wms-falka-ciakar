@@ -234,7 +234,7 @@ function CaseRow({
           </p>
         </div>
         <p className="text-sm">
-          {claimedItems(entry.items)}
+          {claimedItems(entry.items, forSeller)}
           {entry.reason && (
             <span className="text-muted-foreground">
               {' '}

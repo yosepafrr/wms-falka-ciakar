@@ -18,6 +18,7 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 | ADR-012 | Ditetapkan | Seller adalah akun WMS yang memiliki satu atau lebih toko marketplace terhubung. Seller hanya melihat pesanan dari tokonya sendiri dan stok tersedia gudang. Lihat [ADR-012](#adr-012--akun-seller-pemilik-toko).                                                                               | Menambah role `seller` dan relasi kepemilikan toko. Seller tidak bisa mencatat stok atau melihat toko lain.                                                                                                   |
 | ADR-013 | Ditetapkan | Seller memasang semua produk sebagai tersedia di tokonya. Pesanan yang tidak tertutup stok rak atau finishing otomatis masuk antrian produksi: potong (digabung per SKU), jahit (per pesanan sesuai prioritas), finishing, lalu rak. Lihat [ADR-013](#adr-013--antrian-produksi-otomatis).      | Kekurangan stok tidak membatasi penjualan, tetapi menjadi pekerjaan produksi. Stok finishing dari ADR-011 kini terisi. Menutup BR-05 untuk tahap awal.                                                        |
 | ADR-014 | Ditetapkan | Daftar Pesanan dikelompokkan dari status asli Shopee dan TikTok Shop: Belum dibayar, Siap dikirim, Sudah dipacking, Dikirim, Selesai, Dibatalkan, Gagal kirim, Pengembalian, dan Lainnya. Lihat [ADR-014](#adr-014--kelompok-status-daftar-pesanan).                                            | Mengubah WMS-016 karena pesanan Belum dibayar ikut tampil. Menjawab sebagian BR-03.                                                                                                                           |
+| ADR-034 | Ditetapkan | Antrian potong dapat ditambah manual untuk stok, catatan tiap tahap produksi dapat dibatalkan, hasil potong tidak lagi dicatat per tukang potong, dan barang di menu WMS disebut dengan SKU. Lihat [ADR-034](#adr-034--potong-manual-pembatalan-tahap-dan-penamaan-sku).                        | Mengubah ADR-013 dan ADR-029.                                                                                                                                                                                 |
 
 ### ADR-011 — Stok tersedia dan cadangan pesanan
 
@@ -327,6 +328,18 @@ Gunakan **Ditetapkan** untuk arahan yang sudah diberikan, **Usulan** untuk pilih
 - Rincian penerapan: tanggal Shopee dihitung per hari kalender, karena artikelnya tidak menjelaskan hari Minggu dan libur untuk masa ini. Peringatannya bisa muncul lebih awal dari pembatalan sebenarnya. Pesanan yang masih aktif setelah tanggalnya lewat tetap tampil sebagai **Terancam batal hari ini**.
 - Dampak: hanya peringatan. Status, stok, dan produksi baru berubah setelah marketplace membatalkan pesanan.
 - Contoh: batas kirim Senin pukul 23.59. Pesanan Shopee yang belum diatur batal Selasa. Pesanan Reguler yang sudah diatur batal Kamis, jadi tampil **Terancam batal besok** pada hari Rabu. Pesanan TikTok Shop dengan batas batal Rabu pukul 23.59 tampil **Terancam batal hari ini** pada hari Rabu beserta sisa waktunya.
+
+### ADR-034 — Potong manual, pembatalan tahap, dan penamaan SKU
+
+- Tanggal: 2026-12-30.
+- Status: Ditetapkan oleh Rifal. Menunggu tinjauan Yoseo.
+- Keputusan:
+  - PIC Hanca, Admin Gudang, Owner, dan Super Admin dapat menambah antrian **Potong untuk stok** per SKU. Antrian ini terpisah dari kebutuhan pesanan dan tidak ikut di daftar potong cetak. Paket dipotong per komponen. Jika pesanan masih membutuhkan SKU yang sama, hasil potong menutup pesanan dulu dan hanya kelebihannya yang mengurangi antrian manual. Contoh: pesanan 3 pcs dan stok 10 pcs, dipotong 10 pcs dari antrian manual, sisa antrian manual 3 pcs.
+  - **Tambah Hanca Manual** di Antrian jahit menyerahkan potongan yang terlewat dicatat langsung ke penjahit. WMS mencatat potong dan serah sekaligus, menutup kebutuhan pesanan dulu, lalu mengurangi antrian potong manual yang terlama. Membatalkannya menghapus kedua catatan itu, jadi barang tidak tertinggal di Antrian jahit. Contoh: pesanan 3 pcs dan antrian manual 5 pcs, hanca manual 4 pcs, sisa antrian manual 4 pcs.
+  - Setiap catatan potong, serahkan, setor, lolos, dan perbaikan dapat dibatalkan selama barangnya belum dipakai tahap berikutnya. Barang kembali ke tahap sebelumnya, dan catatan asalnya tetap tersimpan dengan tanda batal. Barang yang sedang diperbaiki tidak dapat kembali menjadi potongan. Barang retur dibatalkan lewat penerimaan retur.
+  - Hasil potong tidak memilih tukang potong karena mereka bekerja bersama. Penjahit tetap dicatat.
+  - Daftar di menu WMS (termasuk Retur), beranda PIC, dan cetakan menyebut barang dengan SKU, bukan nama produk. Barang tanpa SKU dan portal seller tetap memakai nama produk.
+- Dampak: hasil potong untuk stok tampil sebagai **Potongan tanpa pesanan** di Antrian jahit dan otomatis dipakai pesanan baru dengan SKU yang sama. Migrasi `20261230090000_production_manual_cut_and_undo.sql` dan `20261230100000_manual_handover.sql`.
 
 ## Format entri baru
 

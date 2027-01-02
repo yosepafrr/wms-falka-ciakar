@@ -53,16 +53,17 @@ export const pickRowsSchema = z.array(
 
 export type PickRow = z.infer<typeof pickRowsSchema>[number];
 
-export const cutRowsSchema = z.array(
-  z.object({
-    sku: z.string(),
-    display_name: z.string(),
-    to_cut: z.number().int(),
-    ship_by: z.string().nullable(),
-    due_status: z.string().nullable(),
-    orders: cuttingOrdersSchema,
-  }),
-);
+export const cutRowsSchema = z
+  .array(
+    z.object({
+      sku: z.string(),
+      to_cut: z.number().int(),
+      ship_by: z.string().nullable(),
+      due_status: z.string().nullable(),
+      orders: cuttingOrdersSchema,
+    }),
+  )
+  .transform((rows) => rows.sort((a, b) => a.sku.localeCompare(b.sku, 'id')));
 
 export const sewRowsSchema = z.array(
   z.object({
@@ -89,11 +90,7 @@ export function totalPicks(lists: PickItem[][]): PickItem[] {
       quantity: item.quantity + (known?.quantity ?? 0),
     });
   }
-  return [...totals.values()].sort(
-    (a, b) =>
-      a.product.localeCompare(b.product, 'id') ||
-      a.sku.localeCompare(b.sku, 'id'),
-  );
+  return [...totals.values()].sort((a, b) => a.sku.localeCompare(b.sku, 'id'));
 }
 
 export type CutRow = z.infer<typeof cutRowsSchema>[number];

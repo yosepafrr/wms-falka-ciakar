@@ -105,8 +105,7 @@ export function StockPage() {
             >
               <ProductPhoto key={item.image_url} url={item.image_url} />
               <div className="min-w-36 flex-1 space-y-1 wrap-anywhere">
-                <p className="font-semibold">{item.display_name}</p>
-                <p className="text-sm text-muted-foreground">SKU {item.sku}</p>
+                <p className="font-semibold">{item.sku}</p>
                 {item.updated_at && (
                   <p className="text-xs text-muted-foreground">
                     Diperbarui {stockDate.format(new Date(item.updated_at))}

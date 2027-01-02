@@ -196,11 +196,13 @@ const shopeeReasons: Record<string, string> = {
 };
 export const claimReason = (reason: string) => shopeeReasons[reason] ?? reason;
 
-export const claimedItems = (items: ClaimedItem[]) =>
+/** Gudang membaca SKU, seller membaca nama produk. */
+export const claimedItems = (items: ClaimedItem[], forSeller = false) =>
   items
-    .map(
-      (item) =>
-        `${item.quantity} × ${[item.product ?? item.sku ?? 'Produk tanpa nama', item.variant].filter(Boolean).join(', ')}`,
+    .map((item) =>
+      !forSeller && item.sku
+        ? `${item.quantity} × ${item.sku}`
+        : `${item.quantity} × ${[item.product ?? item.sku ?? 'Produk tanpa nama', item.variant].filter(Boolean).join(', ')}`,
     )
     .join('; ');
 

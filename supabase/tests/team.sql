@@ -59,8 +59,6 @@ begin
   -- PIC Hanca: potong, serahkan, setor. Tidak mengubah tim, finishing, atau data gudang lain.
   perform pg_temp.act_as(2);
   perform pg_temp.rejects($q$select public.add_team_member('Lain', 'sewer')$q$, '42501');
-  perform pg_temp.rejects($q$select public.record_production('TEAM-JAS', 'cut', 5)$q$, '23514');
-  perform pg_temp.rejects(format('select public.record_production(%L, %L, 5, %L)', 'TEAM-JAS', 'cut', v_asep), '23514');
   perform public.create_cutting_sheet();
   perform public.record_production('TEAM-JAS', 'cut', 5, v_cutter);
   v_sheet := public.create_sewing_sheet();

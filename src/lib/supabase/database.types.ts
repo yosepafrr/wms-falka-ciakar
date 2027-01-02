@@ -1456,15 +1456,61 @@ export type Database = {
         Args: { p_id: string; p_payload: string };
         Returns: undefined;
       };
+      add_cut_request: {
+        Args: { p_sku: string; p_quantity: number };
+        Returns: string;
+      };
+      add_manual_handover: {
+        Args: { p_sku: string; p_worker_id: string; p_quantity: number };
+        Returns: string;
+      };
+      cancel_cut_request: {
+        Args: { p_id: string };
+        Returns: undefined;
+      };
+      cancel_production: {
+        Args: { p_movement_id: string };
+        Returns: undefined;
+      };
+      get_cut_options: {
+        Args: { p_search: string };
+        Returns: { sku: string }[];
+      };
+      get_cut_requests: {
+        Args: never;
+        Returns: {
+          id: string;
+          sku: string;
+          image_url: string | null;
+          quantity: number;
+          remaining: number;
+          created_at: string;
+          created_by_name: string | null;
+        }[];
+      };
+      get_production_history: {
+        Args: { p_into: string };
+        Returns: {
+          id: string;
+          sku: string;
+          from_stage: Database['public']['Enums']['production_stage'] | null;
+          quantity: number;
+          worker_name: string | null;
+          recorded_at: string;
+          recorded_by_name: string | null;
+          manual_handover: boolean;
+        }[];
+      };
       record_production: {
         Args: {
-          p_action: string;
-          p_note?: string;
-          p_quantity: number;
           p_sku: string;
+          p_action: string;
+          p_quantity: number;
           p_worker_id?: string;
+          p_note?: string;
+          p_cut_request_id?: string;
         };
-        Returns: undefined;
+        Returns: string;
       };
       add_team_member: {
         Args: { p_job: string; p_name: string };

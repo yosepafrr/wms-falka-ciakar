@@ -20,7 +20,6 @@ const jobs: { job: Job; description: string }[] = [
     job: 'sewer',
     description: 'Dipilih saat potongan diserahkan untuk dijahit.',
   },
-  { job: 'cutter', description: 'Dipilih saat hasil potong dicatat.' },
 ];
 
 const isValidName = (name: string) =>

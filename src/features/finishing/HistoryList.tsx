@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { LoadError } from '@/features/production/PicHome';
 import { GoodsRow } from '@/features/production/ProductionLists';
+import { CancelButton } from '@/features/production/UndoList';
 import { stockDate, stockNumber } from '@/features/stock/stock-format';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -68,7 +69,9 @@ export function HistoryList({ limit }: { limit?: number }) {
               </span>
             </span>
           }
-        />
+        >
+          <CancelButton id={row.id} back="Finishing" />
+        </GoodsRow>
       ))}
     </ul>
   );

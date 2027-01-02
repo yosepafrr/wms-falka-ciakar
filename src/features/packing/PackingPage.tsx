@@ -359,11 +359,7 @@ function PackingQueue() {
                     <li key={item.sku} className="flex items-center gap-3 p-3">
                       <ProductPhoto key={item.imageUrl} url={item.imageUrl} />
                       <div className="min-w-0 flex-1 wrap-anywhere">
-                        <p className="font-medium">{item.product}</p>
-                        <p className="text-sm text-muted-foreground">
-                          SKU {item.sku}
-                          {item.variant ? ` · ${item.variant}` : ''}
-                        </p>
+                        <p className="font-medium">{item.sku}</p>
                         {item.short > 0 && (
                           <p className="text-sm text-danger-foreground">
                             Kurang {stockNumber.format(item.short)} pcs di rak ·{' '}
@@ -467,8 +463,7 @@ function PackedOrders() {
                 </p>
                 {order.items.map((item) => (
                   <p key={item.sku} className="text-sm">
-                    {item.product}{' '}
-                    <span className="text-muted-foreground">({item.sku})</span>{' '}
+                    {item.sku}{' '}
                     <b className="tabular-nums">
                       ×{stockNumber.format(item.quantity)}
                     </b>

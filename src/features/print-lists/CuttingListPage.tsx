@@ -46,8 +46,7 @@ function pdfContent(value: Json): PdfContent {
       {
         kind: 'text',
         lines: [
-          { text: row.display_name, size: 11, bold: true },
-          { text: `SKU ${row.sku}`, size: 9 },
+          { text: row.sku, size: 11, bold: true },
           { text: orderText(row), size: 8 },
         ],
       },
@@ -107,7 +106,7 @@ export function CuttingListPage() {
         const { label, date } = deadlineText(row.due_status, row.ship_by);
         return {
           sku: row.sku,
-          name: row.display_name,
+          name: row.sku,
           quantity: row.to_cut,
           note: orderText(row),
           deadline: `Batas kirim ${date}`,

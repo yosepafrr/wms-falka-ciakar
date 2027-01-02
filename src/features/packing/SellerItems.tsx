@@ -48,16 +48,18 @@ export function SellerItems({
     <ul aria-label="Barang dari seller" className="divide-y rounded-xl border">
       {items.map((item) => {
         const received = Boolean(item.receivedAt);
-        const name = item.product ?? 'Produk tanpa nama';
+        const name = item.sku || item.product || 'Produk tanpa nama';
         return (
           <li key={item.key} className="flex flex-wrap items-center gap-3 p-3">
             <ProductPhoto key={item.imageUrl} url={item.imageUrl} />
             <div className="min-w-40 flex-1 space-y-1 wrap-anywhere">
               <p className="font-medium">{name}</p>
-              <p className="text-sm text-muted-foreground">
-                {item.sku ? `SKU ${item.sku}` : 'SKU belum diisi'}
-                {item.variant ? ` · ${item.variant}` : ''}
-              </p>
+              {!item.sku && (
+                <p className="text-sm text-muted-foreground">
+                  SKU belum diisi
+                  {item.variant ? ` · ${item.variant}` : ''}
+                </p>
+              )}
               <p className="flex flex-wrap gap-1 text-xs font-semibold">
                 <span className="rounded-md bg-accent px-2 py-0.5 text-accent-foreground">
                   Dari seller
